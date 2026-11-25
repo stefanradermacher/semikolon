@@ -113,6 +113,63 @@ final class CSVDocument: NSDocument {
         for case let controller as TableWindowController in windowControllers { controller.refresh(row: row, column: column) }
     }
 
+    // MARK: Rows and columns
+
+    /// What to select in the table after a structural change; indexes are data indexes.
+    enum Selection {
+        case rows(IndexSet)
+        case columns(IndexSet)
+    }
+
+    /// Replaces the whole table; one undo step restores the previous one.
+    private func apply(_ newRows: [[String]], actionName: String, select: Selection? = nil) {
+        let oldRows = rows
+        rows = newRows
+        columnCount = max(1, rows.map(\.count).max() ?? 1)
+        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName) }
+        undoManager?.setActionName(actionName)
+        for case let controller as TableWindowController in windowControllers {
+            controller.structureChanged(select: select)
+        }
+    }
+
+    func insertRows(at index: Int, count: Int) {
+        guard count > 0 else { return }
+        let index = min(max(index, 0), rows.count)
+        var new = rows
+        let blank = Array(repeating: "", count: columnCount)
+        new.insert(contentsOf: Array(repeating: blank, count: count), at: index)
+        apply(new, actionName: String(localized: "Zeilen einfügen"), select: .rows(IndexSet(integersIn: index..<index + count)))
+    }
+
+    func deleteRows(_ indexes: IndexSet) {
+        guard !indexes.isEmpty else { return }
+        var new = rows
+        for index in indexes.reversed() where index < new.count { new.remove(at: index) }
+        if new.isEmpty { new = [Array(repeating: "", count: columnCount)] }
+        apply(new, actionName: String(localized: "Zeilen löschen"))
+    }
+
+    func insertColumns(at index: Int, count: Int) {
+        guard count > 0 else { return }
+        let index = min(max(index, 0), columnCount)
+        var new = rows
+        let blank = Array(repeating: "", count: count)
+        // A record shorter than the new column has nothing after it to move.
+        for row in new.indices where index <= new[row].count { new[row].insert(contentsOf: blank, at: index) }
+        apply(new, actionName: String(localized: "Spalten einfügen"), select: .columns(IndexSet(integersIn: index..<index + count)))
+    }
+
+    func deleteColumns(_ indexes: IndexSet) {
+        guard !indexes.isEmpty else { return }
+        var new = rows
+        for row in new.indices {
+            for index in indexes.reversed() where index < new[row].count { new[row].remove(at: index) }
+        }
+        if new.allSatisfy(\.isEmpty) { new = new.map { _ in [""] } }
+        apply(new, actionName: String(localized: "Spalten löschen"))
+    }
+
     /// A short name for the status line, e.g. „Semikolon“.
     var delimiterName: String {
         switch delimiter {

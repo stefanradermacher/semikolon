@@ -290,6 +290,116 @@
           }
         }
       }
+    },
+    "Zeilen einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Rows"
+          }
+        }
+      }
+    },
+    "Zeilen löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Rows"
+          }
+        }
+      }
+    },
+    "Spalten einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Columns"
+          }
+        }
+      }
+    },
+    "Spalten löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Columns"
+          }
+        }
+      }
+    },
+    "Tabelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        }
+      }
+    },
+    "Zeile darüber einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Row Above"
+          }
+        }
+      }
+    },
+    "Zeile darunter einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Row Below"
+          }
+        }
+      }
+    },
+    "Ausgewählte Zeilen löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Selected Rows"
+          }
+        }
+      }
+    },
+    "Spalte links einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Column Left"
+          }
+        }
+      }
+    },
+    "Spalte rechts einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert Column Right"
+          }
+        }
+      }
+    },
+    "Ausgewählte Spalten löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Selected Columns"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

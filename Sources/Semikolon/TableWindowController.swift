@@ -15,7 +15,7 @@
 import AppKit
 
 /// The window of one document: a table with row numbers and spreadsheet-style column names.
-final class TableWindowController: NSWindowController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
+final class TableWindowController: NSWindowController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSMenuItemValidation {
     private let tableView = NSTableView()
     private let font = NSFont.systemFont(ofSize: 13)
     private static let rowNumberID = NSUserInterfaceItemIdentifier("row")
@@ -40,6 +40,8 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         tableView.gridStyleMask = [.solidVerticalGridLineMask, .solidHorizontalGridLineMask]
         tableView.columnAutoresizingStyle = .noColumnAutoresizing
         tableView.allowsColumnReordering = false
+        tableView.allowsColumnSelection = true
+        tableView.allowsMultipleSelection = true
         tableView.allowsColumnResizing = true
         tableView.rowHeight = 22
 
@@ -89,6 +91,73 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         guard let document = csvDocument, let window else { return }
         let rows = document.rows.count, columns = document.columnCount
         window.subtitle = String(localized: "\(rows) Zeilen × \(columns) Spalten · \(document.delimiterName)")
+    }
+
+    /// After rows or columns came, went or were restored: rebuilds what changed and selects the new ones.
+    func structureChanged(select: CSVDocument.Selection?) {
+        guard let document = csvDocument else { return }
+        if tableView.tableColumns.count - 1 != document.columnCount {
+            reload()
+        } else {
+            tableView.reloadData()
+            updateSubtitle()
+        }
+        tableView.deselectAll(nil)
+        switch select {
+        case .rows(let rows)?:
+            tableView.selectRowIndexes(rows, byExtendingSelection: false)
+            if let first = rows.first { tableView.scrollRowToVisible(first) }
+        case .columns(let columns)?:
+            tableView.selectColumnIndexes(IndexSet(columns.map { $0 + 1 }), byExtendingSelection: false)
+        case nil:
+            break
+        }
+    }
+
+    // MARK: Rows and columns
+
+    /// The selected columns as data indexes; the row number column does not count.
+    private var selectedDataColumns: IndexSet {
+        IndexSet(tableView.selectedColumnIndexes.filter { $0 > 0 }.map { $0 - 1 })
+    }
+
+    /// Without a selection, rows and columns come in at the start (above, left) or at the end (below, right).
+    @objc func insertRowAbove(_ sender: Any?) {
+        let rows = tableView.selectedRowIndexes
+        csvDocument?.insertRows(at: rows.first ?? 0, count: max(rows.count, 1))
+    }
+
+    @objc func insertRowBelow(_ sender: Any?) {
+        guard let document = csvDocument else { return }
+        let rows = tableView.selectedRowIndexes
+        document.insertRows(at: rows.last.map { $0 + 1 } ?? document.rows.count, count: max(rows.count, 1))
+    }
+
+    @objc func insertColumnLeft(_ sender: Any?) {
+        let columns = selectedDataColumns
+        csvDocument?.insertColumns(at: columns.first ?? 0, count: max(columns.count, 1))
+    }
+
+    @objc func insertColumnRight(_ sender: Any?) {
+        guard let document = csvDocument else { return }
+        let columns = selectedDataColumns
+        document.insertColumns(at: columns.last.map { $0 + 1 } ?? document.columnCount, count: max(columns.count, 1))
+    }
+
+    @objc func deleteSelectedRows(_ sender: Any?) {
+        csvDocument?.deleteRows(tableView.selectedRowIndexes)
+    }
+
+    @objc func deleteSelectedColumns(_ sender: Any?) {
+        csvDocument?.deleteColumns(selectedDataColumns)
+    }
+
+    @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(deleteSelectedRows(_:)): !tableView.selectedRowIndexes.isEmpty
+        case #selector(deleteSelectedColumns(_:)): !selectedDataColumns.isEmpty
+        default: true
+        }
     }
 
     // MARK: Table data

@@ -47,6 +47,18 @@ enum MainMenu {
         edit.addItem(item(String(localized: "Einsetzen"), #selector(NSText.paste(_:)), "v"))
         edit.addItem(item(String(localized: "Alles auswählen"), #selector(NSText.selectAll(_:)), "a"))
 
+        let table = submenu(of: menu, title: String(localized: "Tabelle"))
+        let option: NSEvent.ModifierFlags = [.command, .option]
+        let up = String(UnicodeScalar(NSUpArrowFunctionKey)!), down = String(UnicodeScalar(NSDownArrowFunctionKey)!)
+        let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!), right = String(UnicodeScalar(NSRightArrowFunctionKey)!)
+        table.addItem(item(String(localized: "Zeile darüber einfügen"), #selector(TableWindowController.insertRowAbove(_:)), up, option))
+        table.addItem(item(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)), down, option))
+        table.addItem(item(String(localized: "Ausgewählte Zeilen löschen"), #selector(TableWindowController.deleteSelectedRows(_:)), "\u{8}", .command))
+        table.addItem(.separator())
+        table.addItem(item(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)), left, option))
+        table.addItem(item(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)), right, option))
+        table.addItem(item(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)), "\u{8}", option))
+
         let window = submenu(of: menu, title: String(localized: "Fenster"))
         window.addItem(item(String(localized: "Im Dock ablegen"), #selector(NSWindow.performMiniaturize(_:)), "m"))
         window.addItem(item(String(localized: "Zoomen"), #selector(NSWindow.performZoom(_:))))
