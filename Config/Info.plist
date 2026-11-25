@@ -19,6 +19,8 @@
 			<array>
 				<string>public.comma-separated-values-text</string>
 			</array>
+			<key>CFBundleTypeIconFile</key>
+			<string>DocumentIcon.icns</string>
 			<key>NSDocumentClass</key>
 			<string>$(PRODUCT_MODULE_NAME).CSVDocument</string>
 		</dict>
@@ -33,6 +35,8 @@
 			<array>
 				<string>public.tab-separated-values-text</string>
 			</array>
+			<key>CFBundleTypeIconFile</key>
+			<string>DocumentIcon.icns</string>
 			<key>NSDocumentClass</key>
 			<string>$(PRODUCT_MODULE_NAME).CSVDocument</string>
 		</dict>

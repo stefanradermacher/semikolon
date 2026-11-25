@@ -21,5 +21,4 @@ Ein CSV-Leser und -Editor für den Mac, ohne Abo. Vorbild ist Modern CSV (dessen
 
 ## Offen
 
-- Symbol (App und Dokument).
-- Handbuch, App-Store-Texte, Datenschutzerklärung.
+- Handbuch, App-Store-Texte, Datenschutzerklärung. (App- und Dokumentsymbol gibt es seit Build 4.)
