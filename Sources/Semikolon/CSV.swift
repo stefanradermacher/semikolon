@@ -1,0 +1,131 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+
+/// Reading and writing delimited text: RFC 4180 with the usual relaxations (quotes only count at the
+/// start of a field, CR, LF and CRLF all end a record, records may have different lengths).
+enum CSV {
+    static let comma = UInt8(ascii: ",")
+    static let semicolon = UInt8(ascii: ";")
+    static let tab = UInt8(ascii: "\t")
+    static let pipe = UInt8(ascii: "|")
+    static let candidates = [comma, semicolon, tab, pipe]
+
+    private static let quote = UInt8(ascii: "\"")
+    private static let lf = UInt8(ascii: "\n")
+    private static let cr = UInt8(ascii: "\r")
+
+    static func parse(_ bytes: [UInt8], delimiter: UInt8) -> [[String]] {
+        var rows: [[String]] = []
+        var row: [String] = []
+        var field: [UInt8] = []
+        var inQuotes = false
+        var i = 0
+        let count = bytes.count
+
+        func endField() {
+            row.append(String(decoding: field, as: UTF8.self))
+            field.removeAll(keepingCapacity: true)
+        }
+
+        while i < count {
+            let byte = bytes[i]
+            if inQuotes {
+                if byte == quote {
+                    if i + 1 < count, bytes[i + 1] == quote {
+                        field.append(quote)
+                        i += 1
+                    } else {
+                        inQuotes = false
+                    }
+                } else {
+                    field.append(byte)
+                }
+            } else if byte == quote, field.isEmpty {
+                inQuotes = true
+            } else if byte == delimiter {
+                endField()
+            } else if byte == lf || byte == cr {
+                if byte == cr, i + 1 < count, bytes[i + 1] == lf { i += 1 }
+                endField()
+                rows.append(row)
+                row = []
+            } else {
+                field.append(byte)
+            }
+            i += 1
+        }
+        if !field.isEmpty || !row.isEmpty || inQuotes {
+            endField()
+            rows.append(row)
+        }
+        return rows
+    }
+
+    /// The delimiter that splits the start of the text into the most consistent columns.
+    static func detectDelimiter(_ bytes: [UInt8]) -> UInt8 {
+        let sample = Array(bytes.prefix(64 * 1024))
+        var best = comma
+        var bestScore = 0.0
+        for delimiter in candidates {
+            let rows = parse(sample, delimiter: delimiter).prefix(100)
+            guard let first = rows.first?.count, first > 1 else { continue }
+            let consistent = rows.filter { $0.count == first }.count
+            let share = Double(consistent) / Double(rows.count)
+            guard share >= 0.5 else { continue }
+            let score = share * Double(first)
+            if score > bestScore {
+                bestScore = score
+                best = delimiter
+            }
+        }
+        return best
+    }
+
+    /// The line ending of the first line; LF if there is none.
+    static func detectLineEnding(_ bytes: [UInt8]) -> String {
+        guard let index = bytes.firstIndex(where: { $0 == lf || $0 == cr }) else { return "\n" }
+        if bytes[index] == lf { return "\n" }
+        return index + 1 < bytes.count && bytes[index + 1] == lf ? "\r\n" : "\r"
+    }
+
+    static func serialize(_ rows: [[String]], delimiter: UInt8, lineEnding: String, endsWithNewline: Bool) -> String {
+        let separator = String(UnicodeScalar(delimiter))
+        let lines = rows.map { row -> String in
+            if row.count == 1, row[0].isEmpty { return "\"\"" }  // else the record would read back as nothing
+            return row.map { escape($0, delimiter: delimiter) }.joined(separator: separator)
+        }
+        let text = lines.joined(separator: lineEnding)
+        return endsWithNewline && !rows.isEmpty ? text + lineEnding : text
+    }
+
+    private static func escape(_ field: String, delimiter: UInt8) -> String {
+        let needsQuotes = field.utf8.contains { $0 == delimiter || $0 == quote || $0 == lf || $0 == cr }
+        guard needsQuotes else { return field }
+        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    /// A, B, … Z, AA, AB, … like a spreadsheet.
+    static func columnName(_ index: Int) -> String {
+        var number = index + 1
+        var name = ""
+        while number > 0 {
+            let remainder = (number - 1) % 26
+            name = String(UnicodeScalar(UInt8(65 + remainder))) + name
+            number = (number - 1) / 26
+        }
+        return name
+    }
+}

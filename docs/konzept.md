@@ -1,0 +1,25 @@
+# Semikolon: Konzept
+
+Ein CSV-Leser und -Editor für den Mac, ohne Abo. Vorbild ist Modern CSV (dessen neue Version aufs Abo umstellt); nachgebaut wird nicht alles, sondern zuerst das Grundlegende, danach schrittweise mehr.
+
+## Grundsätze
+
+- Die Datei wird nur mit ⌘S verändert, und dann so wenig wie möglich: Trennzeichen, Kodierung, Zeilenende und Schlussumbruch bleiben.
+- Alles ist Text. Keine Typerkennung, keine Umwandlung von Zahlen oder Datumsangaben.
+- Große Dateien sollen flüssig bleiben.
+- Aufbau und Bedienung wie die anderen Apps: AppKit, Apple-Vorbilder (Numbers, Xcode), keine springenden Layouts.
+
+## Reihenfolge
+
+1. **Grundgerüst (Build 1):** Öffnen, Tabelle, Zelle bearbeiten, Sichern, Widerrufen.
+2. Zeilen und Spalten einfügen, löschen, verschieben; Auswahl von Zeilen, Spalten und Bereichen; Kopieren und Einsetzen von Bereichen.
+3. Erste Zeile als Kopfzeile; Spaltenbreiten merken; Trennzeichen und Kodierung wählen (neu öffnen mit …).
+4. Suchen und Ersetzen (auch mit regulären Ausdrücken), Gehe zu Zeile.
+5. Sortieren, Filtern, Duplikate.
+6. Mehrere Tabellen in Tabs, Zustand pro Datei, Sitzung wie in der Schreibmaschine.
+7. Lange Fassung später: Spaltenstatistik, Formeln, Export in andere Formate.
+
+## Offen
+
+- Symbol (App und Dokument).
+- Handbuch, App-Store-Texte, Datenschutzerklärung.

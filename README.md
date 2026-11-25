@@ -1,0 +1,23 @@
+# Semikolon
+
+CSV-Leser und -Editor für macOS 15+, gebaut mit AppKit. Für Tabellen aus Text: öffnen, ansehen, Zellen ändern, sichern, ohne dass die Datei dabei umgebaut wird. Vorbild ist Modern CSV; der Funktionsumfang wächst Schritt für Schritt (siehe `docs/konzept.md`).
+
+Semikolon ist quelloffen (Apache-Lizenz 2.0, siehe `LICENSE`), werbefrei und übermittelt keine Daten: kein Tracking, keine Analyse, keine Netzwerkverbindungen. Nicht Teil des lizenzierten Werks sind die Kennzeichen des Projekts (`TRADEMARKS.md`); `NOTICE` ist bei jeder Weitergabe mitzuführen.
+
+Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Katalog `Resources/Localizable.xcstrings`; die Schlüssel sind die deutschen Sätze.
+
+## Stand
+
+- Öffnet `.csv` und `.tsv`, erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung (UTF-8 mit und ohne BOM, UTF-16, Windows-1252, ISO Latin 1) und Zeilenende.
+- Zeigt die Datei als Tabelle mit Zeilennummern und Spaltenbuchstaben; Zellen sind per Doppelklick bearbeitbar, jede Änderung lässt sich widerrufen.
+- Gesichert wird nur mit ⌘S, mit Trennzeichen, Kodierung, Zeilenende und Zeilenumbruch am Ende wie in der Datei. Felder bekommen nur Anführungszeichen, wenn nötig.
+
+## Bauen
+
+```sh
+./build.sh              # baut nach ./build und installiert nach /Applications
+./build.sh --no-install # nur bauen
+./build.sh --adhoc      # ad hoc signieren, auch wenn Config/Local.xcconfig ein Team nennt
+```
+
+Zum Signieren mit Entwicklerkonto `Config/Local.xcconfig.example` als `Config/Local.xcconfig` kopieren und die Team-ID eintragen. Vor jedem Neubau nach Änderungen `./scripts/bump-build.sh` ausführen und die Nummer mitcommitten.
