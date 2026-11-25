@@ -400,6 +400,16 @@
           }
         }
       }
+    },
+    "Erste Zeile als Kopfzeile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Row as Header"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

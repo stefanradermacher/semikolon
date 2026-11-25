@@ -23,6 +23,9 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
 
+    /// With a header row, the first record is not a table row but the column titles.
+    private var headerOffset: Int { csvDocument?.hasHeaderRow == true ? 1 : 0 }
+
     init() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
@@ -69,13 +72,13 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         numbers.resizingMask = .userResizingMask
         tableView.addTableColumn(numbers)
 
-        let sampleRows = document.rows.prefix(200)
+        let sampleRows = document.rows.dropFirst(headerOffset).prefix(200)
         for index in 0..<document.columnCount {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("c\(index)"))
-            column.title = CSV.columnName(index)
+            column.title = headerTitle(index)
             column.minWidth = 40
-            let widest = sampleRows.map { index < $0.count ? $0[index] : "" }
-                .map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            let texts = sampleRows.map { index < $0.count ? $0[index] : "" } + [column.title]
+            let widest = texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
             column.width = min(max(widest + 20, 64), 320)
             tableView.addTableColumn(column)
         }
@@ -83,13 +86,32 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         updateSubtitle()
     }
 
+    /// `row` is a record index of the document.
     func refresh(row: Int, column: Int) {
-        tableView.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: column + 1))
+        if row < headerOffset {
+            updateColumnTitles()
+        } else {
+            tableView.reloadData(forRowIndexes: IndexSet(integer: row - headerOffset), columnIndexes: IndexSet(integer: column + 1))
+        }
+    }
+
+    /// The title of a data column: the header cell if there is a header row and the cell is not empty, else A, B, C …
+    private func headerTitle(_ index: Int) -> String {
+        guard headerOffset == 1, let document = csvDocument else { return CSV.columnName(index) }
+        let title = document.cell(row: 0, column: index)
+        return title.isEmpty ? CSV.columnName(index) : title
+    }
+
+    private func updateColumnTitles() {
+        for column in tableView.tableColumns {
+            if let index = dataColumn(of: column) { column.title = headerTitle(index) }
+        }
+        tableView.headerView?.needsDisplay = true
     }
 
     private func updateSubtitle() {
         guard let document = csvDocument, let window else { return }
-        let rows = document.rows.count, columns = document.columnCount
+        let rows = document.rows.count - headerOffset, columns = document.columnCount
         window.subtitle = String(localized: "\(rows) Zeilen × \(columns) Spalten · \(document.delimiterName)")
     }
 
@@ -100,11 +122,13 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
             reload()
         } else {
             tableView.reloadData()
+            updateColumnTitles()
             updateSubtitle()
         }
         tableView.deselectAll(nil)
         switch select {
-        case .rows(let rows)?:
+        case .rows(let records)?:
+            let rows = IndexSet(records.map { $0 - headerOffset }.filter { $0 >= 0 })
             tableView.selectRowIndexes(rows, byExtendingSelection: false)
             if let first = rows.first { tableView.scrollRowToVisible(first) }
         case .columns(let columns)?:
@@ -124,13 +148,13 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
     /// Without a selection, rows and columns come in at the start (above, left) or at the end (below, right).
     @objc func insertRowAbove(_ sender: Any?) {
         let rows = tableView.selectedRowIndexes
-        csvDocument?.insertRows(at: rows.first ?? 0, count: max(rows.count, 1))
+        csvDocument?.insertRows(at: (rows.first ?? 0) + headerOffset, count: max(rows.count, 1))
     }
 
     @objc func insertRowBelow(_ sender: Any?) {
         guard let document = csvDocument else { return }
         let rows = tableView.selectedRowIndexes
-        document.insertRows(at: rows.last.map { $0 + 1 } ?? document.rows.count, count: max(rows.count, 1))
+        document.insertRows(at: rows.last.map { $0 + 1 + headerOffset } ?? document.rows.count, count: max(rows.count, 1))
     }
 
     @objc func insertColumnLeft(_ sender: Any?) {
@@ -145,24 +169,36 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
     }
 
     @objc func deleteSelectedRows(_ sender: Any?) {
-        csvDocument?.deleteRows(tableView.selectedRowIndexes)
+        csvDocument?.deleteRows(IndexSet(tableView.selectedRowIndexes.map { $0 + headerOffset }))
     }
 
     @objc func deleteSelectedColumns(_ sender: Any?) {
         csvDocument?.deleteColumns(selectedDataColumns)
     }
 
+    @objc func toggleHeaderRow(_ sender: Any?) {
+        guard let document = csvDocument else { return }
+        document.setHeaderRow(!document.hasHeaderRow)
+        reload()
+    }
+
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(deleteSelectedRows(_:)): !tableView.selectedRowIndexes.isEmpty
-        case #selector(deleteSelectedColumns(_:)): !selectedDataColumns.isEmpty
-        default: true
+        case #selector(toggleHeaderRow(_:)):
+            item.state = csvDocument?.hasHeaderRow == true ? .on : .off
+            return true
+        case #selector(deleteSelectedRows(_:)):
+            return !tableView.selectedRowIndexes.isEmpty
+        case #selector(deleteSelectedColumns(_:)):
+            return !selectedDataColumns.isEmpty
+        default:
+            return true
         }
     }
 
     // MARK: Table data
 
-    func numberOfRows(in tableView: NSTableView) -> Int { csvDocument?.rows.count ?? 0 }
+    func numberOfRows(in tableView: NSTableView) -> Int { max(0, (csvDocument?.rows.count ?? 0) - headerOffset) }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard let tableColumn, let document = csvDocument else { return nil }
@@ -200,7 +236,7 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         if isNumber {
             cell.textField?.stringValue = String(row + 1)
         } else if let index = dataColumn(of: tableColumn) {
-            cell.textField?.stringValue = document.cell(row: row, column: index)
+            cell.textField?.stringValue = document.cell(row: row + headerOffset, column: index)
         }
         return cell
     }
@@ -216,6 +252,6 @@ final class TableWindowController: NSWindowController, NSTableViewDataSource, NS
         guard let field = notification.object as? NSTextField, let document = csvDocument else { return }
         let row = tableView.row(for: field), column = tableView.column(for: field)
         guard row >= 0, column > 0, let index = dataColumn(of: tableView.tableColumns[column]) else { return }
-        document.setCell(row: row, column: index, to: field.stringValue)
+        document.setCell(row: row + headerOffset, column: index, to: field.stringValue)
     }
 }

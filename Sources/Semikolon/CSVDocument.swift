@@ -26,6 +26,24 @@ final class CSVDocument: NSDocument {
     private var hasByteOrderMark = false
     private var endsWithNewline = true
 
+    /// Whether the first record is shown as the column titles. A matter of display, not of the file:
+    /// it is not an edit, and the app remembers it per file path.
+    private(set) var hasHeaderRow = false
+    private static let headerFilesKey = "HeaderRowFiles"
+
+    func setHeaderRow(_ on: Bool) {
+        hasHeaderRow = on
+        guard let path = fileURL?.path else { return }
+        var files = Set(UserDefaults.standard.stringArray(forKey: Self.headerFilesKey) ?? [])
+        if on { files.insert(path) } else { files.remove(path) }
+        UserDefaults.standard.set(files.sorted(), forKey: Self.headerFilesKey)
+    }
+
+    override func read(from url: URL, ofType typeName: String) throws {
+        try super.read(from: url, ofType: typeName)
+        hasHeaderRow = (UserDefaults.standard.stringArray(forKey: Self.headerFilesKey) ?? []).contains(url.path)
+    }
+
     /// The file changes only with ⌘S.
     override class var autosavesInPlace: Bool { false }
 

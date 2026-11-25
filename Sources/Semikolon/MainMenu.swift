@@ -48,6 +48,8 @@ enum MainMenu {
         edit.addItem(item(String(localized: "Alles auswählen"), #selector(NSText.selectAll(_:)), "a"))
 
         let table = submenu(of: menu, title: String(localized: "Tabelle"))
+        table.addItem(item(String(localized: "Erste Zeile als Kopfzeile"), #selector(TableWindowController.toggleHeaderRow(_:)), "h", [.command, .shift]))
+        table.addItem(.separator())
         let option: NSEvent.ModifierFlags = [.command, .option]
         let up = String(UnicodeScalar(NSUpArrowFunctionKey)!), down = String(UnicodeScalar(NSDownArrowFunctionKey)!)
         let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!), right = String(UnicodeScalar(NSRightArrowFunctionKey)!)

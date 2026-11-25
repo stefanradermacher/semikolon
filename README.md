@@ -11,6 +11,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - Öffnet `.csv` und `.tsv`, erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung (UTF-8 mit und ohne BOM, UTF-16, Windows-1252, ISO Latin 1) und Zeilenende.
 - Zeigt die Datei als Tabelle mit Zeilennummern und Spaltenbuchstaben; Zellen sind per Doppelklick bearbeitbar, jede Änderung lässt sich widerrufen.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und ausgewählte löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten). Zeilen wählt man über die Zeilennummer, Spalten über den Spaltenbuchstaben; ohne Auswahl kommt die neue Zeile oder Spalte an den Anfang (darüber, links) oder ans Ende (darunter, rechts). Jeder Befehl ist ein Widerrufen-Schritt.
+- **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): Die erste Zeile erscheint dann als Spaltenüberschrift statt als Tabellenzeile, die Zeilennummern beginnen darunter bei 1. Leere Überschriften bleiben A, B, C. Das betrifft nur die Anzeige, die Datei bleibt unverändert; die App merkt sich die Wahl pro Datei (nach Pfad). Die Überschriften selbst lassen sich ändern, wenn man die Kopfzeile ausschaltet.
 - Gesichert wird nur mit ⌘S, mit Trennzeichen, Kodierung, Zeilenende und Zeilenumbruch am Ende wie in der Datei. Felder bekommen nur Anführungszeichen, wenn nötig.
 
 ## Bauen
