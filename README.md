@@ -22,4 +22,4 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 ./build.sh --adhoc      # ad hoc signieren, auch wenn Config/Local.xcconfig ein Team nennt
 ```
 
-Zum Signieren mit Entwicklerkonto `Config/Local.xcconfig.example` als `Config/Local.xcconfig` kopieren und die Team-ID eintragen. Vor jedem Neubau nach Änderungen `./scripts/bump-build.sh` ausführen und die Nummer mitcommitten.
+Zum Signieren mit Entwicklerkonto `Config/Local.xcconfig.example` als `Config/Local.xcconfig` kopieren und die Team-ID eintragen. Vor jedem Neubau nach Änderungen `./scripts/bump-build.sh` ausführen und die Nummer mitcommitten. Das Archiv für den App Store baut `./scripts/archive.sh`: im Organizer von Xcode („Semikolon ‹Version› (‹Build›)“), mit einer Prüfung von Version, Architekturen, Team und Berechtigungen. Gebaute Kopien (aus `build.sh` und dem Archiv) melden die Skripte bei macOS wieder ab, damit sie nicht neben der installierten App in „Öffnen mit“ stehen.
