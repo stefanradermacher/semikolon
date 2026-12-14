@@ -127,6 +127,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         sheet.columnLabels = columnLabels
         sheet.reload()
         if let remembered { sheet.restore(remembered) }
+        showIssues(document.issues)
         window?.makeFirstResponder(sheet.cellsView)
     }
 
@@ -134,10 +135,30 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func structureChanged(columns: CSVDocument.IndexChange, records: CSVDocument.IndexChange, select: CSVDocument.Selection?) {
         sheet?.structureChanged(columns: columns, records: records, select: select)
+        // The places are those of the file as read.
+        if case .none = records {} else { closeIssues() }
         if filterBar.superview != nil { filterBar.columnsChanged(columns) }
     }
 
     func commitEditing() { sheet?.commitEditing() }
+
+    // MARK: Faults of the file
+
+    private let issueBar = IssueBar()
+
+    private func showIssues(_ issues: [FileIssue]) {
+        guard !issues.isEmpty else { return closeIssues() }
+        issueBar.set(issues)
+        issueBar.show = { [weak self] record, column in
+            if self?.sheet?.show(record: record, column: column) != true { NSSound.beep() }
+        }
+        issueBar.close = { [weak self] in self?.closeIssues() }
+        content?.show(issueBar)
+    }
+
+    private func closeIssues() {
+        if issueBar.superview != nil { content?.hide(issueBar) }
+    }
 
     // MARK: Search and replace
 

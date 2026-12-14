@@ -49,6 +49,8 @@ final class CSVDocument: NSDocument {
     /// Delimiter and encoding as chosen for this file; what is nil is found out from the text.
     private var chosen = FileFormat()
     private var formatChanged = false
+    /// What was wrong with the file when it was read.
+    private(set) var issues: [FileIssue] = []
 
     /// Reads the file again with another delimiter or encoding, and keeps the choice for it.
     func reread(with change: (inout FileFormat) -> Void) throws {
@@ -129,9 +131,13 @@ final class CSVDocument: NSDocument {
         lineEnding = CSV.detectLineEnding(bytes)
         endsWithNewline = bytes.last == UInt8(ascii: "\n") || bytes.last == UInt8(ascii: "\r")
         let panel = progress
-        rows = CSV.parse(bytes, delimiter: delimiter, progress: panel.map { panel in
+        let notes = ParseNotes()
+        rows = CSV.parse(bytes, delimiter: delimiter, notes: notes, progress: panel.map { panel in
             { share in DispatchQueue.main.async { panel.show(share) } }
         })
+        // U+FFFD in UTF-8.
+        let replacements = bytes.indices.dropLast(2).contains { bytes[$0] == 0xEF && bytes[$0 + 1] == 0xBF && bytes[$0 + 2] == 0xBD }
+        issues = FileIssue.find(in: rows, parsed: notes, replacements: replacements)
         if rows.isEmpty { rows = [[""]] }
         columnCount = rows.map(\.count).max() ?? 1
     }

@@ -1800,6 +1800,96 @@
           }
         }
       }
+    },
+    "Hinweis schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close notice"
+          }
+        }
+      }
+    },
+    "Zeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        }
+      }
+    },
+    "1 Zeile hat nicht %lld Spalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row does not have %lld columns"
+          }
+        }
+      }
+    },
+    "%lld Zeilen haben nicht %lld Spalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld rows do not have %2$lld columns"
+          }
+        }
+      }
+    },
+    "1 Zeile mit falsch gesetzten Anführungszeichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row with misplaced quotation marks"
+          }
+        }
+      }
+    },
+    "%lld Zeilen mit falsch gesetzten Anführungszeichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows with misplaced quotation marks"
+          }
+        }
+      }
+    },
+    "Ein Anführungszeichen wird nicht geschlossen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quotation mark is never closed"
+          }
+        }
+      }
+    },
+    "1 Zeile mit unlesbaren Zeichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row with unreadable characters"
+          }
+        }
+      }
+    },
+    "%lld Zeilen mit unlesbaren Zeichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows with unreadable characters"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -276,6 +276,15 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return shown.firstIndex(of: record)
     }
 
+    /// Selects and scrolls to a cell of the data; false if the filter hides its row.
+    @discardableResult
+    func show(record: Int, column: Int) -> Bool {
+        guard let document, record < document.rows.count, let row = record < headerOffset ? -1 : row(ofRecord: record)
+        else { return false }
+        select(GridPosition(row: row, column: min(column, max(0, document.columnCount - 1))))
+        return true
+    }
+
     /// The number of a row as if nothing were filtered.
     func rowNumber(_ row: Int) -> Int { record(ofRow: row) - headerOffset + 1 }
 

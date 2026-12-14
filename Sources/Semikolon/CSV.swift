@@ -28,17 +28,22 @@ enum CSV {
     private static let cr = UInt8(ascii: "\r")
 
     /// `progress` is told now and then how much of the text is done, from 0 to 1.
-    static func parse(_ bytes: [UInt8], delimiter: UInt8, progress: ((Double) -> Void)? = nil) -> [[String]] {
+    static func parse(_ bytes: [UInt8], delimiter: UInt8, notes: ParseNotes? = nil, progress: ((Double) -> Void)? = nil) -> [[String]] {
         var rows: [[String]] = []
         var row: [String] = []
         var field: [UInt8] = []
         var inQuotes = false
+        /// The field was quoted and the quote is closed again.
+        var closed = false
+        /// The record in which the open quote stands.
+        var opened = 0
         var i = 0
         let count = bytes.count
 
         func endField() {
             row.append(String(decoding: field, as: UTF8.self))
             field.removeAll(keepingCapacity: true)
+            closed = false
         }
 
         var mark = progress == nil ? Int.max : 0
@@ -55,12 +60,14 @@ enum CSV {
                         i += 1
                     } else {
                         inQuotes = false
+                        closed = true
                     }
                 } else {
                     field.append(byte)
                 }
-            } else if byte == quote, field.isEmpty {
+            } else if byte == quote, field.isEmpty, !closed {
                 inQuotes = true
+                opened = rows.count
             } else if byte == delimiter {
                 endField()
             } else if byte == lf || byte == cr {
@@ -69,11 +76,13 @@ enum CSV {
                 rows.append(row)
                 row = []
             } else {
+                if closed || byte == quote { notes?.strayQuotes.add(record: rows.count, column: row.count) }
                 field.append(byte)
             }
             i += 1
         }
-        if !field.isEmpty || !row.isEmpty || inQuotes {
+        if inQuotes { notes?.unclosedQuote.add(record: opened, column: row.count) }
+        if !field.isEmpty || !row.isEmpty || inQuotes || closed {
             endField()
             rows.append(row)
         }
