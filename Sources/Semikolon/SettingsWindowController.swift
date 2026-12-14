@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AppKit
+import SwiftUI
 
 /// The settings window (⌘,).
 final class SettingsWindowController: NSWindowController {
@@ -74,6 +75,9 @@ final class SettingsWindowController: NSWindowController {
         note.textColor = .secondaryLabelColor
         note.preferredMaxLayoutWidth = 260
 
+        let defaultApp = NSHostingView(rootView: DefaultAppSettings())
+        let defaultAppLabel = NSTextField(labelWithString: String(localized: "Standard-App:"))
+
         let grid = NSGridView(views: [
             [NSTextField(labelWithString: String(localized: "Tabellenstil:")), standard],
             [NSGridCell.emptyContentView, compact],
@@ -82,12 +86,17 @@ final class SettingsWindowController: NSWindowController {
             [NSGridCell.emptyContentView, note],
             [NSTextField(labelWithString: String(localized: "Schrift:")), fonts],
             [NSTextField(labelWithString: String(localized: "Kopieren mit:")), delimiters],
+            [defaultAppLabel, defaultApp],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.row(at: 2).topPadding = 12
         grid.row(at: 5).topPadding = 12
         grid.row(at: 6).topPadding = 12
+        grid.row(at: 7).topPadding = 16
+        // The hosted view has no baseline the grid could use.
+        grid.row(at: 7).rowAlignment = .none
+        grid.row(at: 7).yPlacement = .top
         grid.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(grid)

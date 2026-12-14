@@ -91,6 +91,13 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         NSDocumentController.shared.newDocument(sender)
     }
 
+    /// A window coming up counts as use; now and then it carries the offer to be the default app.
+    override func showWindow(_ sender: Any?) {
+        let appears = window?.isVisible == false
+        super.showWindow(sender)
+        if appears, let window { DefaultAppOffer.offerIfDue(in: window) }
+    }
+
     // MARK: Showing the table
 
     /// Builds the grid anew, after opening or reverting.

@@ -1380,6 +1380,186 @@
           }
         }
       }
+    },
+    "Semikolon als Standard-App für CSV- und TSV-Dateien verwenden?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Semikolon as the default app for CSV and TSV files?"
+          }
+        }
+      }
+    },
+    "Als Standard festlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make Default"
+          }
+        }
+      }
+    },
+    "Nicht jetzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "macOS fragt für CSV und TSV einzeln nach; lehnst du einmal ab, fragt Semikolon nicht weiter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS asks for CSV and TSV one at a time; if you decline once, Semikolon stops asking"
+          }
+        }
+      }
+    },
+    "Zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
+    "Gibt die Formate wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives the formats back to the apps that had them before, otherwise to Numbers or TextEdit"
+          }
+        }
+      }
+    },
+    "Anpassen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize…"
+          }
+        }
+      }
+    },
+    "Um Semikolon als Standard festzulegen, muss die App im Ordner „Programme“ liegen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To make Semikolon the default, the app must be in the Applications folder."
+          }
+        }
+      }
+    },
+    "%lld von %lld Formaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld formats"
+          }
+        }
+      }
+    },
+    "Verschiedene Apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Various apps"
+          }
+        }
+      }
+    },
+    "Standard-App:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default app:"
+          }
+        }
+      }
+    },
+    "Standard-App nach Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default App by Format"
+          }
+        }
+      }
+    },
+    "Keine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Zurück zu %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to %@"
+          }
+        }
+      }
+    },
+    "Semikolon verwenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Semikolon"
+          }
+        }
+      }
+    },
+    "macOS fragt für jedes Format einzeln nach. Zurücksetzen gibt ein Format der App zurück, die es vorher hatte, sonst Numbers oder TextEdit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS asks for each format separately. Restoring gives a format back to the app that had it before, otherwise to Numbers or TextEdit."
+          }
+        }
+      }
+    },
+    "Alle Formate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Formats"
+          }
+        }
+      }
+    },
+    "Alle zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore All"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
