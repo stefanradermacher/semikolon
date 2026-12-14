@@ -80,6 +80,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
     private(set) var selection = GridSelection()
     private var editor: NSTextField?
     private var editedPosition = GridPosition(row: 0, column: 0)
+    /// The values of the edited column, gathered at the first keystroke, and the text typed so far.
+    private var completion: CellCompletion?
+    private var typed = ""
 
     override var isFlipped: Bool { true }
 
@@ -851,6 +854,8 @@ final class SheetView: NSView, NSTextFieldDelegate {
         field.cell?.isScrollable = true
         field.delegate = self
         editor = field
+        completion = nil
+        typed = field.stringValue
         (editedPosition.row < 0 ? columnHeader as NSView : cellsView).addSubview(field)
         positionEditor()
         window?.makeFirstResponder(field)
@@ -886,6 +891,27 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     func cancelEditing() { closeEditor() }
+
+    /// Adds the rest of a known value behind what is typed, selected, so that typing on replaces it.
+    func controlTextDidChange(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField, field === editor, editedPosition.row >= 0,
+              CellCompletion.isOn, let document, let text = field.currentEditor() as? NSTextView,
+              !text.hasMarkedText() else { return }
+        let value = text.string
+        // Only when the text grew at its end: deleting must not bring the suggestion back.
+        let grew = value.count > typed.count && value.hasPrefix(typed)
+            && text.selectedRange() == NSRange(location: value.utf16.count, length: 0)
+        typed = value
+        guard grew else { return }
+        if completion == nil {
+            let column = editedPosition.column, edited = record(ofRow: editedPosition.row)
+            completion = CellCompletion(document.rows.indices.dropFirst(headerOffset).lazy
+                .filter { $0 != edited }.map { document.cell(row: $0, column: column) })
+        }
+        guard let rest = completion?.rest(after: value) else { return }
+        text.string = value + rest
+        text.setSelectedRange(NSRange(location: value.utf16.count, length: rest.utf16.count))
+    }
 
     func controlTextDidEndEditing(_ notification: Notification) {
         if notification.object as? NSTextField === editor { commitEditing() }

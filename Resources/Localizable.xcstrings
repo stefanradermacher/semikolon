@@ -1720,6 +1720,26 @@
           }
         }
       }
+    },
+    "Eingaben aus der Spalte ergänzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete entries from the column"
+          }
+        }
+      }
+    },
+    "Beim Tippen:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While typing:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

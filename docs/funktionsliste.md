@@ -33,15 +33,15 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Fortschritt beim Öffnen und Sortieren; Sichern hält das Fenster nicht auf
 - [ ] Wenig Speicher (zurückgestellt: derzeit rund das Fünffache der Dateigröße)
 
-## 4. Oberfläche — offen
+## 4. Oberfläche — gebaut (Builds 29–32)
 
-- [ ] Eingabevorschläge
-- [ ] Spaltenwerkzeuge (Filtern, Sortieren, Auswerten je Spalte)
-- [ ] Befehlssuche (unscharf, für Befehle und Dateien)
-- [ ] Eigene Tastenkürzel
-- [ ] Farbschemata, hell und dunkel
-- [ ] Verhalten je Dateiendung
-- [ ] Kopfzeilen und -spalten fixieren (Kopfzeile: vorhanden)
+- [x] Eingabevorschläge aus den Werten der Spalte (abschaltbar)
+- [x] Spaltenwerkzeuge: sortieren, Kurzinfos, Werteliste zum Filtern
+- [x] Spalten und Zeilen fixieren (Kopfzeile: schon vorhanden)
+- [x] Ansicht je Datei merken (statt „Verhalten je Dateiendung“): Spaltenbreiten, ausgeblendete und
+      fixierte Spalten und Zeilen, Stil, Spaltentitel. Das Trennzeichen erst, wenn man es wählen kann.
+- Weggelassen: Befehlssuche (Menü „Hilfe“), eigene Tastenkürzel (Systemeinstellungen), Farbschemata
+  (hell und dunkel folgen dem System)
 
 ## 5. Auswertung — offen
 
