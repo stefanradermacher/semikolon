@@ -22,7 +22,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Suchen mit Hervorhebung beim Tippen, reguläre Ausdrücke
 - [x] Ersetzen mit Vorschau
 - [x] Sortieren (Doppelklick auf die Spalte): die Daten werden wirklich umsortiert
-- [x] Filtern: alle oder eine Bedingung; Text, Zahl, Datum, leer, mehrfach, RegEx. Noch offen: verschachtelte Gruppen
+- [x] Filtern: alle oder eine Bedingung; Text, Zahl, Datum, leer, mehrfach, RegEx, Wertlisten (Build 22). Noch offen: verschachtelte Gruppen
 - [x] Zeilen und Spalten ausblenden: nur Spalten; Zeilen über den Filter
 - [x] Ergebnis von Filter oder Sortierung als eigene Datei sichern: Ablage → Sichtbares exportieren
 

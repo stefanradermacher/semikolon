@@ -17,16 +17,23 @@ import Foundation
 /// One condition on the values of a column.
 struct FilterCondition: Equatable {
     enum Operator: String, CaseIterable {
-        case equals, notEquals, contains, notContains, beginsWith, endsWith, regex
+        case equals, notEquals, oneOf, noneOf, contains, notContains, containsAny, containsNone, beginsWith, endsWith, regex
         case greater, less, between
         case isEmpty, isNotEmpty, isDuplicate, isUnique
 
-        var needsValue: Bool { ![.isEmpty, .isNotEmpty, .isDuplicate, .isUnique].contains(self) }
+        /// Compares with several values instead of one.
+        var takesList: Bool { [.oneOf, .noneOf, .containsAny, .containsNone].contains(self) }
+
+        var needsValue: Bool { !takesList && ![.isEmpty, .isNotEmpty, .isDuplicate, .isUnique].contains(self) }
 
         var title: String {
             switch self {
             case .equals: String(localized: "ist gleich")
             case .notEquals: String(localized: "ist nicht gleich")
+            case .oneOf: String(localized: "ist einer von")
+            case .noneOf: String(localized: "ist keiner von")
+            case .containsAny: String(localized: "enthält einen von")
+            case .containsNone: String(localized: "enthält keinen von")
             case .contains: String(localized: "enthält")
             case .notContains: String(localized: "enthält nicht")
             case .beginsWith: String(localized: "beginnt mit")
@@ -48,6 +55,8 @@ struct FilterCondition: Equatable {
     var value = ""
     /// The upper bound of „between“.
     var upper = ""
+    /// For the comparisons with a list.
+    var values: [String] = []
 }
 
 /// Which records to show: those for which all conditions hold, or at least one.
@@ -73,10 +82,23 @@ struct RowFilter: Equatable {
         let value = condition.value, upper = condition.upper
         if comparison.needsValue, value.isEmpty { return nil }
         if comparison == .between, upper.isEmpty { return nil }
+        let values = condition.values.filter { !$0.isEmpty }
+        if comparison.takesList, values.isEmpty { return nil }
         func cell(_ record: [String]) -> String { column < record.count ? record[column] : "" }
         let options: String.CompareOptions = caseSensitive ? [] : .caseInsensitive
 
         switch comparison {
+        case .oneOf, .noneOf:
+            // The whole content of the cell.
+            let caseSensitive = caseSensitive
+            func key(_ text: String) -> String { caseSensitive ? text : text.lowercased() }
+            let wanted = Set(values.map(key))
+            return { wanted.contains(key(cell($0))) == (comparison == .oneOf) }
+        case .containsAny, .containsNone:
+            return { record in
+                let text = cell(record)
+                return values.contains { text.range(of: $0, options: options) != nil } == (comparison == .containsAny)
+            }
         case .isEmpty:
             return { cell($0).isEmpty }
         case .isNotEmpty:

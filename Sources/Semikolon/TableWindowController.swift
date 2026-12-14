@@ -69,6 +69,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         searchBar.replace = { [weak self] all in self?.replace(all: all) }
         searchBar.close = { [weak self] in self?.closeSearch() }
         filterBar.columnTitles = { [weak self] in self?.columnTitles ?? [] }
+        filterBar.suggestions = { [weak self] column, prefix in self?.values(inColumn: column, startingWith: prefix) ?? [] }
         filterBar.filterChanged = { [weak self] in
             guard let self else { return }
             self.sheet?.setFilter(self.filterBar.filter)
@@ -210,6 +211,19 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             let name = document.hasHeaderRow ? document.cell(row: 0, column: column) : ""
             return name.isEmpty ? String(localized: "Spalte \(columnLabels.title(of: column))") : name
         }
+    }
+
+    /// Up to 50 different values of a column that begin with the prefix, sorted.
+    private func values(inColumn column: Int, startingWith prefix: String) -> [String] {
+        guard let document = csvDocument, let sheet else { return [] }
+        var found = Set<String>()
+        for record in document.rows.dropFirst(sheet.headerOffset) where column < record.count && !record[column].isEmpty {
+            if record[column].range(of: prefix, options: [.anchored, .caseInsensitive]) != nil {
+                found.insert(record[column])
+                if found.count == 50 { break }
+            }
+        }
+        return found.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private func showFilter(column: Int?) {

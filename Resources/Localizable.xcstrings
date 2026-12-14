@@ -1310,6 +1310,56 @@
           }
         }
       }
+    },
+    "ist einer von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is one of"
+          }
+        }
+      }
+    },
+    "ist keiner von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is none of"
+          }
+        }
+      }
+    },
+    "enthält einen von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "contains any of"
+          }
+        }
+      }
+    },
+    "enthält keinen von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "contains none of"
+          }
+        }
+      }
+    },
+    "Werte, jeweils mit ↩ abschließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values, finish each with ↩"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
