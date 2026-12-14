@@ -34,12 +34,17 @@ private func fillRect(_ rect: NSRect, _ color: NSColor) {
     rect.fill()
 }
 
-/// The context menu of a row or column header. Its actions go to the first responder and up, like
-/// those of the menu bar, which also decides what is enabled.
-private func headerMenu(columns: Bool) -> NSMenu {
+/// The context menu of a row or column header. A context menu looks for the target of an action from
+/// the clicked view upwards: that finds the window controller, but not the cells, which are beside
+/// the headers. So they are named for the clipboard commands.
+private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     let menu = NSMenu()
     func add(_ title: String, _ action: Selector) {
-        menu.addItem(NSMenuItem(title: title, action: action, keyEquivalent: ""))
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        if [#selector(CellsView.cut(_:)), #selector(CellsView.copy(_:)), #selector(CellsView.paste(_:))].contains(action) {
+            item.target = cells
+        }
+        menu.addItem(item)
     }
     add(String(localized: "Ausschneiden"), #selector(CellsView.cut(_:)))
     add(String(localized: "Kopieren"), #selector(CellsView.copy(_:)))
@@ -305,7 +310,7 @@ final class ColumnHeaderView: NSView {
         if sheet.selection.kind != .columns || !sheet.isColumnSelected(column) {
             sheet.select(GridPosition(row: 0, column: column), kind: .columns)
         }
-        return headerMenu(columns: true)
+        return headerMenu(columns: true, cells: sheet.cellsView)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -381,7 +386,7 @@ final class RowHeaderView: NSView {
         if sheet.selection.kind != .rows || !sheet.isRowSelected(row) {
             sheet.select(GridPosition(row: row, column: 0), kind: .rows)
         }
-        return headerMenu(columns: false)
+        return headerMenu(columns: false, cells: sheet.cellsView)
     }
 
     override func mouseDragged(with event: NSEvent) {
