@@ -44,6 +44,8 @@ struct GridSelection {
     var kind = Kind.cells
     var anchor = GridPosition(row: 0, column: 0)
     var focus = GridPosition(row: 0, column: 0)
+    /// Rows or columns picked with ⌘-click besides the range from anchor to focus.
+    var others = IndexSet()
 }
 
 /// The spreadsheet: column numbers and the frozen header row on top, row numbers on the left, the cells
@@ -267,7 +269,8 @@ final class SheetView: NSView, NSTextFieldDelegate {
                                       anchor: GridPosition(row: records.lowerBound - headerOffset, column: columns.lowerBound),
                                       focus: GridPosition(row: records.upperBound - headerOffset, column: columns.upperBound))
         case nil:
-            break
+            // Rows or columns picked one by one no longer mean the same after a change.
+            selection.others = []
         }
         needsLayout = true
         layoutSubtreeIfNeeded()
@@ -293,30 +296,78 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return min(selection.anchor.column, selection.focus.column)...max(selection.anchor.column, selection.focus.column)
     }
 
+    func isRowSelected(_ row: Int) -> Bool {
+        selectedRowRange.contains(row) || (selection.kind == .rows && row >= 0 && selection.others.contains(row))
+    }
+
+    func isColumnSelected(_ column: Int) -> Bool {
+        selectedColumnRange.contains(column) || (selection.kind == .columns && selection.others.contains(column))
+    }
+
+    /// Everything selected as record indexes, also what lies beyond the data.
+    private var selectionRecords: IndexSet {
+        let range = selectedRowRange
+        var records = IndexSet(integersIn: range.lowerBound + headerOffset...range.upperBound + headerOffset)
+        if selection.kind == .rows {
+            for row in selection.others { records.insert(row + headerOffset) }
+        }
+        return records
+    }
+
+    private var selectionColumns: IndexSet {
+        let range = selectedColumnRange
+        var columns = IndexSet(integersIn: range.lowerBound...range.upperBound)
+        if selection.kind == .columns { columns.formUnion(selection.others) }
+        return columns
+    }
+
+    var selectedCellCount: Int { selectionRecords.count * selectionColumns.count }
+
     /// The selected rows that exist in the data, as record indexes; none while whole columns are selected.
     var selectedRecords: IndexSet {
         guard selection.kind != .columns else { return [] }
-        let range = selectedRowRange
-        let first = max(range.lowerBound, 0), end = min(range.upperBound + 1, dataRows)
-        return first < end ? IndexSet(integersIn: first + headerOffset..<end + headerOffset) : []
+        // The header row is not one of them.
+        return selectionRecords.filteredIndexSet { $0 >= headerOffset && $0 < dataRows + headerOffset }
     }
 
     /// The selected columns that exist in the data; none while whole rows are selected.
     var selectedColumns: IndexSet {
         guard selection.kind != .rows else { return [] }
-        let range = selectedColumnRange
-        let end = min(range.upperBound + 1, dataColumns)
-        return range.lowerBound < end ? IndexSet(integersIn: range.lowerBound..<end) : []
+        return selectionColumns.filteredIndexSet { $0 < dataColumns }
     }
 
     func select(_ position: GridPosition, kind: GridSelection.Kind = .cells, extend: Bool = false, scroll: Bool = true) {
         let position = GridPosition(row: max(position.row, -headerOffset), column: max(position.column, 0))
         if extend, selection.kind == kind {
+            // ⇧ changes the range and leaves what was picked one by one.
             selection.focus = position
         } else {
             selection = GridSelection(kind: kind, anchor: position, focus: position)
         }
         if scroll, kind == .cells { cellsView.scrollToVisible(rect(of: position)) }
+        redraw()
+        selectionChanged?()
+    }
+
+    /// ⌘-click on a row or column header: adds it to the selection or takes it out.
+    func toggle(_ index: Int, kind: GridSelection.Kind) {
+        var picked = IndexSet()
+        if selection.kind == kind {
+            picked = selection.others
+            let range = kind == .rows ? selectedRowRange : selectedColumnRange
+            picked.insert(integersIn: max(range.lowerBound, 0)...max(range.upperBound, 0))
+        }
+        if picked.contains(index) {
+            // The last one stays selected.
+            guard picked.count > 1 else { return }
+            picked.remove(index)
+        } else {
+            picked.insert(index)
+        }
+        guard let last = picked.contains(index) ? index : picked.last else { return }
+        picked.remove(last)
+        let position = kind == .rows ? GridPosition(row: last, column: 0) : GridPosition(row: 0, column: last)
+        selection = GridSelection(kind: kind, anchor: position, focus: position, others: picked)
         redraw()
         selectionChanged?()
     }
@@ -334,8 +385,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     func clearSelection() {
-        let rows = selectedRowRange, columns = selectedColumnRange
-        document?.clear(records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset, columns: columns)
+        document?.clear(records: selectionRecords, columns: selectionColumns)
     }
 
     // MARK: Dragging rows and columns
@@ -402,8 +452,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
     // MARK: Clipboard
 
     func copySelection() {
-        let columns = selectedColumnRange
-        let block = selectedRowRange.map { row in columns.map { text(at: GridPosition(row: row, column: $0)) } }
+        // Rows or columns picked one by one come out side by side.
+        let columns = selectionColumns
+        let block = selectionRecords.map { record in columns.map { document?.cell(row: record, column: $0) ?? "" } }
         Clipboard.write(block)
     }
 
@@ -414,9 +465,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     func paste() {
         guard let block = Clipboard.read() else { return }
-        let rows = selectedRowRange
-        document?.paste(block, records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset,
-                        columns: selectedColumnRange)
+        document?.paste(block, records: selectionRecords, columns: selectionColumns)
     }
 
     // MARK: Editing

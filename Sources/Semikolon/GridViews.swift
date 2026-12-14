@@ -56,13 +56,12 @@ final class CellsView: NSView, NSMenuItemValidation {
         let height = sheet.style.rowHeight
         let firstRow = max(0, Int(area.minY / height)), lastRow = Int(area.maxY / height)
         let firstColumn = sheet.column(at: max(0, area.minX)), lastColumn = sheet.column(at: area.maxX)
-        let rows = sheet.selectedRowRange, columns = sheet.selectedColumnRange
 
         for row in firstRow...max(firstRow, lastRow) {
             for column in firstColumn...max(firstColumn, lastColumn) {
                 let position = GridPosition(row: row, column: column)
                 let rect = sheet.rect(of: position)
-                if rows.contains(row), columns.contains(column) {
+                if sheet.isRowSelected(row), sheet.isColumnSelected(column) {
                     let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
                     fillRect(rect, isFocus ? GridColors.focus : GridColors.range)
                 }
@@ -189,19 +188,18 @@ final class ColumnHeaderView: NSView {
         fillRect(bounds, GridColors.header)
         let height = sheet.style.rowHeight
         let first = sheet.column(at: max(0, offset)), last = sheet.column(at: max(0, offset + bounds.width))
-        let selected = sheet.selectedColumnRange
         if sheet.headerOffset == 1 {
             fillRect(NSRect(x: 0, y: height, width: bounds.width, height: height), GridColors.headerRow)
         }
         for column in first...max(first, last) {
             let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
             let number = NSRect(x: x, y: 0, width: width, height: height)
-            if selected.contains(column) { fillRect(number, GridColors.headerSelected) }
+            if sheet.isColumnSelected(column) { fillRect(number, GridColors.headerSelected) }
             drawText(sheet.columnLabels.title(of: column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
             if sheet.headerOffset == 1 {
                 let cell = NSRect(x: x, y: height, width: width, height: height)
                 let position = GridPosition(row: -1, column: column)
-                if sheet.selectedRowRange.contains(-1), selected.contains(column) {
+                if sheet.isRowSelected(-1), sheet.isColumnSelected(column) {
                     let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
                     fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
                 }
@@ -249,8 +247,12 @@ final class ColumnHeaderView: NSView {
                 if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
                 window?.invalidateCursorRects(for: self)
             } else {
+                if event.modifierFlags.contains(.command) {
+                    sheet.toggle(column, kind: .columns)
+                    return
+                }
                 // A press on a selected column starts moving the selection; without movement it is a click.
-                if !extend, sheet.selection.kind == .columns, sheet.selectedColumnRange.contains(column),
+                if !extend, sheet.selection.kind == .columns, sheet.isColumnSelected(column),
                    column < sheet.dataColumns, sheet.trackMove(of: .columns, from: event) { return }
                 sheet.select(GridPosition(row: 0, column: column), kind: .columns, extend: extend)
             }
@@ -262,7 +264,7 @@ final class ColumnHeaderView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard sheet.selection.kind == .columns else { return }
+        guard sheet.selection.kind == .columns, !event.modifierFlags.contains(.command) else { return }
         let point = convert(event.locationInWindow, from: nil)
         sheet.select(GridPosition(row: 0, column: sheet.column(at: max(0, point.x + offset))), kind: .columns, extend: true)
     }
@@ -296,11 +298,10 @@ final class RowHeaderView: NSView {
         fillRect(bounds, GridColors.header)
         let height = sheet.style.rowHeight
         let first = Int(floor(offset / height)), last = Int((offset + bounds.height) / height)
-        let selected = sheet.selectedRowRange
         for row in first...max(first, last) {
             let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
             if row >= 0 {
-                if selected.contains(row) { fillRect(rect, GridColors.headerSelected) }
+                if sheet.isRowSelected(row) { fillRect(rect, GridColors.headerSelected) }
                 drawText(String(row + 1), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor)
             }
             fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
@@ -319,12 +320,17 @@ final class RowHeaderView: NSView {
         sheet.commitEditing()
         window?.makeFirstResponder(sheet.cellsView)
         let row = row(of: event), extend = event.modifierFlags.contains(.shift)
-        if !extend, sheet.selection.kind == .rows, sheet.selectedRowRange.contains(row), row < sheet.dataRows,
+        if event.modifierFlags.contains(.command) {
+            sheet.toggle(row, kind: .rows)
+            return
+        }
+        if !extend, sheet.selection.kind == .rows, sheet.isRowSelected(row), row < sheet.dataRows,
            sheet.trackMove(of: .rows, from: event) { return }
         sheet.select(GridPosition(row: row, column: 0), kind: .rows, extend: extend)
     }
 
     override func mouseDragged(with event: NSEvent) {
+        guard !event.modifierFlags.contains(.command) else { return }
         sheet.cellsView.autoscroll(with: event)
         sheet.select(GridPosition(row: row(of: event), column: 0), kind: .rows, extend: true)
     }

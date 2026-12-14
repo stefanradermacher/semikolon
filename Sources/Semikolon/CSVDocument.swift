@@ -147,31 +147,32 @@ final class CSVDocument: NSDocument {
         for case let controller as TableWindowController in windowControllers { controller.cellChanged() }
     }
 
-    /// Empties the cells of a rectangle, as one undo step.
-    func clear(records: ClosedRange<Int>, columns: ClosedRange<Int>) {
+    /// Empties the cells where the records and columns cross, as one undo step.
+    func clear(records: IndexSet, columns: IndexSet) {
         var new = rows
-        for row in records.clamped(to: 0...max(rows.count - 1, 0)) where row < new.count {
+        for row in records where row < new.count {
             for column in columns where column < new[row].count { new[row][column] = "" }
         }
         guard new != rows else { return }
         apply(new, actionName: String(localized: "Inhalt löschen"))
     }
 
-    /// Writes a block with its top left cell at the start of `records` and `columns`; a single value
+    /// Writes a block with its top left cell at the first of `records` and `columns`; a single value
     /// fills all of them. The table grows as far as needed.
-    func paste(_ block: [[String]], records: ClosedRange<Int>, columns: ClosedRange<Int>) {
+    func paste(_ block: [[String]], records: IndexSet, columns: IndexSet) {
         let height = block.count, width = block.map(\.count).max() ?? 0
-        guard height > 0, width > 0 else { return }
+        guard height > 0, width > 0, let top = records.first, let left = columns.first else { return }
         let fills = height == 1 && width == 1
-        let targetRows = fills ? records : records.lowerBound...records.lowerBound + height - 1
-        let targetColumns = fills ? columns : columns.lowerBound...columns.lowerBound + width - 1
+        let targetRows = fills ? records : IndexSet(integersIn: top..<top + height)
+        let targetColumns = fills ? columns : IndexSet(integersIn: left..<left + width)
+        guard let bottom = targetRows.last, let right = targetColumns.last else { return }
 
         var new = rows
-        while new.count <= targetRows.upperBound { new.append(Array(repeating: "", count: columnCount)) }
+        while new.count <= bottom { new.append(Array(repeating: "", count: columnCount)) }
         for row in targetRows {
             for column in targetColumns {
-                let line = fills ? block[0] : block[row - targetRows.lowerBound]
-                let index = fills ? 0 : column - targetColumns.lowerBound
+                let line = fills ? block[0] : block[row - top]
+                let index = fills ? 0 : column - left
                 let value = index < line.count ? line[index] : ""
                 if column >= new[row].count {
                     if value.isEmpty, column < columnCount { continue }
@@ -184,7 +185,8 @@ final class CSVDocument: NSDocument {
         let grown = new.map(\.count).max() ?? 1
         let added = grown > columnCount ? ColumnChange.inserted(IndexSet(integersIn: columnCount..<grown)) : .none
         apply(new, actionName: String(localized: "Einsetzen"), columns: added,
-              select: .cells(records: targetRows, columns: targetColumns))
+              select: fills && (records.rangeView.count > 1 || columns.rangeView.count > 1)
+                  ? nil : .cells(records: top...bottom, columns: left...right))
     }
 
     // MARK: Rows and columns
