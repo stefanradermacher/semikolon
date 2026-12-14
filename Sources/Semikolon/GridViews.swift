@@ -79,6 +79,34 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     return menu
 }
 
+/// The menu of a selection of cells: what concerns their content, then their rows and columns.
+private func cellMenu(cells: CellsView) -> NSMenu {
+    let menu = NSMenu()
+    func add(_ title: String, _ action: Selector, target: AnyObject? = nil) {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = target
+        menu.addItem(item)
+    }
+    add(String(localized: "Ausschneiden"), #selector(CellsView.cut(_:)), target: cells)
+    add(String(localized: "Kopieren"), #selector(CellsView.copy(_:)), target: cells)
+    add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)), target: cells)
+    add(String(localized: "Inhalt löschen"), #selector(CellsView.clearContents(_:)), target: cells)
+    menu.addItem(.separator())
+    add(String(localized: "Zeile darüber einfügen"), #selector(TableWindowController.insertRowAbove(_:)))
+    add(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)))
+    add(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)))
+    add(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)))
+    menu.addItem(.separator())
+    add(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
+    add(String(localized: "Ausgewählte Zeilen löschen"), #selector(TableWindowController.deleteSelectedRows(_:)))
+    add(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)))
+    menu.addItem(.separator())
+    add(String(localized: "Nach dieser Spalte filtern …"), #selector(TableWindowController.filterByColumn(_:)))
+    add(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:)))
+    add(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:)))
+    return menu
+}
+
 /// The scrolling cells.
 final class CellsView: NSView, NSMenuItemValidation {
     private unowned let sheet: SheetView
@@ -151,6 +179,22 @@ final class CellsView: NSView, NSMenuItemValidation {
         autoscroll(with: event)
         sheet.select(position(of: event), extend: true, scroll: false)
     }
+
+    /// A click within the selection keeps it, one outside selects the cell there. Whole rows or
+    /// columns have the menu of their headers.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        sheet.commitEditing()
+        window?.makeFirstResponder(self)
+        let position = position(of: event)
+        if !sheet.isRowSelected(position.row) || !sheet.isColumnSelected(position.column) { sheet.select(position) }
+        switch sheet.selection.kind {
+        case .cells: return cellMenu(cells: self)
+        case .rows: return headerMenu(columns: false, cells: self)
+        case .columns: return headerMenu(columns: true, cells: self)
+        }
+    }
+
+    @objc func clearContents(_ sender: Any?) { sheet.clearSelection() }
 
     // MARK: Keyboard
 
