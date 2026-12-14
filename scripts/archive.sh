@@ -1,14 +1,14 @@
 #!/bin/zsh
 # Builds the release archive for the App Store, as Xcode's Organizer shows it:
 # ~/Library/Developer/Xcode/Archives/<date>/Semikolon <version> (<build>).xcarchive
-# Runs the tests first, if there are any, and checks version, architectures, team, and entitlements of the result.
+# Runs the tests first and checks version, architectures, team, and entitlements of the result.
 # Uploading stays with Xcode's Organizer.
 name=Semikolon
 set -euo pipefail
 cd "${0:A:h}/.."
 
-# The tests first, where the project has them.
-[[ -x ./test.sh ]] && ./test.sh
+# The checks first: a file must come out as it went in.
+./scripts/test.sh
 
 destination='generic/platform=macOS'
 platform=Mac
