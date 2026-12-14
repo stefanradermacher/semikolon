@@ -406,6 +406,9 @@ final class CSVDocument: NSDocument {
         super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
     }
 
+    /// The delimiter of the text that goes to the pasteboard, as chosen in the settings.
+    var copyDelimiter: UInt8 { CopyDelimiter.preferred.byte(document: delimiter) }
+
     var encodingName: String {
         switch encoding {
         case .utf8: hasByteOrderMark ? "UTF-8 BOM" : "UTF-8"

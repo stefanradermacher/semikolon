@@ -770,6 +770,26 @@
           }
         }
       }
+    },
+    "wie im Dokument": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the Document"
+          }
+        }
+      }
+    },
+    "Kopieren mit:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy with:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

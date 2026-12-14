@@ -14,6 +14,8 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Zellen, Zeilen und Spalten ziehen und ablegen: nur ganze Zeilen und Spalten, keine Zellblöcke
 - [x] Zeilen und Spalten duplizieren: ⌘D
 - [x] Zellen und Spalten teilen und verbinden: nur Spalten
+- [x] Kontextmenü an Zeilen- und Spaltenköpfen (Build 15)
+- [x] Trennzeichen beim Kopieren in den Einstellungen: Tabulator, Semikolon, Komma, wie im Dokument (Build 15)
 
 ## 2. Suchen, Sortieren, Filtern — in Besprechung
 

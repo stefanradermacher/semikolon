@@ -15,7 +15,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Tabellenstil** (Darstellung → Tabellenstil): Standard mit luftigen Zeilen wie in Modern CSV oder Kompakt. Die Voreinstellung steht in den Einstellungen (⌘,, anfangs Standard); im Menü gewählt, gilt der Stil nur für dieses Fenster.
 - **Schrift** der Tabelle: in den Einstellungen wählbar, voreingestellt die Systemschrift; die Größe folgt dem Tabellenstil, die Spaltenbreiten wachsen mit.
 - **Spaltentitel:** Zahlen ab 0 oder Buchstaben wie in Excel (A … Z, AA, AB). Voreinstellung in den Einstellungen (anfangs Zahlen), je Fenster unter Darstellung → Spaltentitel.
-- **Bearbeiten:** Kopieren, Ausschneiden und Einsetzen (auch mit Numbers und Excel); Zeilen und Spalten verschieben (⌃⌘-Pfeile oder am Kopf ziehen), duplizieren (⌘D), mit ⌘-Klick mehrere wählen; Spalten teilen und verbinden.
+- **Bearbeiten:** Kopieren, Ausschneiden und Einsetzen (auch mit Numbers und Excel); Zeilen und Spalten verschieben (⌃⌘-Pfeile oder am Kopf ziehen), duplizieren (⌘D), mit ⌘-Klick mehrere wählen; Spalten teilen und verbinden. Die Befehle stehen auch im Kontextmenü der Zeilen- und Spaltenköpfe; welches Trennzeichen beim Kopieren verwendet wird, steht in den Einstellungen.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.

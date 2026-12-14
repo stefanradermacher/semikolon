@@ -22,6 +22,7 @@ final class SettingsWindowController: NSWindowController {
     private let numbers = NSButton(radioButtonWithTitle: String(localized: "Zahlen (0, 1, 2)"), target: nil, action: nil)
     private let letters = NSButton(radioButtonWithTitle: String(localized: "Buchstaben (A, B, C)"), target: nil, action: nil)
     private let fonts = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let delimiters = NSPopUpButton(frame: .zero, pullsDown: false)
 
     init() {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -51,6 +52,20 @@ final class SettingsWindowController: NSWindowController {
         fonts.action = #selector(chooseFont(_:))
         fonts.widthAnchor.constraint(equalToConstant: 220).isActive = true
 
+        for delimiter in CopyDelimiter.allCases {
+            let title = switch delimiter {
+            case .tab: String(localized: "Tabulator")
+            case .semicolon: String(localized: "Semikolon")
+            case .comma: String(localized: "Komma")
+            case .document: String(localized: "wie im Dokument")
+            }
+            delimiters.addItem(withTitle: title)
+            delimiters.lastItem?.representedObject = delimiter.rawValue
+        }
+        delimiters.target = self
+        delimiters.action = #selector(chooseDelimiter(_:))
+        delimiters.widthAnchor.constraint(equalToConstant: 220).isActive = true
+
         let note = NSTextField(wrappingLabelWithString:
             String(localized: "Stil und Spaltentitel lassen sich im Menü Darstellung für ein einzelnes Fenster ändern."))
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -64,11 +79,13 @@ final class SettingsWindowController: NSWindowController {
             [NSGridCell.emptyContentView, letters],
             [NSGridCell.emptyContentView, note],
             [NSTextField(labelWithString: String(localized: "Schrift:")), fonts],
+            [NSTextField(labelWithString: String(localized: "Kopieren mit:")), delimiters],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.row(at: 2).topPadding = 12
         grid.row(at: 5).topPadding = 12
+        grid.row(at: 6).topPadding = 12
         grid.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(grid)
@@ -90,7 +107,13 @@ final class SettingsWindowController: NSWindowController {
         (ColumnLabels.preferred == .numbers ? numbers : letters).state = .on
         let index = fonts.indexOfItem(withRepresentedObject: TableStyle.preferredFamily)
         fonts.selectItem(at: TableStyle.preferredFamily != nil && index >= 0 ? index : 0)
+        delimiters.selectItem(at: CopyDelimiter.allCases.firstIndex(of: .preferred) ?? 0)
         super.showWindow(sender)
+    }
+
+    @objc private func chooseDelimiter(_ sender: NSPopUpButton) {
+        let raw = sender.selectedItem?.representedObject as? String
+        CopyDelimiter.preferred = raw.flatMap(CopyDelimiter.init) ?? .tab
     }
 
     @objc private func chooseFont(_ sender: NSPopUpButton) {

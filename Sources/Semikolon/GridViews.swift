@@ -34,6 +34,40 @@ private func fillRect(_ rect: NSRect, _ color: NSColor) {
     rect.fill()
 }
 
+/// The context menu of a row or column header. Its actions go to the first responder and up, like
+/// those of the menu bar, which also decides what is enabled.
+private func headerMenu(columns: Bool) -> NSMenu {
+    let menu = NSMenu()
+    func add(_ title: String, _ action: Selector) {
+        menu.addItem(NSMenuItem(title: title, action: action, keyEquivalent: ""))
+    }
+    add(String(localized: "Ausschneiden"), #selector(CellsView.cut(_:)))
+    add(String(localized: "Kopieren"), #selector(CellsView.copy(_:)))
+    add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)))
+    menu.addItem(.separator())
+    if columns {
+        add(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)))
+        add(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)))
+        add(String(localized: "Spalten duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
+        add(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)))
+        menu.addItem(.separator())
+        add(String(localized: "Spalten nach links verschieben"), #selector(TableWindowController.moveColumnsLeft(_:)))
+        add(String(localized: "Spalten nach rechts verschieben"), #selector(TableWindowController.moveColumnsRight(_:)))
+        menu.addItem(.separator())
+        add(String(localized: "Spalte teilen …"), #selector(TableWindowController.splitSelectedColumn(_:)))
+        add(String(localized: "Spalten verbinden …"), #selector(TableWindowController.joinSelectedColumns(_:)))
+    } else {
+        add(String(localized: "Zeile darüber einfügen"), #selector(TableWindowController.insertRowAbove(_:)))
+        add(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)))
+        add(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
+        add(String(localized: "Ausgewählte Zeilen löschen"), #selector(TableWindowController.deleteSelectedRows(_:)))
+        menu.addItem(.separator())
+        add(String(localized: "Zeilen nach oben verschieben"), #selector(TableWindowController.moveRowsUp(_:)))
+        add(String(localized: "Zeilen nach unten verschieben"), #selector(TableWindowController.moveRowsDown(_:)))
+    }
+    return menu
+}
+
 /// The scrolling cells.
 final class CellsView: NSView, NSMenuItemValidation {
     private unowned let sheet: SheetView
@@ -263,6 +297,17 @@ final class ColumnHeaderView: NSView {
         }
     }
 
+    /// A right click on a column that is not selected selects it first.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        sheet.commitEditing()
+        window?.makeFirstResponder(sheet.cellsView)
+        let column = sheet.column(at: max(0, convert(event.locationInWindow, from: nil).x + offset))
+        if sheet.selection.kind != .columns || !sheet.isColumnSelected(column) {
+            sheet.select(GridPosition(row: 0, column: column), kind: .columns)
+        }
+        return headerMenu(columns: true)
+    }
+
     override func mouseDragged(with event: NSEvent) {
         guard sheet.selection.kind == .columns, !event.modifierFlags.contains(.command) else { return }
         let point = convert(event.locationInWindow, from: nil)
@@ -327,6 +372,16 @@ final class RowHeaderView: NSView {
         if !extend, sheet.selection.kind == .rows, sheet.isRowSelected(row), row < sheet.dataRows,
            sheet.trackMove(of: .rows, from: event) { return }
         sheet.select(GridPosition(row: row, column: 0), kind: .rows, extend: extend)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        sheet.commitEditing()
+        window?.makeFirstResponder(sheet.cellsView)
+        let row = row(of: event)
+        if sheet.selection.kind != .rows || !sheet.isRowSelected(row) {
+            sheet.select(GridPosition(row: row, column: 0), kind: .rows)
+        }
+        return headerMenu(columns: false)
     }
 
     override func mouseDragged(with event: NSEvent) {

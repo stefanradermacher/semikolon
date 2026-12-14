@@ -455,7 +455,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         // Rows or columns picked one by one come out side by side.
         let columns = selectionColumns
         let block = selectionRecords.map { record in columns.map { document?.cell(row: record, column: $0) ?? "" } }
-        Clipboard.write(block)
+        Clipboard.write(block, delimiter: document?.copyDelimiter ?? CSV.tab)
     }
 
     func cutSelection() {
