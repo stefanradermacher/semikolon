@@ -2,7 +2,7 @@
 
 CSV-Leser und -Editor für macOS 15+, gebaut mit AppKit. Für Tabellen aus Text: öffnen, ansehen, Zellen ändern, sichern, ohne dass die Datei dabei umgebaut wird. Vorbild ist Modern CSV; der Funktionsumfang wächst Schritt für Schritt (siehe `docs/konzept.md`).
 
-Semikolon ist quelloffen (Apache-Lizenz 2.0, siehe `LICENSE`), werbefrei und übermittelt keine Daten: kein Tracking, keine Analyse, keine Netzwerkverbindungen. Nicht Teil des lizenzierten Werks sind die Kennzeichen des Projekts (`TRADEMARKS.md`); `NOTICE` ist bei jeder Weitergabe mitzuführen.
+Semikolon ist quelloffen (Apache-Lizenz 2.0, siehe `LICENSE`), werbefrei und übermittelt keine Daten: kein Tracking, keine Analyse, selbst keine Verbindungen ins Internet; nur ein freiwilliges Trinkgeld läuft über den App Store. Nicht Teil des lizenzierten Werks sind die Kennzeichen des Projekts (`TRADEMARKS.md`); `NOTICE` ist bei jeder Weitergabe mitzuführen.
 
 Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Katalog `Resources/Localizable.xcstrings`; die Schlüssel sind die deutschen Sätze.
 
