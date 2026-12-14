@@ -18,6 +18,8 @@ import AppKit
 final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var sheet: SheetView?
     private let statusBar = StatusBar()
+    private let searchBar = SearchBar()
+    private var matches: [GridPosition] = []
     /// Chosen in the View menu for this window; nil follows the preference.
     private var chosenStyle: TableStyle?
 
@@ -47,13 +49,8 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     private func makeSheet(for document: CSVDocument) -> SheetView {
         let sheet = SheetView(document: document, style: look)
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 640))
-        sheet.frame = NSRect(x: 0, y: StatusBar.height, width: 1000, height: 640 - StatusBar.height)
-        sheet.autoresizingMask = [.width, .height]
-        statusBar.frame = NSRect(x: 0, y: 0, width: 1000, height: StatusBar.height)
-        statusBar.autoresizingMask = [.width, .maxYMargin]
-        content.addSubview(sheet)
-        content.addSubview(statusBar)
+        let content = TableContentView(sheet: sheet, statusBar: statusBar)
+        content.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
         let size = window?.contentLayoutRect.size ?? content.frame.size
         window?.contentView = content
         window?.setContentSize(size)
@@ -61,7 +58,14 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         sheet.selectionChanged = { [weak self, weak sheet] in
             guard let self, let sheet, let document = self.csvDocument else { return }
             self.statusBar.update(document: document, sheet: sheet)
+            self.updateSearchBar()
         }
+        sheet.contentChanged = { [weak self] in self?.findMatches() }
+        searchBar.queryChanged = { [weak self] in self?.queryChanged() }
+        searchBar.replacementChanged = { [weak self] in self?.updateSearchBar() }
+        searchBar.step = { [weak self] forward in self?.step(forward: forward) }
+        searchBar.replace = { [weak self] all in self?.replace(all: all) }
+        searchBar.close = { [weak self] in self?.closeSearch() }
         sheet.columnLabels = columnLabels
         self.sheet = sheet
         return sheet
@@ -84,6 +88,100 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     func commitEditing() { sheet?.commitEditing() }
+
+    // MARK: Search and replace
+
+    private var content: TableContentView? { window?.contentView as? TableContentView }
+    private var isSearching: Bool { searchBar.superview != nil }
+
+    private func showSearch(replacing: Bool) {
+        guard let content else { return }
+        sheet?.commitEditing()
+        searchBar.showsReplace = replacing
+        content.topBar = searchBar
+        content.needsLayout = true
+        queryChanged()
+        window?.makeFirstResponder(searchBar.field)
+    }
+
+    private func closeSearch() {
+        content?.topBar = nil
+        sheet?.search = nil
+        sheet?.searchColumns = nil
+        matches = []
+        window?.makeFirstResponder(sheet?.cellsView)
+    }
+
+    private func queryChanged() {
+        guard let sheet else { return }
+        // The columns are those selected when the box is ticked.
+        if searchBar.selectionOnly.state == .on {
+            if sheet.searchColumns == nil { sheet.searchColumns = sheet.selectedColumns }
+        } else {
+            sheet.searchColumns = nil
+        }
+        sheet.search = searchBar.query
+        findMatches()
+    }
+
+    private func findMatches() {
+        guard isSearching, let sheet else { return }
+        matches = sheet.matches()
+        updateSearchBar()
+    }
+
+    /// The match the selection is on.
+    private var currentMatch: GridPosition? {
+        guard let sheet, sheet.selection.kind == .cells else { return nil }
+        return matches.contains(sheet.selection.anchor) ? sheet.selection.anchor : nil
+    }
+
+    private func replaced(_ position: GridPosition) -> String {
+        guard let sheet, let query = sheet.search else { return "" }
+        return query.replacing(in: sheet.text(at: position), with: searchBar.replacementText)
+    }
+
+    private func updateSearchBar() {
+        guard isSearching, let sheet else { return }
+        var preview = ""
+        if searchBar.showsReplace, let position = currentMatch {
+            preview = String(localized: "„\(sheet.text(at: position))“ wird zu „\(replaced(position))“")
+        }
+        searchBar.update(matches: matches.count, preview: preview)
+    }
+
+    /// Selects the next match after the selection, or the one before it, going round at the ends.
+    private func step(forward: Bool) {
+        guard let sheet, !matches.isEmpty else { return NSSound.beep() }
+        let here = sheet.selection.anchor
+        let next = forward
+            ? matches.first { ($0.row, $0.column) > (here.row, here.column) } ?? matches.first
+            : matches.last { ($0.row, $0.column) < (here.row, here.column) } ?? matches.last
+        if let next { sheet.select(next) }
+    }
+
+    private func replace(all: Bool) {
+        guard let sheet, sheet.search != nil else { return }
+        if all {
+            sheet.write(matches.map { ($0, replaced($0)) }, actionName: String(localized: "Alle ersetzen"))
+        } else if let position = currentMatch {
+            sheet.write([(position, replaced(position))], actionName: String(localized: "Ersetzen"))
+            step(forward: true)
+        } else {
+            step(forward: true)
+        }
+    }
+
+    @objc func showFind(_ sender: Any?) { showSearch(replacing: false) }
+    @objc func showReplace(_ sender: Any?) { showSearch(replacing: true) }
+
+    @objc func findNext(_ sender: Any?) {
+        if isSearching { step(forward: true) } else { showSearch(replacing: false) }
+    }
+
+    @objc func findPrevious(_ sender: Any?) {
+        if isSearching { step(forward: false) } else { showSearch(replacing: false) }
+    }
 
     // MARK: Style
 

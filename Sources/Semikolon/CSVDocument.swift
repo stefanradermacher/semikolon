@@ -189,6 +189,16 @@ final class CSVDocument: NSDocument {
                   ? nil : .cells(records: top...bottom, columns: left...right))
     }
 
+    /// Writes many cells that exist, as one undo step.
+    func write(_ cells: [(record: Int, column: Int, value: String)], actionName: String) {
+        var new = rows
+        for cell in cells where cell.record < new.count && cell.column < new[cell.record].count {
+            new[cell.record][cell.column] = cell.value
+        }
+        guard new != rows else { return }
+        apply(new, actionName: actionName)
+    }
+
     // MARK: Rows and columns
 
     /// What to select in the table after a structural change; indexes are data indexes.

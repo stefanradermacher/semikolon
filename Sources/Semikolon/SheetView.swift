@@ -31,6 +31,8 @@ enum GridColors {
     static let headerRow = dynamic(0xD6EFAE, 0x35501A)
     static let focus = dynamic(0xA5D65C, 0x598A1E)
     static let range = dynamic(0xE8F5D2, 0x2C3B1C)
+    /// Found text, in the yellow that marks search results elsewhere.
+    static let match = dynamic(0xFFEB7A, 0x6B5A12)
 }
 
 /// A position in the grid. Row 0 is the first row below the header row; the header row itself is -1.
@@ -59,6 +61,8 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
     private weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
+    /// Called after the content of the table changed in any way.
+    var contentChanged: (() -> Void)?
 
     let scrollView = NSScrollView()
     private(set) lazy var cellsView = CellsView(sheet: self)
@@ -277,11 +281,13 @@ final class SheetView: NSView, NSTextFieldDelegate {
         if select != nil { cellsView.scrollToVisible(rect(of: selection.anchor)) }
         redraw()
         selectionChanged?()
+        contentChanged?()
     }
 
     func cellChanged() {
         redraw()
         selectionChanged?()
+        contentChanged?()
     }
 
     // MARK: Selection
@@ -447,6 +453,39 @@ final class SheetView: NSView, NSTextFieldDelegate {
         guard origin != clip.bounds.origin else { return }
         clip.scroll(to: origin)
         scrollView.reflectScrolledClipView(clip)
+    }
+
+    // MARK: Search
+
+    /// What the cells are marked for, and the columns searched; nil means all.
+    var search: SearchQuery? {
+        didSet { redraw() }
+    }
+    var searchColumns: IndexSet? {
+        didSet { redraw() }
+    }
+
+    func isMatch(_ position: GridPosition) -> Bool {
+        guard let search, position.row >= 0, position.row < dataRows, position.column < dataColumns,
+              searchColumns?.contains(position.column) != false else { return false }
+        return search.matches(text(at: position))
+    }
+
+    /// All matching cells, row by row.
+    func matches() -> [GridPosition] {
+        guard search != nil else { return [] }
+        var found: [GridPosition] = []
+        for row in 0..<dataRows {
+            for column in 0..<dataColumns where isMatch(GridPosition(row: row, column: column)) {
+                found.append(GridPosition(row: row, column: column))
+            }
+        }
+        return found
+    }
+
+    /// Writes new values into cells of the grid, as one undo step.
+    func write(_ values: [(position: GridPosition, value: String)], actionName: String) {
+        document?.write(values.map { ($0.position.row + headerOffset, $0.position.column, $0.value) }, actionName: actionName)
     }
 
     // MARK: Clipboard

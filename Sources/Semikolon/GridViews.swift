@@ -100,10 +100,10 @@ final class CellsView: NSView, NSMenuItemValidation {
             for column in firstColumn...max(firstColumn, lastColumn) {
                 let position = GridPosition(row: row, column: column)
                 let rect = sheet.rect(of: position)
-                if sheet.isRowSelected(row), sheet.isColumnSelected(column) {
-                    let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
-                    fillRect(rect, isFocus ? GridColors.focus : GridColors.range)
-                }
+                let isSelected = sheet.isRowSelected(row) && sheet.isColumnSelected(column)
+                let isFocus = isSelected && sheet.selection.kind == .cells && sheet.selection.anchor == position
+                if isSelected { fillRect(rect, isFocus ? GridColors.focus : GridColors.range) }
+                if !isFocus, sheet.isMatch(position) { fillRect(rect, GridColors.match) }
                 if row < sheet.dataRows, column < sheet.dataColumns {
                     drawText(sheet.text(at: position), in: rect, padding: sheet.style.padding, font: sheet.style.font)
                 }

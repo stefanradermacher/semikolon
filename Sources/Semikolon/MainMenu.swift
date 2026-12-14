@@ -49,6 +49,13 @@ enum MainMenu {
         edit.addItem(item(String(localized: "Einsetzen"), #selector(NSText.paste(_:)), "v"))
         edit.addItem(item(String(localized: "Alles auswählen"), #selector(NSText.selectAll(_:)), "a"))
 
+        edit.addItem(.separator())
+        let find = submenu(of: edit, title: String(localized: "Suchen"))
+        find.addItem(item(String(localized: "Suchen …"), #selector(TableWindowController.showFind(_:)), "f"))
+        find.addItem(item(String(localized: "Suchen und Ersetzen …"), #selector(TableWindowController.showReplace(_:)), "f", [.command, .option]))
+        find.addItem(item(String(localized: "Weitersuchen"), #selector(TableWindowController.findNext(_:)), "g"))
+        find.addItem(item(String(localized: "Rückwärts suchen"), #selector(TableWindowController.findPrevious(_:)), "g", [.command, .shift]))
+
         let view = submenu(of: menu, title: String(localized: "Darstellung"))
         let styles = submenu(of: view, title: String(localized: "Tabellenstil"))
         styles.addItem(item(String(localized: "Standard"), #selector(TableWindowController.useStandardStyle(_:))))
