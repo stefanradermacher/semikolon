@@ -631,6 +631,46 @@ final class CSVDocument: NSDocument {
               columns: width > columnCount ? .inserted(IndexSet(integersIn: columnCount..<width)) : .none)
     }
 
+    // MARK: Duplicating
+
+    /// An unsaved copy of the table as it is now, in a window of its own.
+    @objc func duplicateTable(_ sender: Any?) {
+        commitEditing()
+        let copy = CSVDocument()
+        copy.rows = rows
+        copy.columnCount = columnCount
+        copy.delimiter = delimiter
+        copy.encoding = encoding
+        copy.hasByteOrderMark = hasByteOrderMark
+        copy.lineEnding = lineEnding
+        copy.endsWithNewline = endsWithNewline
+        copy.hasHeaderRow = hasHeaderRow
+        copy.fileType = fileType
+        let name = (displayName as NSString).deletingPathExtension
+        copy.displayName = String(localized: "\(name) Kopie")
+        NSDocumentController.shared.addDocument(copy)
+        copy.makeWindowControllers()
+        copy.showWindows()
+        copy.updateChangeCount(.changeDone)
+    }
+
+    // MARK: Renaming
+
+    /// What is kept about a file by its path goes along.
+    override func move(to url: URL, completionHandler: ((Error?) -> Void)? = nil) {
+        let old = fileURL
+        for case let controller as TableWindowController in windowControllers { controller.remember() }
+        let format = old.flatMap(FileMemory.format(of:))
+        super.move(to: url) { [weak self] error in
+            if error == nil, let self, let old, let new = self.fileURL {
+                FileMemory.remember(format, of: new)
+                if let view = FileMemory.view(of: old) { FileMemory.remember(view, of: new) }
+                if !self.hasHeaderRow { self.setHeaderRow(false) }
+            }
+            completionHandler?(error)
+        }
+    }
+
     // MARK: Changes from outside
 
     private var pendingCheck: DispatchWorkItem?

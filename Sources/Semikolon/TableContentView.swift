@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AppKit
+import UniformTypeIdentifiers
 
 /// A bar above the grid.
 protocol TopBar: NSView {
@@ -52,6 +53,33 @@ final class TableContentView: NSView {
         super.init(frame: .zero)
         addSubview(sheet)
         addSubview(statusBar)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    // MARK: Files dragged onto the window
+
+    private func tables(in info: any NSDraggingInfo) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [
+            .urlReadingFileURLsOnly: true,
+            .urlReadingContentsConformToTypes: [UTType.commaSeparatedText.identifier, UTType.tabSeparatedText.identifier,
+                                                UTType.plainText.identifier],
+        ]
+        return info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
+    }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        tables(in: sender).isEmpty ? [] : .copy
+    }
+
+    /// Each file opens in a tab of its own.
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let urls = tables(in: sender)
+        for url in urls {
+            NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+                if let error { NSApp.presentError(error) }
+            }
+        }
+        return !urls.isEmpty
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
