@@ -591,6 +591,27 @@ final class CSVDocument: NSDocument {
         }
     }
 
+    // MARK: Appending files
+
+    /// The cells of another file, read as it would be opened.
+    static func cells(of url: URL) throws -> [[String]] {
+        let chosen = FileMemory.format(of: url)
+        let data = try Data(contentsOf: url)
+        guard let decoded = FileFormat.decode(data, as: chosen?.encoding.map(String.Encoding.init(rawValue:))) else {
+            throw CocoaError(.fileReadInapplicableStringEncoding)
+        }
+        let bytes = Array(decoded.text.utf8)
+        return CSV.parse(bytes, delimiter: chosen?.delimiter ?? CSV.detectDelimiter(bytes))
+    }
+
+    func append(_ files: [[[String]]]) {
+        let new = SplitAndMerge.merge(rows, with: files, header: hasHeaderRow)
+        guard new != rows else { return }
+        let width = new.map(\.count).max() ?? 1
+        apply(new, actionName: String(localized: "Dateien anhängen"),
+              columns: width > columnCount ? .inserted(IndexSet(integersIn: columnCount..<width)) : .none)
+    }
+
     // MARK: Changes from outside
 
     private var pendingCheck: DispatchWorkItem?

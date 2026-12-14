@@ -1950,6 +1950,166 @@
           }
         }
       }
+    },
+    "Dateien anhängen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Append Files"
+          }
+        }
+      }
+    },
+    "Dateien anhängen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Append Files…"
+          }
+        }
+      }
+    },
+    "Datei teilen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split File…"
+          }
+        }
+      }
+    },
+    "Datei teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split File"
+          }
+        }
+      }
+    },
+    "Die Spalten werden nach den Kopfzeilen zugeordnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns are matched by the header rows."
+          }
+        }
+      }
+    },
+    "Die Spalten werden nach ihrer Position zugeordnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns are matched by position."
+          }
+        }
+      }
+    },
+    "Anhängen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Append"
+          }
+        }
+      }
+    },
+    "Geteilt werden die sichtbaren Zeilen und Spalten. Jede Datei bekommt die Kopfzeile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The visible rows and columns are split. Each file gets the header row."
+          }
+        }
+      }
+    },
+    "Geteilt werden die sichtbaren Zeilen und Spalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The visible rows and columns are split."
+          }
+        }
+      }
+    },
+    "Ordner wählen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Folder…"
+          }
+        }
+      }
+    },
+    "Hier speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Here"
+          }
+        }
+      }
+    },
+    "leer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "empty"
+          }
+        }
+      }
+    },
+    "%lld Dateien anlegen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create %lld files?"
+          }
+        }
+      }
+    },
+    "Anlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      }
+    },
+    "Nach Zeilenzahl:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By number of rows:"
+          }
+        }
+      }
+    },
+    "Nach den Werten der Spalte:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the values of the column:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

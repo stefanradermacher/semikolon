@@ -328,6 +328,104 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         }
     }
 
+    // MARK: Splitting and appending
+
+    @objc func appendFiles(_ sender: Any?) {
+        guard let window, let document = csvDocument else { return }
+        sheet?.commitEditing()
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText, .plainText]
+        panel.allowsMultipleSelection = true
+        panel.message = document.hasHeaderRow
+            ? String(localized: "Die Spalten werden nach den Kopfzeilen zugeordnet.")
+            : String(localized: "Die Spalten werden nach ihrer Position zugeordnet.")
+        panel.prompt = String(localized: "Anhängen")
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK else { return }
+            do {
+                let urls = panel.urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+                document.append(try urls.map(CSVDocument.cells(of:)))
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
+    }
+
+    @objc func splitFile(_ sender: Any?) {
+        guard let window, let sheet, csvDocument != nil else { return }
+        sheet.commitEditing()
+        let options = SplitOptions(columns: columnTitles, selected: sheet.selectedColumns.first ?? 0)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Datei teilen")
+        alert.informativeText = sheet.headerOffset > 0
+            ? String(localized: "Geteilt werden die sichtbaren Zeilen und Spalten. Jede Datei bekommt die Kopfzeile.")
+            : String(localized: "Geteilt werden die sichtbaren Zeilen und Spalten.")
+        alert.accessoryView = options.view
+        alert.addButton(withTitle: String(localized: "Ordner wählen …"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            // The panel can only open once the alert is gone.
+            DispatchQueue.main.async { self?.chooseFolder(splittingBy: options.column, size: options.size) }
+        }
+    }
+
+    private func chooseFolder(splittingBy column: Int?, size: Int) {
+        guard let window else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Hier speichern")
+        panel.directoryURL = csvDocument?.fileURL?.deletingLastPathComponent()
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let folder = panel.url else { return }
+            DispatchQueue.main.async { self?.split(into: folder, by: column, size: size) }
+        }
+    }
+
+    private func split(into folder: URL, by column: Int?, size: Int) {
+        guard let window, let sheet, let document = csvDocument else { return }
+        let header = sheet.headerOffset > 0 ? [0] : []
+        let records = sheet.visibleRecords.filter { $0 >= sheet.headerOffset && $0 < document.rows.count }
+        let parts = column.map { column in
+            SplitAndMerge.parts(of: records) { document.cell(row: $0, column: column) }
+        } ?? SplitAndMerge.parts(of: records, size: size)
+        let columns = sheet.visibleColumns
+        let name = (document.displayName as NSString).deletingPathExtension
+        let ending = document.fileURL?.pathExtension ?? ""
+        let pathExtension = ending.isEmpty ? "csv" : ending
+        let tabs = UTType(filenameExtension: pathExtension)?.conforms(to: .tabSeparatedText) == true
+        let write = {
+            do {
+                var written = Set<String>()
+                for part in parts {
+                    let stem = name + "-" + SplitAndMerge.fileNamePart(part.suffix, empty: String(localized: "leer"))
+                    // Nothing that is there gets replaced.
+                    var file = stem, number = 1
+                    var url = folder.appendingPathComponent(file + "." + pathExtension)
+                    while written.contains(file.lowercased()) || FileManager.default.fileExists(atPath: url.path) {
+                        number += 1
+                        file = "\(stem) \(number)"
+                        url = folder.appendingPathComponent(file + "." + pathExtension)
+                    }
+                    written.insert(file.lowercased())
+                    try document.data(records: header + part.records, columns: columns, tabSeparated: tabs)
+                        .write(to: url, options: .withoutOverwriting)
+                }
+                NSWorkspace.shared.open(folder)
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
+        guard parts.count > 100 else { return write() }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "\(parts.count) Dateien anlegen?")
+        alert.addButton(withTitle: String(localized: "Anlegen"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { write() } }
+    }
+
     @objc func hideColumns(_ sender: Any?) { sheet?.hideSelectedColumns() }
     @objc func showAllColumns(_ sender: Any?) { sheet?.showAllColumns() }
 
