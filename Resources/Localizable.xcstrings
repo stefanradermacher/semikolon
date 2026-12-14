@@ -516,17 +516,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Table Style"
-          }
-        }
-      }
-    },
-    "Tabellenstil:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Table style:"
+            "value": "Table style"
           }
         }
       }
@@ -537,16 +527,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "System Font"
-          }
-        }
-      }
-    },
-    "Schrift:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Font:"
           }
         }
       }
@@ -576,17 +556,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Column Titles"
-          }
-        }
-      }
-    },
-    "Spaltentitel:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Column titles:"
+            "value": "Column titles"
           }
         }
       }
@@ -777,16 +747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Same as the Document"
-          }
-        }
-      }
-    },
-    "Kopieren mit:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy with:"
           }
         }
       }
@@ -1451,26 +1411,6 @@
         }
       }
     },
-    "Standard-App:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default app:"
-          }
-        }
-      }
-    },
-    "nur für eine der beiden Dateiarten": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "only for one of the two file types"
-          }
-        }
-      }
-    },
     "Gibt CSV und TSV wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit": {
       "localizations": {
         "en": {
@@ -1497,16 +1437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "As in System Settings"
-          }
-        }
-      }
-    },
-    "Rollbalken:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scroll bars:"
           }
         }
       }
@@ -1717,26 +1647,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
-          }
-        }
-      }
-    },
-    "Eingaben aus der Spalte ergänzen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Complete entries from the column"
-          }
-        }
-      }
-    },
-    "Beim Tippen:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "While typing:"
           }
         }
       }
@@ -2547,6 +2457,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Semikolon has no tracking, no analytics, and no ads, and makes no internet connections of its own; only a voluntary tip goes through the App Store. Your files and settings stay on your Mac."
+          }
+        }
+      }
+    },
+    "Allgemein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Darstellung (Einstellungen)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "Standard-App für CSV und TSV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default app for CSV and TSV"
+          }
+        }
+      }
+    },
+    "Festlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make Default"
+          }
+        }
+      }
+    },
+    "Teilweise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partly"
+          }
+        }
+      }
+    },
+    "Schrift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font"
+          }
+        }
+      }
+    },
+    "Kopieren mit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy with"
+          }
+        }
+      }
+    },
+    "Rollbalken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll bars"
+          }
+        }
+      }
+    },
+    "Beim Tippen Eingaben aus der Spalte ergänzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete entries from the column while typing"
           }
         }
       }

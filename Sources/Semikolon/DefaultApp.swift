@@ -198,12 +198,12 @@ struct DefaultAppBanner: View {
     }
 }
 
-/// The part of the settings showing the current default app, with buttons to change it.
-struct DefaultAppSettings: View {
+/// The row of the settings: who opens tables now, and the buttons to change that, in one line.
+struct DefaultAppSettingsRow: View {
     @State private var summary = Summary.current
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        LabeledContent("Standard-App für CSV und TSV") {
             HStack {
                 if summary.isAll {
                     Label { Text(verbatim: "Semikolon") } icon: { Image(systemName: "checkmark") }
@@ -211,7 +211,7 @@ struct DefaultAppSettings: View {
                     Text(summary.text)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Button("Als Standard festlegen") {
+                    Button(summary.hasSemikolon ? "Festlegen" : "Als Standard festlegen") {
                         Task {
                             await DefaultAppOffer.makeDefault()
                             summary = .current
@@ -220,23 +220,17 @@ struct DefaultAppSettings: View {
                     .disabled(!DefaultAppOffer.isInstalled)
                     .help("macOS fragt für CSV und TSV einzeln nach; lehnst du einmal ab, fragt Semikolon nicht weiter")
                 }
-            }
-            Button("Zurücksetzen") {
-                Task {
-                    await DefaultAppOffer.restore()
-                    summary = .current
+                if summary.hasSemikolon {
+                    Button("Zurücksetzen") {
+                        Task {
+                            await DefaultAppOffer.restore()
+                            summary = .current
+                        }
+                    }
+                    .help("Gibt CSV und TSV wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit")
                 }
             }
-            .disabled(!summary.hasSemikolon)
-            .help("Gibt CSV und TSV wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit")
-            if !DefaultAppOffer.isInstalled {
-                Text("Um Semikolon als Standard festzulegen, muss die App im Ordner „Programme“ liegen.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .frame(width: 320, alignment: .leading)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             summary = .current
         }
@@ -250,7 +244,7 @@ struct DefaultAppSettings: View {
         @MainActor static var current: Summary {
             if DefaultAppOffer.isDefaultForAll { return Summary(isAll: true, hasSemikolon: true, text: "Semikolon") }
             if DefaultAppOffer.isDefaultForAny {
-                return Summary(hasSemikolon: true, text: String(localized: "nur für eine der beiden Dateiarten"))
+                return Summary(hasSemikolon: true, text: String(localized: "Teilweise"))
             }
             let names = DefaultAppOffer.currentNames
             return Summary(text: names.count == 1 ? names.first! : String(localized: "Verschiedene Apps"))

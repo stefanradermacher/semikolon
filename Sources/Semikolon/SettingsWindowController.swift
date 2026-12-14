@@ -15,150 +15,134 @@
 import AppKit
 import SwiftUI
 
-/// The settings window (⌘,).
+/// The settings window (⌘,): tabs in its toolbar, as in other Mac apps, each as tall as its content.
 final class SettingsWindowController: NSWindowController {
-    private let standard = NSButton(radioButtonWithTitle: String(localized: "Standard"), target: nil, action: nil)
-    private let compact = NSButton(radioButtonWithTitle: String(localized: "Kompakt"), target: nil, action: nil)
-
-    private let numbers = NSButton(radioButtonWithTitle: String(localized: "Zahlen (0, 1, 2)"), target: nil, action: nil)
-    private let letters = NSButton(radioButtonWithTitle: String(localized: "Buchstaben (A, B, C)"), target: nil, action: nil)
-    private let fonts = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let delimiters = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let scrollBars = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let completion = NSButton(checkboxWithTitle: String(localized: "Eingaben aus der Spalte ergänzen"), target: nil, action: nil)
-
     init() {
-        let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
-        window.title = String(localized: "Einstellungen")
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        tabs.addTabViewItem(Self.tab(String(localized: "Allgemein"), symbol: "gearshape", GeneralSettings()))
+        tabs.addTabViewItem(Self.tab(String(localized: "Darstellung (Einstellungen)"), symbol: "tablecells",
+                                     AppearanceSettings()))
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.tabbingMode = .disallowed
         super.init(window: window)
-
-        for button in [standard, compact] {
-            button.target = self
-            button.action = #selector(chooseStyle(_:))
-        }
-        // Radio buttons with their own action make their own group.
-        for button in [numbers, letters] {
-            button.target = self
-            button.action = #selector(chooseLabels(_:))
-        }
-        // The system font first, then every installed family; hidden system families are left out.
-        fonts.addItem(withTitle: String(localized: "Systemschrift"))
-        fonts.menu?.addItem(.separator())
-        for family in NSFontManager.shared.availableFontFamilies where !family.hasPrefix(".") {
-            let entry = NSMenuItem(title: NSFontManager.shared.localizedName(forFamily: family, face: nil),
-                                   action: nil, keyEquivalent: "")
-            entry.representedObject = family
-            fonts.menu?.addItem(entry)
-        }
-        fonts.target = self
-        fonts.action = #selector(chooseFont(_:))
-        fonts.widthAnchor.constraint(equalToConstant: 220).isActive = true
-
-        for delimiter in CopyDelimiter.allCases {
-            let title = switch delimiter {
-            case .tab: String(localized: "Tabulator")
-            case .semicolon: String(localized: "Semikolon")
-            case .comma: String(localized: "Komma")
-            case .document: String(localized: "wie im Dokument")
-            }
-            delimiters.addItem(withTitle: title)
-            delimiters.lastItem?.representedObject = delimiter.rawValue
-        }
-        delimiters.target = self
-        delimiters.action = #selector(chooseDelimiter(_:))
-        delimiters.widthAnchor.constraint(equalToConstant: 220).isActive = true
-        completion.target = self
-        completion.action = #selector(chooseCompletion(_:))
-        // In the order of the cases below.
-        scrollBars.addItems(withTitles: [String(localized: "immer anzeigen"), String(localized: "wie in den Systemeinstellungen")])
-        scrollBars.target = self
-        scrollBars.action = #selector(chooseScrollBars(_:))
-        scrollBars.widthAnchor.constraint(equalToConstant: 220).isActive = true
-
-        let note = NSTextField(wrappingLabelWithString:
-            String(localized: "Stil und Spaltentitel lassen sich im Menü Darstellung für ein einzelnes Fenster ändern."))
-        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        note.textColor = .secondaryLabelColor
-        note.preferredMaxLayoutWidth = 260
-
-        let defaultApp = NSHostingView(rootView: DefaultAppSettings())
-        let defaultAppLabel = NSTextField(labelWithString: String(localized: "Standard-App:"))
-
-        let grid = NSGridView(views: [
-            [NSTextField(labelWithString: String(localized: "Tabellenstil:")), standard],
-            [NSGridCell.emptyContentView, compact],
-            [NSTextField(labelWithString: String(localized: "Spaltentitel:")), numbers],
-            [NSGridCell.emptyContentView, letters],
-            [NSGridCell.emptyContentView, note],
-            [NSTextField(labelWithString: String(localized: "Schrift:")), fonts],
-            [NSTextField(labelWithString: String(localized: "Kopieren mit:")), delimiters],
-            [NSTextField(labelWithString: String(localized: "Rollbalken:")), scrollBars],
-            [NSTextField(labelWithString: String(localized: "Beim Tippen:")), completion],
-            [defaultAppLabel, defaultApp],
-        ])
-        grid.column(at: 0).xPlacement = .trailing
-        grid.rowAlignment = .firstBaseline
-        grid.row(at: 2).topPadding = 12
-        grid.row(at: 5).topPadding = 12
-        grid.row(at: 6).topPadding = 12
-        grid.row(at: 7).topPadding = 12
-        grid.row(at: 8).topPadding = 12
-        grid.row(at: 9).topPadding = 16
-        // The hosted view has no baseline the grid could use.
-        grid.row(at: 9).rowAlignment = .none
-        grid.row(at: 9).yPlacement = .top
-        grid.translatesAutoresizingMaskIntoConstraints = false
-        let content = NSView()
-        content.addSubview(grid)
-        NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
-            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
-            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
-            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
-        ])
-        window.contentView = content
-        window.setContentSize(content.fittingSize)
         window.center()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func showWindow(_ sender: Any?) {
-        (TableStyle.preferred == .standard ? standard : compact).state = .on
-        (ColumnLabels.preferred == .numbers ? numbers : letters).state = .on
-        let index = fonts.indexOfItem(withRepresentedObject: TableStyle.preferredFamily)
-        fonts.selectItem(at: TableStyle.preferredFamily != nil && index >= 0 ? index : 0)
-        delimiters.selectItem(at: CopyDelimiter.allCases.firstIndex(of: .preferred) ?? 0)
-        scrollBars.selectItem(at: ScrollBars.preferred == .always ? 0 : 1)
-        completion.state = CellCompletion.isOn ? .on : .off
-        super.showWindow(sender)
+    private static func tab(_ title: String, symbol: String, _ view: some View) -> NSTabViewItem {
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = .preferredContentSize
+        host.title = title
+        let item = NSTabViewItem(viewController: host)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        return item
+    }
+}
+
+/// A tab of the settings, as wide as all of them and as tall as its content, so that
+/// nothing scrolls and no scroller appears.
+private struct SettingsTab<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Form { content }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .frame(width: 520)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A short explanation below a setting.
+private struct SettingsFooter: View {
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) {
+        self.text = text
     }
 
-    @objc private func chooseDelimiter(_ sender: NSPopUpButton) {
-        let raw = sender.selectedItem?.representedObject as? String
-        CopyDelimiter.preferred = raw.flatMap(CopyDelimiter.init) ?? .tab
+    var body: some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
     }
+}
 
-    @objc private func chooseCompletion(_ sender: NSButton) {
-        CellCompletion.isOn = sender.state == .on
+private struct GeneralSettings: View {
+    @State private var delimiter = CopyDelimiter.preferred
+    @State private var completion = CellCompletion.isOn
+
+    var body: some View {
+        SettingsTab {
+            Section {
+                DefaultAppSettingsRow()
+            } footer: {
+                if !DefaultAppOffer.isInstalled {
+                    SettingsFooter("Um Semikolon als Standard festzulegen, muss die App im Ordner „Programme“ liegen.")
+                }
+            }
+            Section {
+                Picker("Kopieren mit", selection: $delimiter) {
+                    Text("Tabulator").tag(CopyDelimiter.tab)
+                    Text("Semikolon").tag(CopyDelimiter.semicolon)
+                    Text("Komma").tag(CopyDelimiter.comma)
+                    Text("wie im Dokument").tag(CopyDelimiter.document)
+                }
+                .onChange(of: delimiter) { _, value in CopyDelimiter.preferred = value }
+                Toggle("Beim Tippen Eingaben aus der Spalte ergänzen", isOn: $completion)
+                    .onChange(of: completion) { _, value in CellCompletion.isOn = value }
+            }
+        }
     }
+}
 
-    @objc private func chooseScrollBars(_ sender: NSPopUpButton) {
-        ScrollBars.preferred = sender.indexOfSelectedItem == 1 ? .system : .always
-    }
+private struct AppearanceSettings: View {
+    @State private var style = TableStyle.preferred
+    @State private var labels = ColumnLabels.preferred
+    /// Empty is the system font.
+    @State private var family = TableStyle.preferredFamily ?? ""
+    @State private var scrollBars = ScrollBars.preferred
 
-    @objc private func chooseFont(_ sender: NSPopUpButton) {
-        TableStyle.preferredFamily = sender.selectedItem?.representedObject as? String
-    }
+    /// Every installed family; hidden system families are left out.
+    private let families = NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }
 
-    @objc private func chooseLabels(_ sender: NSButton) {
-        ColumnLabels.preferred = sender === letters ? .letters : .numbers
-    }
-
-    @objc private func chooseStyle(_ sender: NSButton) {
-        TableStyle.preferred = sender === compact ? .compact : .standard
+    var body: some View {
+        SettingsTab {
+            Section {
+                Picker("Tabellenstil", selection: $style) {
+                    Text("Standard").tag(TableStyle.standard)
+                    Text("Kompakt").tag(TableStyle.compact)
+                }
+                .onChange(of: style) { _, value in TableStyle.preferred = value }
+                Picker("Spaltentitel", selection: $labels) {
+                    Text("Zahlen (0, 1, 2)").tag(ColumnLabels.numbers)
+                    Text("Buchstaben (A, B, C)").tag(ColumnLabels.letters)
+                }
+                .onChange(of: labels) { _, value in ColumnLabels.preferred = value }
+            } footer: {
+                SettingsFooter("Stil und Spaltentitel lassen sich im Menü Darstellung für ein einzelnes Fenster ändern.")
+            }
+            Section {
+                Picker("Schrift", selection: $family) {
+                    Text("Systemschrift").tag("")
+                    Divider()
+                    ForEach(families, id: \.self) {
+                        Text(verbatim: NSFontManager.shared.localizedName(forFamily: $0, face: nil)).tag($0)
+                    }
+                }
+                .onChange(of: family) { _, value in TableStyle.preferredFamily = value.isEmpty ? nil : value }
+                Picker("Rollbalken", selection: $scrollBars) {
+                    Text("immer anzeigen").tag(ScrollBars.always)
+                    Text("wie in den Systemeinstellungen").tag(ScrollBars.system)
+                }
+                .onChange(of: scrollBars) { _, value in ScrollBars.preferred = value }
+            }
+        }
     }
 }
