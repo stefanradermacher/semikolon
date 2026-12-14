@@ -78,6 +78,9 @@ enum MainMenu {
         table.addItem(item(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)), "\u{8}", option))
         table.addItem(.separator())
         table.addItem(item(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)), "d"))
+        table.addItem(.separator())
+        table.addItem(item(String(localized: "Spalte teilen …"), #selector(TableWindowController.splitSelectedColumn(_:))))
+        table.addItem(item(String(localized: "Spalten verbinden …"), #selector(TableWindowController.joinSelectedColumns(_:))))
 
         let window = submenu(of: menu, title: String(localized: "Fenster"))
         window.addItem(item(String(localized: "Im Dock ablegen"), #selector(NSWindow.performMiniaturize(_:)), "m"))

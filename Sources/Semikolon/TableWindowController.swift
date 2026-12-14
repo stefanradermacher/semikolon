@@ -184,6 +184,30 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         }
     }
 
+    /// The data records the dialogs show as examples.
+    private var exampleRecords: [[String]] {
+        guard let document = csvDocument, let sheet else { return [] }
+        return Array(document.rows.dropFirst(sheet.headerOffset).prefix(50))
+    }
+
+    @objc func splitSelectedColumn(_ sender: Any?) {
+        sheet?.commitEditing()
+        guard let window, let column = sheet?.selectedColumns.first else { return }
+        let values = exampleRecords.compactMap { column < $0.count && !$0[column].isEmpty ? $0[column] : nil }
+        ColumnDialog.split(column: values, in: window) { [weak self] separator in
+            self?.csvDocument?.splitColumn(column, by: separator)
+        }
+    }
+
+    @objc func joinSelectedColumns(_ sender: Any?) {
+        sheet?.commitEditing()
+        guard let window, let columns = sheet?.selectedColumns, columns.count > 1 else { return }
+        let rows = exampleRecords.map { record in columns.compactMap { $0 < record.count ? record[$0] : nil } }
+        ColumnDialog.join(rows: rows, in: window) { [weak self] separator in
+            self?.csvDocument?.joinColumns(columns, with: separator)
+        }
+    }
+
     @objc func toggleHeaderRow(_ sender: Any?) {
         guard let document = csvDocument else { return }
         sheet?.commitEditing()
@@ -225,6 +249,10 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             let columns = sheet?.selection.kind == .columns
             item.title = columns ? String(localized: "Spalten duplizieren") : String(localized: "Zeilen duplizieren")
             return sheet.map { !$0.isEditing && !(columns ? $0.selectedColumns : $0.selectedRecords).isEmpty } ?? false
+        case #selector(splitSelectedColumn(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedColumns.count == 1 } ?? false
+        case #selector(joinSelectedColumns(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedColumns.count > 1 } ?? false
         default:
             return true
         }

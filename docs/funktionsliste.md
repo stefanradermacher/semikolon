@@ -4,18 +4,18 @@ Stefan hat den Funktionsumfang von Modern CSV als Vorlage gegeben (14.12.2026). 
 
 Stand je Punkt: offen · entschieden · gebaut · verworfen
 
-## 1. Bearbeiten — in Besprechung
+## 1. Bearbeiten — gebaut (Builds 11–14)
 
 Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeilen oder Spalten wählen; Inhalt leeren; Zeilen und Spalten einfügen und löschen; Widerrufen.
 
-- [ ] Kopieren, Ausschneiden, Einsetzen
-- [ ] Mehrfachauswahl (nicht zusammenhängend, ⌘-Klick)
-- [ ] Zeilen und Spalten verschieben
-- [ ] Zellen, Zeilen und Spalten ziehen und ablegen
-- [ ] Zeilen und Spalten duplizieren
-- [ ] Zellen und Spalten teilen und verbinden
+- [x] Kopieren, Ausschneiden, Einsetzen: ein einzelner Wert füllt die Auswahl
+- [x] Mehrfachauswahl (nicht zusammenhängend, ⌘-Klick): nur ganze Zeilen und Spalten
+- [x] Zeilen und Spalten verschieben: Menü und ⌃⌘-Pfeile
+- [x] Zellen, Zeilen und Spalten ziehen und ablegen: nur ganze Zeilen und Spalten, keine Zellblöcke
+- [x] Zeilen und Spalten duplizieren: ⌘D
+- [x] Zellen und Spalten teilen und verbinden: nur Spalten
 
-## 2. Suchen, Sortieren, Filtern — offen
+## 2. Suchen, Sortieren, Filtern — in Besprechung
 
 - [ ] Suchen mit Hervorhebung beim Tippen, reguläre Ausdrücke
 - [ ] Ersetzen mit Vorschau

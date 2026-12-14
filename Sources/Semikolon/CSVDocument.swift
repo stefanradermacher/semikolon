@@ -332,6 +332,61 @@ final class CSVDocument: NSDocument {
               columns: .inserted(copies), select: .columns(copies))
     }
 
+    // MARK: Splitting and joining columns
+
+    static func split(_ value: String, by separator: String) -> [String] {
+        value.components(separatedBy: separator)
+    }
+
+    /// The values of several cells in one; empty ones leave no doubled separators behind.
+    static func join(_ values: [String], with separator: String) -> String {
+        values.filter { !$0.isEmpty }.joined(separator: separator)
+    }
+
+    /// Puts the parts of every value into columns of their own, as many as the longest value needs.
+    /// The header is not split; the new columns are numbered after it.
+    func splitColumn(_ column: Int, by separator: String) {
+        guard !separator.isEmpty, column < columnCount else { return }
+        let first = hasHeaderRow ? 1 : 0
+        let width = rows.dropFirst(first).reduce(1) { width, record in
+            column < record.count ? max(width, Self.split(record[column], by: separator).count) : width
+        }
+        guard width > 1 else { return }
+        let new = rows.enumerated().map { index, record -> [String] in
+            guard column < record.count else { return record }
+            var parts: [String]
+            if index < first {
+                parts = (1...width).map { record[column].isEmpty ? "" : "\(record[column]) \($0)" }
+            } else {
+                parts = Self.split(record[column], by: separator)
+                parts += Array(repeating: "", count: width - parts.count)
+            }
+            var result = record
+            result.replaceSubrange(column...column, with: parts)
+            return result
+        }
+        let added = IndexSet(integersIn: column..<column + width)
+        apply(new, actionName: String(localized: "Spalte teilen"),
+              columns: .replaced(removed: [column], inserted: added), select: .columns(added))
+    }
+
+    /// Joins the columns into the first of them.
+    func joinColumns(_ indexes: IndexSet, with separator: String) {
+        guard indexes.count > 1, let target = indexes.first else { return }
+        let new = rows.map { record -> [String] in
+            guard target < record.count else {
+                // A short record grows only if it has something to join, which it cannot have here.
+                return record
+            }
+            var result = record
+            result[target] = Self.join(indexes.compactMap { $0 < record.count ? record[$0] : nil }, with: separator)
+            for index in indexes.reversed() where index != target && index < result.count { result.remove(at: index) }
+            return result
+        }
+        apply(new, actionName: String(localized: "Spalten verbinden"),
+              columns: .replaced(removed: indexes, inserted: [target]), select: .columns([target]))
+    }
+
     // MARK: Editing in progress
 
     /// A cell that is still being edited counts as part of the document when it is saved or closed.
