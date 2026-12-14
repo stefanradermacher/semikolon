@@ -57,6 +57,8 @@ struct FilterCondition: Equatable {
     var upper = ""
     /// For the comparisons with a list.
     var values: [String] = []
+    /// The values were ticked in the list of the column: compared as they are, the empty one too.
+    var exactCase = false
 }
 
 /// Which records to show: those for which all conditions hold, or at least one.
@@ -93,7 +95,7 @@ struct RowFilter: Equatable {
         let value = condition.value, upper = condition.upper
         if comparison.needsValue, value.isEmpty { return nil }
         if comparison == .between, upper.isEmpty { return nil }
-        let values = condition.values.filter { !$0.isEmpty }
+        let values = condition.values.filter { condition.exactCase || !$0.isEmpty }
         if comparison.takesList, values.isEmpty { return nil }
         func cell(_ record: [String]) -> String { column < record.count ? record[column] : "" }
         let options: String.CompareOptions = caseSensitive ? [] : .caseInsensitive
@@ -101,7 +103,7 @@ struct RowFilter: Equatable {
         switch comparison {
         case .oneOf, .noneOf:
             // The whole content of the cell.
-            let caseSensitive = caseSensitive
+            let caseSensitive = caseSensitive || condition.exactCase
             func key(_ text: String) -> String { caseSensitive ? text : text.lowercased() }
             let wanted = Set(values.map(key))
             return { wanted.contains(key(cell($0))) == (comparison == .oneOf) }

@@ -94,6 +94,34 @@ final class FilterBar: NSView, NSTokenFieldDelegate, TopBar {
         return line.value
     }
 
+    /// The list condition of a column, if there is one.
+    func listCondition(column: Int) -> FilterCondition? {
+        conditionLines.map(\.condition).first { $0.column == column && ($0.comparison == .oneOf || $0.comparison == .noneOf) }
+    }
+
+    /// Sets or removes the list condition of a column, from the values ticked in its popover.
+    func pick(column: Int, _ choice: (values: [String], excluded: Bool)?) {
+        let existing = conditionLines.first { line in
+            let condition = line.condition
+            return condition.column == column && (condition.comparison == .oneOf || condition.comparison == .noneOf)
+        }
+        guard let choice else {
+            if let existing { remove(existing) }
+            return
+        }
+        let line: ConditionLine
+        if let existing {
+            line = existing
+        } else {
+            line = ConditionLine(titles: columnTitles(), condition: FilterCondition(column: column), bar: self)
+            conditionLines.append(line)
+            lines.addArrangedSubview(line.view)
+        }
+        line.pick(choice.values, excluded: choice.excluded)
+        heightChanged?()
+        changed()
+    }
+
     fileprivate func remove(_ line: ConditionLine) {
         conditionLines.removeAll { $0 === line }
         line.view.removeFromSuperview()
@@ -180,11 +208,26 @@ private final class ConditionLine: NSObject {
     private let columns = NSPopUpButton(frame: .zero, pullsDown: false)
     private let comparisons = NSPopUpButton(frame: .zero, pullsDown: false)
     private unowned let bar: FilterBar
+    /// Ticked in the popover of the column. Few values are shown as tokens, many only counted.
+    private var exactCase = false
+    private var many: [String]?
+    private let count = NSTextField(labelWithString: "")
+
+    func pick(_ values: [String], excluded: Bool) {
+        comparisons.selectItem(at: FilterCondition.Operator.allCases.firstIndex(of: excluded ? .noneOf : .oneOf)!)
+        exactCase = true
+        many = values.count > 30 ? values : nil
+        tokens.objectValue = many == nil ? values.map { $0.isEmpty ? ColumnToolsController.emptyTitle : $0 } : []
+        count.stringValue = String(localized: "\(values.count) Werte aus der Werteliste")
+        showFields()
+    }
 
     var condition: FilterCondition {
         FilterCondition(column: max(columns.indexOfSelectedItem, 0),
                         comparison: FilterCondition.Operator.allCases[max(comparisons.indexOfSelectedItem, 0)],
-                        value: value.stringValue, upper: upper.stringValue, values: finishedTokens)
+                        value: value.stringValue, upper: upper.stringValue,
+                        values: many ?? finishedTokens.map { exactCase && $0 == ColumnToolsController.emptyTitle ? "" : $0 },
+                        exactCase: exactCase)
     }
 
     /// The values that are tokens already; text still being typed does not count yet.
@@ -240,7 +283,9 @@ private final class ConditionLine: NSObject {
         columns.action = #selector(FilterBar.changed)
         comparisons.target = self
         comparisons.action = #selector(comparisonChanged)
-        view.setViews([columns, comparisons, value, tokens, and, upper, remove], in: .leading)
+        count.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        count.textColor = .secondaryLabelColor
+        view.setViews([columns, comparisons, value, tokens, count, and, upper, remove], in: .leading)
         view.spacing = 6
         showFields()
     }
@@ -253,14 +298,19 @@ private final class ConditionLine: NSObject {
     }
 
     private func showFields() {
-        let comparison = condition.comparison
+        let comparison = FilterCondition.Operator.allCases[max(comparisons.indexOfSelectedItem, 0)]
         value.isHidden = !comparison.needsValue
-        tokens.isHidden = !comparison.takesList
+        tokens.isHidden = !comparison.takesList || many != nil
+        count.isHidden = !comparison.takesList || many == nil
         and.isHidden = comparison != .between
         upper.isHidden = comparison != .between
     }
 
     @objc private func comparisonChanged() {
+        if !FilterCondition.Operator.allCases[max(comparisons.indexOfSelectedItem, 0)].takesList {
+            many = nil
+            exactCase = false
+        }
         // A value already typed becomes the first of the list.
         if condition.comparison.takesList, !value.stringValue.isEmpty, finishedTokens.isEmpty {
             tokens.objectValue = [value.stringValue]

@@ -81,6 +81,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             self.updateSearchBar()
         }
         sheet.contentChanged = { [weak self] in self?.findMatches() }
+        sheet.columnTools = { [weak self] column in self?.showTools(of: column) }
         searchBar.queryChanged = { [weak self] in self?.queryChanged() }
         searchBar.replacementChanged = { [weak self] in self?.updateSearchBar() }
         searchBar.step = { [weak self] forward in self?.step(forward: forward) }
@@ -305,6 +306,38 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     @objc func hideColumns(_ sender: Any?) { sheet?.hideSelectedColumns() }
     @objc func showAllColumns(_ sender: Any?) { sheet?.showAllColumns() }
 
+    @objc func showColumnTools(_ sender: Any?) {
+        guard let column = sheet?.selectedColumns.first else { return }
+        showTools(of: column)
+    }
+
+    private var columnPopover: NSPopover?
+
+    private func showTools(of column: Int) {
+        guard let sheet, let document = csvDocument, column < document.columnCount else { return }
+        sheet.commitEditing()
+        columnPopover?.close()
+        let cells = document.rows.dropFirst(sheet.headerOffset).map { column < $0.count ? $0[column] : "" }
+        let current = filterBar.listCondition(column: column)
+        let tools = ColumnToolsController(name: columnTitles[column], cells: cells,
+                                          current: current.map { ($0.values, $0.comparison == .noneOf) })
+        tools.sort = { [weak sheet] ascending in sheet?.sort(by: column, ascending: ascending) }
+        tools.filter = { [weak self] choice in self?.pick(column: column, choice) }
+        let popover = NSPopover()
+        popover.contentViewController = tools
+        popover.behavior = .transient
+        let anchor = sheet.headerAnchor(of: column)
+        popover.show(relativeTo: anchor.rect, of: anchor.view, preferredEdge: .maxY)
+        columnPopover = popover
+    }
+
+    private func pick(column: Int, _ choice: (values: [String], excluded: Bool)?) {
+        guard let content else { return }
+        if choice != nil { content.show(filterBar) }
+        filterBar.pick(column: column, choice)
+        content.relayout()
+    }
+
     @objc func freezeColumns(_ sender: Any?) {
         sheet?.freezeColumns()
     }
@@ -483,6 +516,8 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
         case #selector(hideColumns(_:)):
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(showColumnTools(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedColumns.count == 1 } ?? false
         case #selector(freezeColumns(_:)):
             return sheet.map { !$0.selectedColumns.isEmpty } ?? false
         case #selector(freezeRows(_:)):

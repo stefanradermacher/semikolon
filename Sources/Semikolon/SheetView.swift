@@ -63,6 +63,8 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
     private weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
+    /// A click on the symbol in a column's header; the rectangle is where the popover belongs.
+    var columnTools: ((_ column: Int) -> Void)?
     /// Called after the content of the table changed in any way.
     var contentChanged: (() -> Void)?
 
@@ -122,6 +124,12 @@ final class SheetView: NSView, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     // MARK: Geometry
+
+    /// The number cell of a column, in the view that draws it.
+    func headerAnchor(of column: Int) -> (view: NSView, rect: NSRect) {
+        let shift = frozenWidth > 0 && column < frozenColumns ? 0 : origin.x
+        return (columnHeader, NSRect(x: left(of: column) - shift, y: 0, width: width(of: column), height: style.rowHeight))
+    }
 
     // MARK: Frozen rows and columns
 

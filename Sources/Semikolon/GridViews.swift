@@ -51,6 +51,7 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)))
     menu.addItem(.separator())
     if columns {
+        add(String(localized: "Spaltenwerkzeuge …"), #selector(TableWindowController.showColumnTools(_:)))
         add(String(localized: "Nach dieser Spalte filtern …"), #selector(TableWindowController.filterByColumn(_:)))
         add(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:)))
         add(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:)))
@@ -306,6 +307,39 @@ final class ColumnHeaderView: NSView {
 
     override var isFlipped: Bool { true }
 
+    // MARK: The symbol of the column tools
+
+    /// The column under the pointer, which shows the symbol.
+    private var hovered: Int? {
+        didSet { if hovered != oldValue { needsDisplay = true } }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let column = column(atX: point.x)
+        hovered = point.y < sheet.style.rowHeight && column < sheet.dataColumns ? column : nil
+    }
+
+    override func mouseExited(with event: NSEvent) { hovered = nil }
+
+    /// Where the symbol of a column is, or nil if the column is too narrow for it.
+    private func symbolRect(of column: Int) -> NSRect? {
+        let width = sheet.width(of: column), height = sheet.style.rowHeight
+        guard width >= 44, column < sheet.dataColumns else { return nil }
+        return NSRect(x: x(of: column) + width - 20, y: floor((height - 15) / 2), width: 15, height: 15)
+    }
+
+    private static let symbol = NSImage(systemSymbolName: "chevron.down.circle.fill",
+                                        accessibilityDescription: String(localized: "Spaltenwerkzeuge"))?
+        .withSymbolConfiguration(.init(pointSize: 13, weight: .regular).applying(.init(paletteColors: [.white, .controlAccentColor])))
+
     /// How far the cells are scrolled to the right.
     private var offset: CGFloat { sheet.scrollView.contentView.bounds.minX }
 
@@ -368,6 +402,9 @@ final class ColumnHeaderView: NSView {
             if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, padding: sheet.style.padding, font: sheet.style.headerFont) }
         }
         fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+        if hovered == column, let rect = symbolRect(of: column) {
+            Self.symbol?.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
     }
 
     /// The data column whose right edge is under the pointer.
@@ -404,6 +441,9 @@ final class ColumnHeaderView: NSView {
             if let divided = divider(at: point.x) {
                 if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
                 window?.invalidateCursorRects(for: self)
+            } else if symbolRect(of: column)?.insetBy(dx: -3, dy: -3).contains(point) == true {
+                sheet.select(GridPosition(row: 0, column: column), kind: .columns)
+                sheet.columnTools?(column)
             } else {
                 if event.clickCount == 2 {
                     sheet.toggleSort(by: column)
