@@ -49,6 +49,10 @@ Semikolon liest Textdateien, deren Spalten durch Komma, Semikolon, Tabulator ode
 
 Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du das in den Einstellungen unter „Standard-App“ fest. Semikolon bietet es nach einigen Tagen auch selbst an, höchstens zweimal. „Zurücksetzen“ gibt beide Dateiarten wieder an die Apps zurück, die sie vorher hatten.
 
+## Im Texteditor öffnen
+
+„Ablage → Im Texteditor öffnen“ zeigt die Datei, wie sie wirklich aussieht, in der App, die auf deinem Mac reinen Text öffnet. Bei ungesicherten Änderungen fragt Semikolon vorher, ob es sichern soll.
+
 ## Sichern und Änderungen von außen
 
 ⌘S sichert, „Sichern unter …“ (⇧⌘S) legt eine neue Datei an, „Duplizieren“ eine Kopie und „Umbenennen …“ gibt der Datei einen anderen Namen. Ändert ein anderes Programm die offene Datei, lädt Semikolon sie neu. Hast du selbst ungesicherte Änderungen, fragt ein Balken, ob du neu laden oder deine Fassung behalten willst.
@@ -144,7 +148,7 @@ Auch Dateien mit über einer Million Zeilen lassen sich bearbeiten. Beim Öffnen
 
 ## Einstellungen
 
-Unter ⌘, stellst du Tabellenstil (Standard oder Kompakt), Spaltentitel, Schrift, das Trennzeichen beim Kopieren, das Verhalten der Rollbalken, die Eingabevorschläge und die Standard-App ein.
+Unter ⌘, findest du zwei Reiter: „Allgemein“ mit der Standard-App, dem Trennzeichen beim Kopieren und den Eingabevorschlägen, und „Darstellung“ mit Tabellenstil (Standard oder Kompakt), Spaltentiteln, Schrift, Schriftgröße, abwechselnd schattierten Zeilen und dem Verhalten der Rollbalken. Die Schrift änderst du auch direkt mit ⌘+ und ⌘−, ⌘0 kehrt zur Größe des Tabellenstils zurück; das gilt für alle Fenster.
 
 ## Datenschutz
 
@@ -161,6 +165,7 @@ Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst kei
 | Sichtbares exportieren | ⇧⌘E |
 | Drucken | ⌘P |
 | Einstellungen | ⌘, |
+| Schrift größer, kleiner, Standardgröße | ⌘+, ⌘−, ⌘0 |
 
 ## Bearbeiten
 

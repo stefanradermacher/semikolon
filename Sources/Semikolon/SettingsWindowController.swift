@@ -108,6 +108,9 @@ private struct AppearanceSettings: View {
     /// Empty is the system font.
     @State private var family = TableStyle.preferredFamily ?? ""
     @State private var scrollBars = ScrollBars.preferred
+    /// Zero follows the style.
+    @State private var size = TableStyle.preferredSize ?? 0
+    @State private var shading = TableStyle.shadesRows
 
     /// Every installed family; hidden system families are left out.
     private let families = NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }
@@ -137,12 +140,26 @@ private struct AppearanceSettings: View {
                     }
                 }
                 .onChange(of: family) { _, value in TableStyle.preferredFamily = value.isEmpty ? nil : value }
+                Picker("Schriftgröße", selection: $size) {
+                    Text("nach Tabellenstil").tag(0)
+                    Divider()
+                    ForEach(Array(TableStyle.sizes), id: \.self) { Text(verbatim: "\($0)").tag($0) }
+                }
+                .onChange(of: size) { _, value in
+                    if (TableStyle.preferredSize ?? 0) != value { TableStyle.preferredSize = value == 0 ? nil : value }
+                }
+                Toggle("Zeilen abwechselnd schattieren", isOn: $shading)
+                    .onChange(of: shading) { _, value in TableStyle.shadesRows = value }
                 Picker("Rollbalken", selection: $scrollBars) {
                     Text("immer anzeigen").tag(ScrollBars.always)
                     Text("wie in den Systemeinstellungen").tag(ScrollBars.system)
                 }
                 .onChange(of: scrollBars) { _, value in ScrollBars.preferred = value }
             }
+        }
+        // The size also changes from the View menu.
+        .onReceive(NotificationCenter.default.publisher(for: TableStyle.preferenceDidChange)) { _ in
+            size = TableStyle.preferredSize ?? 0
         }
     }
 }

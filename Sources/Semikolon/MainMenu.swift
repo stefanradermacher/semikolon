@@ -40,6 +40,7 @@ enum MainMenu {
         file.addItem(item(String(localized: "Sichern unter …"), #selector(NSDocument.saveAs(_:)), "s", [.command, .shift]))
         file.addItem(item(String(localized: "Duplizieren"), #selector(CSVDocument.duplicateTable(_:))))
         file.addItem(item(String(localized: "Umbenennen …"), #selector(NSDocument.rename(_:))))
+        file.addItem(item(String(localized: "Im Texteditor öffnen"), #selector(TableWindowController.openInTextEditor(_:))))
         file.addItem(item(String(localized: "Sichtbares exportieren …"), #selector(TableWindowController.exportVisible(_:)), "e", [.command, .shift]))
         file.addItem(.separator())
         file.addItem(item(String(localized: "Papierformat …"), #selector(NSDocument.runPageLayout(_:)), "p", [.command, .shift]))
@@ -86,6 +87,10 @@ enum MainMenu {
         let labels = submenu(of: view, title: String(localized: "Spaltentitel"))
         labels.addItem(item(String(localized: "Zahlen (0, 1, 2)"), #selector(TableWindowController.useColumnNumbers(_:))))
         labels.addItem(item(String(localized: "Buchstaben (A, B, C)"), #selector(TableWindowController.useColumnLetters(_:))))
+        view.addItem(.separator())
+        view.addItem(item(String(localized: "Schrift vergrößern"), #selector(TableWindowController.makeTextBigger(_:)), "+"))
+        view.addItem(item(String(localized: "Schrift verkleinern"), #selector(TableWindowController.makeTextSmaller(_:)), "-"))
+        view.addItem(item(String(localized: "Standardgröße"), #selector(TableWindowController.useStandardTextSize(_:)), "0"))
 
         let table = submenu(of: menu, title: String(localized: "Tabelle"))
         table.addItem(item(String(localized: "Erste Zeile als Kopfzeile"), #selector(TableWindowController.toggleHeaderRow(_:)), "h", [.command, .shift]))

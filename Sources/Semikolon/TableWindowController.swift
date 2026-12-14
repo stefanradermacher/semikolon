@@ -29,7 +29,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     /// Chosen in the View menu for this window; nil follows the preference.
     private var chosenLabels: ColumnLabels?
     private var columnLabels: ColumnLabels { chosenLabels ?? .preferred }
-    private var look: TableLook { TableLook(style: style, family: TableStyle.preferredFamily) }
+    private var look: TableLook { TableLook(style: style, family: TableStyle.preferredFamily, textSize: TableStyle.preferredSize) }
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
 
@@ -566,6 +566,50 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         applyStyle()
     }
 
+    /// The text size is a preference, the same in all windows.
+    @objc func makeTextBigger(_ sender: Any?) { TableStyle.preferredSize = look.textSize + 1 }
+
+    @objc func makeTextSmaller(_ sender: Any?) { TableStyle.preferredSize = look.textSize - 1 }
+
+    @objc func useStandardTextSize(_ sender: Any?) { TableStyle.preferredSize = nil }
+
+    // MARK: Text editor
+
+    /// Shows the file as it is, in the app that opens plain text.
+    @objc func openInTextEditor(_ sender: Any?) {
+        guard let document = csvDocument, let url = document.fileURL, let type = document.fileType, let window else { return }
+        sheet?.commitEditing()
+        let open = {
+            var editor = NSWorkspace.shared.urlForApplication(toOpen: UTType.plainText)
+            if editor.map(DefaultAppOffer.isSemikolon) ?? true {
+                editor = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit")
+            }
+            guard let editor else { return }
+            NSWorkspace.shared.open([url], withApplicationAt: editor, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                if let error { DispatchQueue.main.async { NSAlert(error: error).runModal() } }
+            }
+        }
+        guard document.isDocumentEdited else { return open() }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Die Änderungen sind noch nicht gesichert.")
+        alert.informativeText = String(localized: "Der Texteditor zeigt, was in der Datei steht.")
+        alert.addButton(withTitle: String(localized: "Sichern und öffnen"))
+        alert.addButton(withTitle: String(localized: "Ohne Sichern öffnen"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.beginSheetModal(for: window) { response in
+            switch response {
+            case .alertFirstButtonReturn:
+                document.save(to: url, ofType: type, for: .saveOperation) { error in
+                    if let error { document.presentError(error) } else { open() }
+                }
+            case .alertSecondButtonReturn:
+                open()
+            default:
+                break
+            }
+        }
+    }
+
     // MARK: Rows and columns
 
     /// New rows and columns go next to the selection, as many as are selected.
@@ -699,6 +743,14 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         case #selector(useCompactStyle(_:)):
             item.state = style == .compact ? .on : .off
             return true
+        case #selector(makeTextBigger(_:)):
+            return look.textSize < TableStyle.sizes.upperBound
+        case #selector(makeTextSmaller(_:)):
+            return look.textSize > TableStyle.sizes.lowerBound
+        case #selector(useStandardTextSize(_:)):
+            return TableStyle.preferredSize != nil
+        case #selector(openInTextEditor(_:)):
+            return csvDocument?.fileURL != nil
         case #selector(toggleHeaderRow(_:)):
             item.state = csvDocument?.hasHeaderRow == true ? .on : .off
             return true

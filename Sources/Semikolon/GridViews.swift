@@ -179,6 +179,11 @@ final class CellsView: NSView, NSMenuItemValidation {
         let firstRow = max(0, Int((area.minY - shift.y) / height)), lastRow = Int((area.maxY - shift.y) / height)
         let firstColumn = sheet.column(at: max(0, area.minX - shift.x)), lastColumn = sheet.column(at: max(0, area.maxX - shift.x))
 
+        if TableStyle.shadesRows {
+            for row in firstRow...max(firstRow, lastRow) where row % 2 == 1 {
+                fillRect(NSRect(x: area.minX, y: CGFloat(row) * height + shift.y, width: area.width, height: height), GridColors.stripe)
+            }
+        }
         for row in firstRow...max(firstRow, lastRow) {
             for column in firstColumn...max(firstColumn, lastColumn) where !sheet.isHidden(column) {
                 let position = GridPosition(row: row, column: column)

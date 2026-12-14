@@ -38,6 +38,10 @@ Semikolon reads text files whose columns are separated by commas, semicolons, ta
 
 To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before.
 
+## Open in Text Editor
+
+“File → Open in Text Editor” shows the file as it really is, in the app that opens plain text on your Mac. With unsaved changes, Semikolon first asks whether to save.
+
 ## Saving and Outside Changes
 
 ⌘S saves, “Save As…” (⇧⌘S) creates a new file, “Duplicate” a copy, and “Rename…” gives the file another name. If another program changes the open file, Semikolon reloads it. If you have unsaved changes of your own, a bar asks whether to reload or to keep your version.
@@ -133,7 +137,7 @@ Files with more than a million rows can be edited, too. A bar shows the progress
 
 ## Settings
 
-Under ⌘, you set table style (standard or compact), column titles, font, the delimiter used for copying, the behavior of the scroll bars, suggestions while typing, and the default app.
+⌘, opens two tabs: “General” with the default app, the delimiter used for copying, and suggestions while typing, and “Appearance” with table style (standard or compact), column titles, font, text size, shading of every other row, and the behavior of the scroll bars. You can also change the text size directly with ⌘+ and ⌘−; ⌘0 returns to the size of the table style. This applies to all windows.
 
 ## Privacy
 
@@ -150,6 +154,7 @@ Semikolon has no tracking, no analytics, and no ads, and makes no internet conne
 | Export Visible | ⇧⌘E |
 | Print | ⌘P |
 | Settings | ⌘, |
+| Bigger, Smaller, Default Text Size | ⌘+, ⌘−, ⌘0 |
 
 ## Editing
 

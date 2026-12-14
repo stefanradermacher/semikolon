@@ -79,3 +79,13 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Datums- und Zeitformate umwandeln
 - [ ] Transponieren
 - [ ] Groß- und Kleinschreibung ändern
+
+## Aus den Einstellungen von Modern CSV — gebaut (Build 46)
+
+- [x] Schriftgröße: ⌘+, ⌘−, ⌘0 und Einstellung, für alle Fenster
+- [x] Zeilen abwechselnd schattieren (anfangs aus)
+- [x] Im Texteditor öffnen: Menü „Ablage“, in der App für reinen Text
+- Zurückgestellt: Zeile und Spalte der aktuellen Zelle hervorheben, „Nur lesen“
+- Weggelassen: überzählige Zeilen entfernen und abschließende Trennzeichen (schreibt die Datei um),
+  nach jeder Änderung sichern, Suchmaschine und Online-Karte, Theme, Tastenkürzel, Tab-Leiste,
+  Updates, Puffer, Mindestzahlen, Einrasten, UUID-Typ, „Default“ je Zeile

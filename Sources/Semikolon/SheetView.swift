@@ -25,6 +25,7 @@ enum GridColors {
         }
     }
     static let background = dynamic(0xFFFFFF, 0x1E1E1E)
+    static let stripe = dynamic(0xF3F4F1, 0x272729)
     static let line = dynamic(0xCDCDCD, 0x3D3D3F)
     static let header = dynamic(0xEBEBEB, 0x2C2C2E)
     static let headerSelected = dynamic(0xD2D2D2, 0x47474A)
@@ -109,8 +110,13 @@ final class SheetView: NSView, NSTextFieldDelegate {
                                                name: TableStyle.preferenceDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(systemScrollersChanged),
                                                name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(preferencesChanged),
+                                               name: TableStyle.preferenceDidChange, object: nil)
         applyScrollBars()
     }
+
+    /// Preferences that change no measure, such as the shading of rows, only need drawing.
+    @objc private func preferencesChanged() { redraw() }
 
     @objc private func applyScrollBars() {
         let style = ScrollBars.preferred.scrollerStyle

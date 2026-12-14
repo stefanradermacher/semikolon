@@ -516,7 +516,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Table style"
+            "value": "Table Style"
           }
         }
       }
@@ -556,7 +556,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Column titles"
+            "value": "Column Titles"
           }
         }
       }
@@ -2553,6 +2553,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Complete entries from the column while typing"
+          }
+        }
+      }
+    },
+    "Schriftgröße": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text size"
+          }
+        }
+      }
+    },
+    "nach Tabellenstil": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by table style"
+          }
+        }
+      }
+    },
+    "Zeilen abwechselnd schattieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shade every other row"
+          }
+        }
+      }
+    },
+    "Schrift vergrößern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bigger Text"
+          }
+        }
+      }
+    },
+    "Schrift verkleinern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller Text"
+          }
+        }
+      }
+    },
+    "Standardgröße": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default Size"
+          }
+        }
+      }
+    },
+    "Im Texteditor öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Text Editor"
+          }
+        }
+      }
+    },
+    "Die Änderungen sind noch nicht gesichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes are not saved yet."
+          }
+        }
+      }
+    },
+    "Der Texteditor zeigt, was in der Datei steht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text editor shows what is in the file."
+          }
+        }
+      }
+    },
+    "Sichern und öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and Open"
+          }
+        }
+      }
+    },
+    "Ohne Sichern öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Without Saving"
           }
         }
       }

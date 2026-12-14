@@ -40,6 +40,37 @@ enum TableStyle: String {
     }
 
     private static let fontKey = "TableFont"
+
+    /// The text size chosen for the cells; nil follows the style.
+    static var preferredSize: Int? {
+        get {
+            let size = UserDefaults.standard.integer(forKey: sizeKey)
+            return sizes.contains(size) ? size : nil
+        }
+        set {
+            if let newValue {
+                UserDefaults.standard.set(min(max(newValue, sizes.lowerBound), sizes.upperBound), forKey: sizeKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: sizeKey)
+            }
+            NotificationCenter.default.post(name: preferenceDidChange, object: nil)
+        }
+    }
+
+    static let sizes = 9...24
+    private static let sizeKey = "TableTextSize"
+    var textSize: Int { self == .standard ? 13 : 12 }
+
+    /// Whether every other row has a tinted background.
+    static var shadesRows: Bool {
+        get { UserDefaults.standard.bool(forKey: shadeKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: shadeKey)
+            NotificationCenter.default.post(name: preferenceDidChange, object: nil)
+        }
+    }
+
+    private static let shadeKey = "ShadeRows"
 }
 
 /// How the columns are numbered above the grid: from 0, or with letters as in a spreadsheet.
@@ -87,10 +118,12 @@ struct TableLook: Equatable {
     let headerFont: NSFont
     let numberFont: NSFont
     let rowHeight: CGFloat
+    let textSize: Int
 
-    init(style: TableStyle, family: String?) {
+    init(style: TableStyle, family: String?, textSize chosenSize: Int? = nil) {
         self.style = style
-        let size: CGFloat = style == .standard ? 13 : 12
+        textSize = chosenSize ?? style.textSize
+        let size = CGFloat(textSize)
         func member(bold: Bool, size: CGFloat) -> NSFont? {
             family.flatMap { NSFontManager.shared.font(withFamily: $0, traits: bold ? .boldFontMask : [],
                                                        weight: bold ? 9 : 5, size: size) }
@@ -101,7 +134,9 @@ struct TableLook: Equatable {
         headerFont = member(bold: true, size: size) ?? .boldSystemFont(ofSize: size)
         numberFont = member(bold: false, size: size - 1) ?? .monospacedDigitSystemFont(ofSize: size - 1, weight: .regular)
         // Some families are taller than the system font; their lines must still fit.
-        rowHeight = max(style == .standard ? 24 : 19, ceil(font.ascender - font.descender) + 4)
+        // Rows grow and shrink with the type.
+        let usual: CGFloat = style == .standard ? 24 : 19
+        rowHeight = max(round(usual * size / CGFloat(style.textSize)), ceil(font.ascender - font.descender) + 4)
     }
 
     /// Space left and right of the text in a cell.
@@ -115,6 +150,6 @@ struct TableLook: Equatable {
     }
 
     static func == (first: TableLook, second: TableLook) -> Bool {
-        first.style == second.style && first.family == second.family
+        first.style == second.style && first.family == second.family && first.textSize == second.textSize
     }
 }
