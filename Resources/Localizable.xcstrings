@@ -1000,6 +1000,266 @@
           }
         }
       }
+    },
+    "ist gleich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is"
+          }
+        }
+      }
+    },
+    "ist nicht gleich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is not"
+          }
+        }
+      }
+    },
+    "enthält": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "contains"
+          }
+        }
+      }
+    },
+    "enthält nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "does not contain"
+          }
+        }
+      }
+    },
+    "beginnt mit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "begins with"
+          }
+        }
+      }
+    },
+    "endet mit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ends with"
+          }
+        }
+      }
+    },
+    "passt auf RegEx": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "matches RegEx"
+          }
+        }
+      }
+    },
+    "ist größer als": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is greater than"
+          }
+        }
+      }
+    },
+    "ist kleiner als": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is less than"
+          }
+        }
+      }
+    },
+    "liegt zwischen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is between"
+          }
+        }
+      }
+    },
+    "ist leer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is empty"
+          }
+        }
+      }
+    },
+    "ist nicht leer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is not empty"
+          }
+        }
+      }
+    },
+    "kommt mehrfach vor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "occurs more than once"
+          }
+        }
+      }
+    },
+    "kommt nur einmal vor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "occurs only once"
+          }
+        }
+      }
+    },
+    "alle Bedingungen erfüllen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meet all conditions"
+          }
+        }
+      }
+    },
+    "eine Bedingung erfüllen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meet any condition"
+          }
+        }
+      }
+    },
+    "Zeilen zeigen, die": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show rows that"
+          }
+        }
+      }
+    },
+    "Bedingung hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Condition"
+          }
+        }
+      }
+    },
+    "Filter beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Filtering"
+          }
+        }
+      }
+    },
+    "Bedingung entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Condition"
+          }
+        }
+      }
+    },
+    "und": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and"
+          }
+        }
+      }
+    },
+    "Spalte %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column %@"
+          }
+        }
+      }
+    },
+    "Filtern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter…"
+          }
+        }
+      }
+    },
+    "Filter entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Filter"
+          }
+        }
+      }
+    },
+    "Nach dieser Spalte filtern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by This Column…"
+          }
+        }
+      }
+    },
+    "%lld von %lld Zeilen × %lld Spalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld Rows × %3$lld Columns"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

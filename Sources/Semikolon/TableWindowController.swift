@@ -19,6 +19,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var sheet: SheetView?
     private let statusBar = StatusBar()
     private let searchBar = SearchBar()
+    private let filterBar = FilterBar()
     private var matches: [GridPosition] = []
     /// Chosen in the View menu for this window; nil follows the preference.
     private var chosenStyle: TableStyle?
@@ -66,6 +67,13 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         searchBar.step = { [weak self] forward in self?.step(forward: forward) }
         searchBar.replace = { [weak self] all in self?.replace(all: all) }
         searchBar.close = { [weak self] in self?.closeSearch() }
+        filterBar.columnTitles = { [weak self] in self?.columnTitles ?? [] }
+        filterBar.filterChanged = { [weak self] in
+            guard let self else { return }
+            self.sheet?.setFilter(self.filterBar.filter)
+        }
+        filterBar.heightChanged = { [weak self] in self?.content?.relayout() }
+        filterBar.close = { [weak self] in self?.closeFilter() }
         sheet.columnLabels = columnLabels
         self.sheet = sheet
         return sheet
@@ -83,8 +91,9 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func cellChanged() { sheet?.cellChanged() }
 
-    func structureChanged(columns: CSVDocument.ColumnChange, select: CSVDocument.Selection?) {
-        sheet?.structureChanged(columns: columns, select: select)
+    func structureChanged(columns: CSVDocument.IndexChange, records: CSVDocument.IndexChange, select: CSVDocument.Selection?) {
+        sheet?.structureChanged(columns: columns, records: records, select: select)
+        if filterBar.superview != nil { filterBar.columnsChanged(columns) }
     }
 
     func commitEditing() { sheet?.commitEditing() }
@@ -98,14 +107,13 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         guard let content else { return }
         sheet?.commitEditing()
         searchBar.showsReplace = replacing
-        content.topBar = searchBar
-        content.needsLayout = true
+        content.show(searchBar, atTop: true)
         queryChanged()
         window?.makeFirstResponder(searchBar.field)
     }
 
     private func closeSearch() {
-        content?.topBar = nil
+        content?.hide(searchBar)
         sheet?.search = nil
         sheet?.searchColumns = nil
         matches = []
@@ -182,6 +190,39 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     @objc func findPrevious(_ sender: Any?) {
         if isSearching { step(forward: false) } else { showSearch(replacing: false) }
     }
+
+    // MARK: Filter
+
+    /// The header's names, or the column titles where there is none.
+    private var columnTitles: [String] {
+        guard let document = csvDocument else { return [] }
+        return (0..<document.columnCount).map { column in
+            let name = document.hasHeaderRow ? document.cell(row: 0, column: column) : ""
+            return name.isEmpty ? String(localized: "Spalte \(columnLabels.title(of: column))") : name
+        }
+    }
+
+    private func showFilter(column: Int?) {
+        guard let content, let sheet else { return }
+        sheet.commitEditing()
+        content.show(filterBar)
+        if filterBar.isEmpty || column != nil {
+            let field = filterBar.add(column: column ?? sheet.selectedColumns.first ?? 0)
+            content.relayout()
+            window?.makeFirstResponder(field)
+        }
+    }
+
+    private func closeFilter() {
+        content?.hide(filterBar)
+        filterBar.clear()
+        sheet?.setFilter(nil)
+        window?.makeFirstResponder(sheet?.cellsView)
+    }
+
+    @objc func showFilterBar(_ sender: Any?) { showFilter(column: nil) }
+    @objc func removeFilter(_ sender: Any?) { closeFilter() }
+    @objc func filterByColumn(_ sender: Any?) { showFilter(column: sheet?.selectedColumns.first) }
 
     // MARK: Style
 
@@ -345,10 +386,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && !$0.selectedRecords.isEmpty } ?? false
         case #selector(deleteSelectedColumns(_:)):
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(removeFilter(_:)):
+            return filterBar.superview != nil
         case #selector(moveRowsUp(_:)):
-            return sheet.map { !$0.isEditing && ($0.selectedRecords.first ?? 0) > $0.headerOffset } ?? false
+            return sheet.map { !$0.isEditing && !$0.isFiltered && ($0.selectedRecords.first ?? 0) > $0.headerOffset } ?? false
         case #selector(moveRowsDown(_:)):
-            return sheet.map { !$0.isEditing && $0.selectedRecords.last.map { $0 + 1 } ?? Int.max < (csvDocument?.rows.count ?? 0) } ?? false
+            return sheet.map { !$0.isEditing && !$0.isFiltered && $0.selectedRecords.last.map { $0 + 1 } ?? Int.max < (csvDocument?.rows.count ?? 0) } ?? false
         case #selector(moveColumnsLeft(_:)):
             return sheet.map { !$0.isEditing && ($0.selectedColumns.first ?? 0) > 0 } ?? false
         case #selector(moveColumnsRight(_:)):

@@ -59,7 +59,9 @@ final class StatusBar: NSView {
 
     func update(document: CSVDocument, sheet: SheetView) {
         let rows = document.rows.count, columns = document.columnCount
-        size.stringValue = String(localized: "\(rows) Zeilen × \(columns) Spalten")
+        let shown = sheet.dataRows, total = sheet.totalRows
+        size.stringValue = sheet.isFiltered ? String(localized: "\(shown) von \(total) Zeilen × \(columns) Spalten")
+            : String(localized: "\(rows) Zeilen × \(columns) Spalten")
         let cells = max(1, sheet.selectedCellCount)
         selected.stringValue = cells == 1 ? String(localized: "Ausgewählt: 1 Zelle") : String(localized: "Ausgewählt: \(cells) Zellen")
         let count = sheet.text(at: sheet.selection.anchor).count

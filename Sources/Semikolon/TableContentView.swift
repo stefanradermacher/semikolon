@@ -14,18 +14,36 @@
 
 import AppKit
 
-/// The inside of a document window: an optional bar on top, the grid, the status line.
+/// A bar above the grid.
+protocol TopBar: NSView {
+    var height: CGFloat { get }
+}
+
+/// The inside of a document window: the bars that are open on top, the grid, the status line.
 final class TableContentView: NSView {
     private let sheet: SheetView
     private let statusBar: StatusBar
 
-    var topBar: SearchBar? {
-        didSet {
-            oldValue?.removeFromSuperview()
-            if let topBar { addSubview(topBar) }
-            needsLayout = true
-            layoutSubtreeIfNeeded()
+    /// From the top down.
+    private var bars: [any TopBar] = []
+
+    func show(_ bar: any TopBar, atTop: Bool = false) {
+        if bar.superview !== self {
+            bars.insert(bar, at: atTop ? 0 : bars.count)
+            addSubview(bar)
         }
+        relayout()
+    }
+
+    func hide(_ bar: any TopBar) {
+        bars.removeAll { $0 === bar }
+        bar.removeFromSuperview()
+        relayout()
+    }
+
+    func relayout() {
+        needsLayout = true
+        layoutSubtreeIfNeeded()
     }
 
     init(sheet: SheetView, statusBar: StatusBar) {
@@ -40,10 +58,13 @@ final class TableContentView: NSView {
 
     override func layout() {
         super.layout()
-        let bar = topBar?.height ?? 0
-        topBar?.frame = NSRect(x: 0, y: bounds.height - bar, width: bounds.width, height: bar)
+        var above: CGFloat = 0
+        for bar in bars {
+            above += bar.height
+            bar.frame = NSRect(x: 0, y: bounds.height - above, width: bounds.width, height: bar.height)
+        }
         statusBar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: StatusBar.height)
-        sheet.frame = NSRect(x: 0, y: StatusBar.height, width: bounds.width, height: max(0, bounds.height - StatusBar.height - bar))
+        sheet.frame = NSRect(x: 0, y: StatusBar.height, width: bounds.width, height: max(0, bounds.height - StatusBar.height - above))
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {

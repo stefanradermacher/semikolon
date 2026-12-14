@@ -51,6 +51,7 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)))
     menu.addItem(.separator())
     if columns {
+        add(String(localized: "Nach dieser Spalte filtern …"), #selector(TableWindowController.filterByColumn(_:)))
         add(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:)))
         add(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:)))
         menu.addItem(.separator())
@@ -359,7 +360,7 @@ final class RowHeaderView: NSView {
             let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
             if row >= 0 {
                 if sheet.isRowSelected(row) { fillRect(rect, GridColors.headerSelected) }
-                drawText(String(row + 1), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor)
+                drawText(String(sheet.rowNumber(row)), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor)
             }
             fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
         }

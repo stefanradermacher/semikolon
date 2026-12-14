@@ -129,7 +129,7 @@ final class CSVDocument: NSDocument {
             while new.count <= row { new.append(Array(repeating: "", count: width)) }
             if new[row].count <= column { new[row] += Array(repeating: "", count: column + 1 - new[row].count) }
             new[row][column] = value
-            let added = column >= columnCount ? ColumnChange.inserted(IndexSet(integersIn: columnCount..<width)) : .none
+            let added = column >= columnCount ? IndexChange.inserted(IndexSet(integersIn: columnCount..<width)) : .none
             apply(new, actionName: name, columns: added)
         } else {
             var record = rows[row]
@@ -157,23 +157,19 @@ final class CSVDocument: NSDocument {
         apply(new, actionName: String(localized: "Inhalt löschen"))
     }
 
-    /// Writes a block with its top left cell at the first of `records` and `columns`; a single value
-    /// fills all of them. The table grows as far as needed.
-    func paste(_ block: [[String]], records: IndexSet, columns: IndexSet) {
-        let height = block.count, width = block.map(\.count).max() ?? 0
-        guard height > 0, width > 0, let top = records.first, let left = columns.first else { return }
-        let fills = height == 1 && width == 1
-        let targetRows = fills ? records : IndexSet(integersIn: top..<top + height)
-        let targetColumns = fills ? columns : IndexSet(integersIn: left..<left + width)
-        guard let bottom = targetRows.last, let right = targetColumns.last else { return }
+    /// Writes a block into these records and columns, one for each of its lines and values; a single
+    /// value fills all of them. The table grows as far as needed.
+    func paste(_ block: [[String]], records: [Int], columns: [Int]) {
+        guard !block.isEmpty, let bottom = records.max(), let right = columns.max(), let top = records.min(),
+              let left = columns.min() else { return }
+        let fills = block.count == 1 && block[0].count == 1
 
         var new = rows
         while new.count <= bottom { new.append(Array(repeating: "", count: columnCount)) }
-        for row in targetRows {
-            for column in targetColumns {
-                let line = fills ? block[0] : block[row - top]
-                let index = fills ? 0 : column - left
-                let value = index < line.count ? line[index] : ""
+        for (line, row) in records.enumerated() {
+            for (index, column) in columns.enumerated() {
+                let values = fills ? block[0] : block[line]
+                let value = fills ? values[0] : index < values.count ? values[index] : ""
                 if column >= new[row].count {
                     if value.isEmpty, column < columnCount { continue }
                     new[row] += Array(repeating: "", count: column + 1 - new[row].count)
@@ -183,10 +179,10 @@ final class CSVDocument: NSDocument {
         }
         guard new != rows else { return }
         let grown = new.map(\.count).max() ?? 1
-        let added = grown > columnCount ? ColumnChange.inserted(IndexSet(integersIn: columnCount..<grown)) : .none
+        let added = grown > columnCount ? IndexChange.inserted(IndexSet(integersIn: columnCount..<grown)) : .none
+        let isBlock = bottom - top + 1 == records.count && right - left + 1 == columns.count
         apply(new, actionName: String(localized: "Einsetzen"), columns: added,
-              select: fills && (records.rangeView.count > 1 || columns.rangeView.count > 1)
-                  ? nil : .cells(records: top...bottom, columns: left...right))
+              select: isBlock ? .cells(records: top...bottom, columns: left...right) : nil)
     }
 
     /// Writes many cells that exist, as one undo step.
@@ -208,18 +204,18 @@ final class CSVDocument: NSDocument {
         case cells(records: ClosedRange<Int>, columns: ClosedRange<Int>)
     }
 
-    /// What a change did to the columns, so that they keep their widths.
-    enum ColumnChange {
+    /// What a change did to the columns or records, so that widths, filter and the like follow.
+    enum IndexChange {
         case none
         /// `removed` are indexes before the change, `inserted` indexes after it.
         case replaced(removed: IndexSet, inserted: IndexSet)
-        /// Column `i` afterwards is column `order[i]` from before.
+        /// Item `i` afterwards is item `order[i]` from before.
         case reordered([Int])
 
-        static func inserted(_ indexes: IndexSet) -> ColumnChange { .replaced(removed: [], inserted: indexes) }
-        static func removed(_ indexes: IndexSet) -> ColumnChange { .replaced(removed: indexes, inserted: []) }
+        static func inserted(_ indexes: IndexSet) -> IndexChange { .replaced(removed: [], inserted: indexes) }
+        static func removed(_ indexes: IndexSet) -> IndexChange { .replaced(removed: indexes, inserted: []) }
 
-        var reversed: ColumnChange {
+        var reversed: IndexChange {
             switch self {
             case .none:
                 return .none
@@ -231,17 +227,60 @@ final class CSVDocument: NSDocument {
                 return .reordered(back)
             }
         }
+
+        /// Where the item at `index` is afterwards; nil if it was taken away.
+        func position(of index: Int) -> Int? {
+            switch self {
+            case .none:
+                return index
+            case .replaced(let removed, let inserted):
+                guard !removed.contains(index) else { return nil }
+                var position = index - removed.count(in: 0..<index)
+                for added in inserted where added <= position { position += 1 }
+                return position
+            case .reordered(let order):
+                return order.firstIndex(of: index)
+            }
+        }
+
+        /// The same items as before among `set`; with `addingNew`, also those that came.
+        func apply(to set: IndexSet, addingNew: Bool) -> IndexSet {
+            switch self {
+            case .none:
+                return set
+            case .replaced(let removed, let inserted):
+                var result = set
+                for range in removed.rangeView.reversed() {
+                    result.remove(integersIn: range)
+                    result.shift(startingAt: range.upperBound, by: -range.count)
+                }
+                for index in inserted {
+                    result.shift(startingAt: index, by: 1)
+                    if addingNew { result.insert(index) }
+                }
+                return result
+            case .reordered(let order):
+                return IndexSet(order.indices.filter { set.contains(order[$0]) })
+            }
+        }
     }
 
     /// Replaces the whole table; one undo step restores the previous one.
-    private func apply(_ newRows: [[String]], actionName: String, columns: ColumnChange = .none, select: Selection? = nil) {
+    private func apply(_ newRows: [[String]], actionName: String, columns: IndexChange = .none, records: IndexChange = .none,
+                       select: Selection? = nil) {
         let oldRows = rows
+        // Records that came or went at the end need not be named.
+        var records = records
+        if case .none = records, newRows.count != oldRows.count {
+            records = newRows.count > oldRows.count ? .inserted(IndexSet(integersIn: oldRows.count..<newRows.count))
+                : .removed(IndexSet(integersIn: newRows.count..<oldRows.count))
+        }
         rows = newRows
         columnCount = max(1, rows.map(\.count).max() ?? 1)
-        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName, columns: columns.reversed) }
+        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName, columns: columns.reversed, records: records.reversed) }
         undoManager?.setActionName(actionName)
         for case let controller as TableWindowController in windowControllers {
-            controller.structureChanged(columns: columns, select: select)
+            controller.structureChanged(columns: columns, records: records, select: select)
         }
     }
 
@@ -251,7 +290,8 @@ final class CSVDocument: NSDocument {
         var new = rows
         let blank = Array(repeating: "", count: columnCount)
         new.insert(contentsOf: Array(repeating: blank, count: count), at: index)
-        apply(new, actionName: String(localized: "Zeilen einfügen"), select: .rows(IndexSet(integersIn: index..<index + count)))
+        apply(new, actionName: String(localized: "Zeilen einfügen"), records: .inserted(IndexSet(integersIn: index..<index + count)),
+              select: .rows(IndexSet(integersIn: index..<index + count)))
     }
 
     func deleteRows(_ indexes: IndexSet) {
@@ -259,7 +299,7 @@ final class CSVDocument: NSDocument {
         var new = rows
         for index in indexes.reversed() where index < new.count { new.remove(at: index) }
         if new.isEmpty { new = [Array(repeating: "", count: columnCount)] }
-        apply(new, actionName: String(localized: "Zeilen löschen"))
+        apply(new, actionName: String(localized: "Zeilen löschen"), records: .removed(indexes))
     }
 
     func insertColumns(at index: Int, count: Int) {
@@ -311,7 +351,7 @@ final class CSVDocument: NSDocument {
         let order = order(of: rows.count, moving: indexes, to: destination)
         guard order != Array(rows.indices) else { return }
         let start = destination - indexes.count(in: 0..<destination)
-        apply(order.map { rows[$0] }, actionName: String(localized: "Zeilen verschieben"),
+        apply(order.map { rows[$0] }, actionName: String(localized: "Zeilen verschieben"), records: .reordered(order),
               select: .rows(IndexSet(integersIn: start..<start + indexes.count)))
     }
 
@@ -330,6 +370,7 @@ final class CSVDocument: NSDocument {
         var new = rows
         new.insert(contentsOf: indexes.map { rows[$0] }, at: last + 1)
         apply(new, actionName: String(localized: "Zeilen duplizieren"),
+              records: .inserted(IndexSet(integersIn: last + 1..<last + 1 + indexes.count)),
               select: .rows(IndexSet(integersIn: last + 1..<last + 1 + indexes.count)))
     }
 
@@ -351,7 +392,8 @@ final class CSVDocument: NSDocument {
         let values = rows[first...].map { column < $0.count ? $0[column] : "" }
         let order = CellValue.order(of: values, ascending: ascending)
         guard order != Array(values.indices) else { return }
-        apply(Array(rows[..<first]) + order.map { rows[first + $0] }, actionName: String(localized: "Sortieren"))
+        apply(Array(rows[..<first]) + order.map { rows[first + $0] }, actionName: String(localized: "Sortieren"),
+              records: .reordered(Array(0..<first) + order.map { first + $0 }))
     }
 
     // MARK: Splitting and joining columns

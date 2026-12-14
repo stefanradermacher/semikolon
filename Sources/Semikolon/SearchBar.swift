@@ -15,7 +15,7 @@
 import AppKit
 
 /// The bar above the grid for searching and, in its second line, replacing.
-final class SearchBar: NSView, NSSearchFieldDelegate {
+final class SearchBar: NSView, NSSearchFieldDelegate, TopBar {
     let field = NSSearchField()
     private let replacement = NSTextField(string: "")
     private let count = NSTextField(labelWithString: "")

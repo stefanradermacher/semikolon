@@ -86,6 +86,8 @@ enum MainMenu {
         table.addItem(.separator())
         table.addItem(item(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)), "d"))
         table.addItem(.separator())
+        table.addItem(item(String(localized: "Filtern …"), #selector(TableWindowController.showFilterBar(_:)), "f", [.command, .shift]))
+        table.addItem(item(String(localized: "Filter entfernen"), #selector(TableWindowController.removeFilter(_:))))
         table.addItem(item(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:))))
         table.addItem(item(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:))))
         table.addItem(.separator())

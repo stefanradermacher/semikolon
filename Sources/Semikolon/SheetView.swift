@@ -104,13 +104,57 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     // MARK: Geometry
 
+    // MARK: Filter
+
+    private(set) var filter: RowFilter?
+    /// The records shown below the header row, in order; nil while nothing is filtered.
+    private var shown: [Int]?
+
+    var isFiltered: Bool { shown != nil }
+
+    /// How many records there are below the header row, filtered or not.
+    var totalRows: Int { max(0, (document?.rows.count ?? 0) - headerOffset) }
+
+    /// The document's record in a row of the grid; rows beyond the shown ones are new records at the end.
+    func record(ofRow row: Int) -> Int {
+        guard let shown, row >= 0 else { return row + headerOffset }
+        return row < shown.count ? shown[row] : (document?.rows.count ?? 0) + row - shown.count
+    }
+
+    private func row(ofRecord record: Int) -> Int? {
+        guard let shown else { return record - headerOffset }
+        return shown.firstIndex(of: record)
+    }
+
+    /// The number of a row as if nothing were filtered.
+    func rowNumber(_ row: Int) -> Int { record(ofRow: row) - headerOffset + 1 }
+
+    /// Shows the records that pass. Which ones is decided now: editing a cell later does not make
+    /// its row vanish.
+    func setFilter(_ new: RowFilter?) {
+        commitEditing()
+        filter = new
+        let records = document.flatMap { new?.records(of: $0.rows, from: headerOffset) }
+        guard records != shown else { return }
+        shown = records
+        selection = GridSelection(kind: .cells, anchor: GridPosition(row: 0, column: selection.anchor.column),
+                                  focus: GridPosition(row: 0, column: selection.anchor.column))
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        scrollView.contentView.scroll(to: NSPoint(x: scrollView.contentView.bounds.minX, y: 0))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+        redraw()
+        selectionChanged?()
+        contentChanged?()
+    }
+
     /// 1 with a header row: the first record is then not one of the scrolling rows.
     var headerOffset: Int { document?.hasHeaderRow == true ? 1 : 0 }
-    var dataRows: Int { max(0, (document?.rows.count ?? 0) - headerOffset) }
+    var dataRows: Int { shown?.count ?? totalRows }
     var dataColumns: Int { document?.columnCount ?? 0 }
 
     func text(at position: GridPosition) -> String {
-        document?.cell(row: position.row + headerOffset, column: position.column) ?? ""
+        document?.cell(row: record(ofRow: position.row), column: position.column) ?? ""
     }
 
     func width(of column: Int) -> CGFloat { column < widths.count ? widths[column] : Self.fillerWidth }
@@ -136,7 +180,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     private var rowHeaderWidth: CGFloat {
-        let digits = String(max(dataRows, rowsToCover)).count
+        let digits = String(max(totalRows, rowsToCover)).count
         return max(30, CGFloat(digits) * style.numberFont.pointSize * 0.68 + 2 * style.padding + 6)
     }
 
@@ -230,6 +274,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     /// After opening or reverting: all widths anew, the first cell selected.
     func reload() {
         cancelEditing()
+        shown = document.flatMap { filter?.records(of: $0.rows, from: headerOffset) }
         widths = (0..<dataColumns).map(fittingWidth)
         updateEdges()
         selection = GridSelection()
@@ -240,8 +285,12 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     /// After rows or columns came, went or were restored; keeps the widths of the columns that stayed.
-    func structureChanged(columns: CSVDocument.ColumnChange, select: CSVDocument.Selection?) {
+    func structureChanged(columns: CSVDocument.IndexChange, records: CSVDocument.IndexChange, select: CSVDocument.Selection?) {
         cancelEditing()
+        // The filtered rows stay the same ones; new records are shown.
+        if let shown {
+            self.shown = Array(records.apply(to: IndexSet(shown), addingNew: true).filteredIndexSet { $0 >= headerOffset })
+        }
         switch columns {
         case .none:
             break
@@ -259,9 +308,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
         updateEdges()
         switch select {
         case .rows(let records)?:
-            if let first = records.first, let last = records.last {
-                selection = GridSelection(kind: .rows, anchor: GridPosition(row: first - headerOffset, column: 0),
-                                          focus: GridPosition(row: last - headerOffset, column: 0))
+            if let first = records.first.flatMap(row(ofRecord:)), let last = records.last.flatMap(row(ofRecord:)) {
+                selection = GridSelection(kind: .rows, anchor: GridPosition(row: first, column: 0),
+                                          focus: GridPosition(row: last, column: 0))
             }
         case .columns(let indexes)?:
             if let first = indexes.first, let last = indexes.last {
@@ -269,9 +318,10 @@ final class SheetView: NSView, NSTextFieldDelegate {
                                           focus: GridPosition(row: 0, column: last))
             }
         case .cells(let records, let columns)?:
-            selection = GridSelection(kind: .cells,
-                                      anchor: GridPosition(row: records.lowerBound - headerOffset, column: columns.lowerBound),
-                                      focus: GridPosition(row: records.upperBound - headerOffset, column: columns.upperBound))
+            if let first = row(ofRecord: records.lowerBound), let last = row(ofRecord: records.upperBound) {
+                selection = GridSelection(kind: .cells, anchor: GridPosition(row: first, column: columns.lowerBound),
+                                          focus: GridPosition(row: last, column: columns.upperBound))
+            }
         case nil:
             // Rows or columns picked one by one no longer mean the same after a change.
             selection.others = []
@@ -313,9 +363,14 @@ final class SheetView: NSView, NSTextFieldDelegate {
     /// Everything selected as record indexes, also what lies beyond the data.
     private var selectionRecords: IndexSet {
         let range = selectedRowRange
-        var records = IndexSet(integersIn: range.lowerBound + headerOffset...range.upperBound + headerOffset)
+        var records = IndexSet()
+        if shown == nil {
+            records.insert(integersIn: range.lowerBound + headerOffset...range.upperBound + headerOffset)
+        } else {
+            for row in range { records.insert(record(ofRow: row)) }
+        }
         if selection.kind == .rows {
-            for row in selection.others { records.insert(row + headerOffset) }
+            for row in selection.others { records.insert(record(ofRow: row)) }
         }
         return records
     }
@@ -327,13 +382,17 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return columns
     }
 
-    var selectedCellCount: Int { selectionRecords.count * selectionColumns.count }
+    var selectedCellCount: Int {
+        let rows = selection.kind == .rows ? IndexSet(integersIn: max(selectedRowRange.lowerBound, 0)...max(selectedRowRange.upperBound, 0)).union(selection.others).count
+            : selectedRowRange.count
+        return rows * selectionColumns.count
+    }
 
     /// The selected rows that exist in the data, as record indexes; none while whole columns are selected.
     var selectedRecords: IndexSet {
         guard selection.kind != .columns else { return [] }
         // The header row is not one of them.
-        return selectionRecords.filteredIndexSet { $0 >= headerOffset && $0 < dataRows + headerOffset }
+        return selectionRecords.filteredIndexSet { $0 >= headerOffset && $0 < totalRows + headerOffset }
     }
 
     /// The selected columns that exist in the data; none while whole rows are selected.
@@ -409,6 +468,8 @@ final class SheetView: NSView, NSTextFieldDelegate {
     /// Follows the pointer after a press on a selected row or column header and moves the selection
     /// there. False if the pointer never moved: then it was a click.
     func trackMove(of kind: GridSelection.Kind, from start: NSEvent) -> Bool {
+        // Among filtered rows there is no telling where a row would land.
+        if kind == .rows, isFiltered { return false }
         var dragging = false
         while let event = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
             if event.type == .leftMouseUp { break }
@@ -502,7 +563,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     /// Writes new values into cells of the grid, as one undo step.
     func write(_ values: [(position: GridPosition, value: String)], actionName: String) {
-        document?.write(values.map { ($0.position.row + headerOffset, $0.position.column, $0.value) }, actionName: actionName)
+        document?.write(values.map { (record(ofRow: $0.position.row), $0.position.column, $0.value) }, actionName: actionName)
     }
 
     // MARK: Clipboard
@@ -521,7 +582,14 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     func paste() {
         guard let block = Clipboard.read() else { return }
-        document?.paste(block, records: selectionRecords, columns: selectionColumns)
+        if block.count == 1, block[0].count == 1 {
+            document?.paste(block, records: Array(selectionRecords), columns: Array(selectionColumns))
+        } else {
+            // From the top left of the selection on, down the rows as they are shown.
+            let top = selectedRowRange.lowerBound, left = selectionColumns.first ?? 0
+            let width = block.map(\.count).max() ?? 0
+            document?.paste(block, records: block.indices.map { record(ofRow: top + $0) }, columns: Array(left..<left + width))
+        }
     }
 
     // MARK: Editing
@@ -574,7 +642,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         guard let field = editor else { return }
         let value = field.stringValue, position = editedPosition
         closeEditor()
-        document?.setCell(row: position.row + headerOffset, column: position.column, to: value)
+        document?.setCell(row: record(ofRow: position.row), column: position.column, to: value)
     }
 
     func cancelEditing() { closeEditor() }
