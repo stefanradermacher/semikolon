@@ -58,6 +58,8 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
         add(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)))
         add(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)))
         add(String(localized: "Spalten duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
+        add(String(localized: "Bis hier fixieren"), #selector(TableWindowController.freezeColumns(_:)))
+        add(String(localized: "Fixierung aufheben"), #selector(TableWindowController.unfreeze(_:)))
         add(String(localized: "Spalten ausblenden"), #selector(TableWindowController.hideColumns(_:)))
         add(String(localized: "Alle Spalten einblenden"), #selector(TableWindowController.showAllColumns(_:)))
         add(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)))
@@ -72,6 +74,9 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
         add(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)))
         add(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
         add(String(localized: "Ausgewählte Zeilen löschen"), #selector(TableWindowController.deleteSelectedRows(_:)))
+        menu.addItem(.separator())
+        add(String(localized: "Bis hier fixieren"), #selector(TableWindowController.freezeRows(_:)))
+        add(String(localized: "Fixierung aufheben"), #selector(TableWindowController.unfreeze(_:)))
         menu.addItem(.separator())
         add(String(localized: "Zeilen nach oben verschieben"), #selector(TableWindowController.moveRowsUp(_:)))
         add(String(localized: "Zeilen nach unten verschieben"), #selector(TableWindowController.moveRowsDown(_:)))
@@ -123,17 +128,55 @@ final class CellsView: NSView, NSMenuItemValidation {
     override var isOpaque: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
+    /// Frozen cells are drawn over the others wherever the view stands, which rules out drawing ahead.
+    override class var isCompatibleWithResponsiveScrolling: Bool { false }
+
     override func draw(_ dirtyRect: NSRect) {
         let area = dirtyRect.intersection(bounds)
+        let seen = sheet.scrollView.contentView.bounds
+        let width = sheet.frozenWidth, height = sheet.frozenHeight
+        draw(area, shift: .zero)
+        // The frozen strips: rows, columns, and where both meet.
+        if height > 0 {
+            draw(area.intersection(NSRect(x: bounds.minX, y: seen.minY, width: bounds.width, height: height)),
+                 shift: NSPoint(x: 0, y: seen.minY))
+        }
+        if width > 0 {
+            draw(area.intersection(NSRect(x: seen.minX, y: bounds.minY, width: width, height: bounds.height)),
+                 shift: NSPoint(x: seen.minX, y: 0))
+        }
+        if width > 0, height > 0 {
+            draw(area.intersection(NSRect(x: seen.minX, y: seen.minY, width: width, height: height)), shift: seen.origin)
+        }
+        if height > 0 { fillRect(NSRect(x: area.minX, y: seen.minY + height - 2, width: area.width, height: 2), GridColors.frozenLine) }
+        if width > 0 { fillRect(NSRect(x: seen.minX + width - 2, y: area.minY, width: 2, height: area.height), GridColors.frozenLine) }
+        if let drop = sheet.dropLine {
+            let height = sheet.style.rowHeight
+            if drop.kind == .rows {
+                let y = CGFloat(drop.index) * height + (sheet.frozenHeight > 0 && drop.index <= sheet.frozenRows ? seen.minY : 0)
+                fillRect(NSRect(x: area.minX, y: max(y - 2, 0), width: area.width, height: 3), .controlAccentColor)
+            } else {
+                let x = sheet.left(of: drop.index) + (sheet.frozenWidth > 0 && drop.index <= sheet.frozenColumns ? seen.minX : 0)
+                fillRect(NSRect(x: max(x - 2, 0), y: area.minY, width: 3, height: area.height), .controlAccentColor)
+            }
+        }
+    }
+
+    /// The cells that show in `area` when the grid is moved by `shift`.
+    private func draw(_ area: NSRect, shift: NSPoint) {
+        guard !area.isEmpty else { return }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        area.clip()
         fillRect(area, GridColors.background)
         let height = sheet.style.rowHeight
-        let firstRow = max(0, Int(area.minY / height)), lastRow = Int(area.maxY / height)
-        let firstColumn = sheet.column(at: max(0, area.minX)), lastColumn = sheet.column(at: area.maxX)
+        let firstRow = max(0, Int((area.minY - shift.y) / height)), lastRow = Int((area.maxY - shift.y) / height)
+        let firstColumn = sheet.column(at: max(0, area.minX - shift.x)), lastColumn = sheet.column(at: max(0, area.maxX - shift.x))
 
         for row in firstRow...max(firstRow, lastRow) {
             for column in firstColumn...max(firstColumn, lastColumn) where !sheet.isHidden(column) {
                 let position = GridPosition(row: row, column: column)
-                let rect = sheet.rect(of: position)
+                let rect = sheet.rect(of: position).offsetBy(dx: shift.x, dy: shift.y)
                 let isSelected = sheet.isRowSelected(row) && sheet.isColumnSelected(column)
                 let isFocus = isSelected && sheet.selection.kind == .cells && sheet.selection.anchor == position
                 if isSelected { fillRect(rect, isFocus ? GridColors.focus : GridColors.range) }
@@ -144,23 +187,16 @@ final class CellsView: NSView, NSMenuItemValidation {
             }
         }
         for row in firstRow...max(firstRow, lastRow) {
-            fillRect(NSRect(x: area.minX, y: CGFloat(row + 1) * height - 1, width: area.width, height: 1), GridColors.line)
+            fillRect(NSRect(x: area.minX, y: CGFloat(row + 1) * height - 1 + shift.y, width: area.width, height: 1), GridColors.line)
         }
         for column in firstColumn...max(firstColumn, lastColumn) {
-            fillRect(NSRect(x: sheet.left(of: column + 1) - 1, y: area.minY, width: 1, height: area.height), GridColors.line)
-        }
-        if let drop = sheet.dropLine {
-            if drop.kind == .rows {
-                fillRect(NSRect(x: area.minX, y: max(CGFloat(drop.index) * height - 2, 0), width: area.width, height: 3), .controlAccentColor)
-            } else {
-                fillRect(NSRect(x: max(sheet.left(of: drop.index) - 2, 0), y: area.minY, width: 3, height: area.height), .controlAccentColor)
-            }
+            fillRect(NSRect(x: sheet.left(of: column + 1) - 1 + shift.x, y: area.minY, width: 1, height: area.height), GridColors.line)
         }
     }
 
     private func position(of event: NSEvent) -> GridPosition {
         let point = convert(event.locationInWindow, from: nil)
-        return GridPosition(row: max(0, Int(floor(point.y / sheet.style.rowHeight))), column: sheet.column(at: max(0, point.x)))
+        return GridPosition(row: max(0, sheet.row(atCellsY: point.y)), column: sheet.column(atCellsX: point.x))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -273,46 +309,71 @@ final class ColumnHeaderView: NSView {
     /// How far the cells are scrolled to the right.
     private var offset: CGFloat { sheet.scrollView.contentView.bounds.minX }
 
+    /// Where a column begins in this view, and which one is at a place; frozen ones do not move.
+    private func x(of column: Int) -> CGFloat {
+        sheet.left(of: column) - (sheet.frozenWidth > 0 && column < sheet.frozenColumns ? 0 : offset)
+    }
+
+    private func column(atX x: CGFloat) -> Int {
+        sheet.column(at: max(0, x < sheet.frozenWidth ? x : x + offset))
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         fillRect(bounds, GridColors.header)
         let height = sheet.style.rowHeight
-        let first = sheet.column(at: max(0, offset)), last = sheet.column(at: max(0, offset + bounds.width))
+        let frozen = sheet.frozenWidth
         if sheet.headerOffset == 1 {
             fillRect(NSRect(x: 0, y: height, width: bounds.width, height: height), GridColors.headerRow)
         }
-        for column in first...max(first, last) {
-            let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
-            if sheet.isHidden(column) {
-                // A stronger line shows that columns are missing here.
-                fillRect(NSRect(x: x - 2, y: 0, width: 3, height: height), .controlAccentColor)
-                continue
-            }
-            let number = NSRect(x: x, y: 0, width: width, height: height)
-            if sheet.isColumnSelected(column) { fillRect(number, GridColors.headerSelected) }
-            drawText(sheet.columnLabels.title(of: column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
-            if sheet.headerOffset == 1 {
-                let cell = NSRect(x: x, y: height, width: width, height: height)
-                let position = GridPosition(row: -1, column: column)
-                if sheet.isRowSelected(-1), sheet.isColumnSelected(column) {
-                    let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
-                    fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
-                }
-                if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, padding: sheet.style.padding, font: sheet.style.headerFont) }
-            }
-            fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+        let first = sheet.column(at: max(0, offset + frozen)), last = sheet.column(at: max(0, offset + bounds.width))
+        NSGraphicsContext.saveGraphicsState()
+        NSRect(x: frozen, y: 0, width: max(0, bounds.width - frozen), height: bounds.height).clip()
+        for column in first...max(first, last) { drawColumn(column) }
+        NSGraphicsContext.restoreGraphicsState()
+        if frozen > 0 {
+            for column in 0..<sheet.frozenColumns { drawColumn(column) }
         }
         for row in 1...(1 + sheet.headerOffset) {
             fillRect(NSRect(x: 0, y: CGFloat(row) * height - 1, width: bounds.width, height: 1), GridColors.line)
         }
         fillRect(NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1), GridColors.line)
+        if frozen > 0 { fillRect(NSRect(x: frozen - 2, y: 0, width: 2, height: bounds.height), GridColors.frozenLine) }
         if let drop = sheet.dropLine, drop.kind == .columns {
-            fillRect(NSRect(x: max(sheet.left(of: drop.index) - offset - 2, 0), y: 0, width: 3, height: bounds.height), .controlAccentColor)
+            let shift = frozen > 0 && drop.index <= sheet.frozenColumns ? 0 : offset
+            fillRect(NSRect(x: max(sheet.left(of: drop.index) - shift - 2, 0), y: 0, width: 3, height: bounds.height), .controlAccentColor)
         }
+    }
+
+    private func drawColumn(_ column: Int) {
+        let height = sheet.style.rowHeight
+        let x = x(of: column), width = sheet.width(of: column)
+        if sheet.isHidden(column) {
+            // A stronger line shows that columns are missing here.
+            fillRect(NSRect(x: x - 2, y: 0, width: 3, height: height), .controlAccentColor)
+            return
+        }
+        // Over what scrolled beneath a frozen column.
+        fillRect(NSRect(x: x, y: 0, width: width, height: height), GridColors.header)
+        if sheet.headerOffset == 1 { fillRect(NSRect(x: x, y: height, width: width, height: height), GridColors.headerRow) }
+        let number = NSRect(x: x, y: 0, width: width, height: height)
+        if sheet.isColumnSelected(column) { fillRect(number, GridColors.headerSelected) }
+        drawText(sheet.columnLabels.title(of: column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
+        if sheet.headerOffset == 1 {
+            let cell = NSRect(x: x, y: height, width: width, height: height)
+            let position = GridPosition(row: -1, column: column)
+            if sheet.isRowSelected(-1), sheet.isColumnSelected(column) {
+                let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
+                fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
+            }
+            if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, padding: sheet.style.padding, font: sheet.style.headerFont) }
+        }
+        fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
     }
 
     /// The data column whose right edge is under the pointer.
     private func divider(at x: CGFloat) -> Int? {
-        let inCells = x + offset
+        // The edge of the last frozen column belongs to the frozen ones.
+        let inCells = x < sheet.frozenWidth + (sheet.frozenWidth > 0 ? 4 : 0) ? x : x + offset
         let column = sheet.column(at: max(0, inCells))
         var before = column - 1
         while before >= 0, sheet.isHidden(before) { before -= 1 }
@@ -324,9 +385,10 @@ final class ColumnHeaderView: NSView {
 
     override func resetCursorRects() {
         for column in 0..<sheet.dataColumns {
-            let x = sheet.left(of: column + 1) - offset
+            let frozen = sheet.frozenWidth > 0 && column < sheet.frozenColumns
+            let x = sheet.left(of: column + 1) - (frozen ? 0 : offset)
             if x > bounds.width + 4 { break }
-            if x >= -4 {
+            if x >= (frozen || sheet.frozenWidth == 0 ? -4 : sheet.frozenWidth + 4) {
                 addCursorRect(NSRect(x: x - 4, y: 0, width: 8, height: sheet.style.rowHeight), cursor: .resizeLeftRight)
             }
         }
@@ -336,7 +398,7 @@ final class ColumnHeaderView: NSView {
         sheet.commitEditing()
         window?.makeFirstResponder(sheet.cellsView)
         let point = convert(event.locationInWindow, from: nil)
-        let column = sheet.column(at: max(0, point.x + offset))
+        let column = column(atX: point.x)
         let extend = event.modifierFlags.contains(.shift)
         if point.y < sheet.style.rowHeight {
             if let divided = divider(at: point.x) {
@@ -367,7 +429,7 @@ final class ColumnHeaderView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         sheet.commitEditing()
         window?.makeFirstResponder(sheet.cellsView)
-        let column = sheet.column(at: max(0, convert(event.locationInWindow, from: nil).x + offset))
+        let column = column(atX: convert(event.locationInWindow, from: nil).x)
         if sheet.selection.kind != .columns || !sheet.isColumnSelected(column) {
             sheet.select(GridPosition(row: 0, column: column), kind: .columns)
         }
@@ -377,7 +439,7 @@ final class ColumnHeaderView: NSView {
     override func mouseDragged(with event: NSEvent) {
         guard sheet.selection.kind == .columns, !event.modifierFlags.contains(.command) else { return }
         let point = convert(event.locationInWindow, from: nil)
-        sheet.select(GridPosition(row: 0, column: sheet.column(at: max(0, point.x + offset))), kind: .columns, extend: true)
+        sheet.select(GridPosition(row: 0, column: column(atX: point.x)), kind: .columns, extend: true)
     }
 
     private func resize(_ column: Int, from event: NSEvent) {
@@ -408,24 +470,37 @@ final class RowHeaderView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         fillRect(bounds, GridColors.header)
         let height = sheet.style.rowHeight
-        let first = Int(floor(offset / height)), last = Int((offset + bounds.height) / height)
-        for row in first...max(first, last) {
-            let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
-            if row >= 0 {
-                if sheet.isRowSelected(row) { fillRect(rect, GridColors.headerSelected) }
-                drawText(sheet.rowNumber(row).formatted(), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont,
-                         color: .secondaryLabelColor, alignment: .right)
-            }
-            fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
+        let frozen = sheet.frozenHeight
+        let first = Int(floor((offset + frozen) / height)), last = Int((offset + bounds.height) / height)
+        NSGraphicsContext.saveGraphicsState()
+        NSRect(x: 0, y: frozen, width: bounds.width, height: max(0, bounds.height - frozen)).clip()
+        for row in first...max(first, last) { drawRow(row, at: CGFloat(row) * height - offset) }
+        NSGraphicsContext.restoreGraphicsState()
+        if frozen > 0 {
+            for row in 0..<sheet.frozenRows { drawRow(row, at: CGFloat(row) * height) }
         }
         fillRect(NSRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+        if frozen > 0 { fillRect(NSRect(x: 0, y: frozen - 2, width: bounds.width, height: 2), GridColors.frozenLine) }
         if let drop = sheet.dropLine, drop.kind == .rows {
-            fillRect(NSRect(x: 0, y: max(CGFloat(drop.index) * height - offset - 2, 0), width: bounds.width, height: 3), .controlAccentColor)
+            let shift = frozen > 0 && drop.index <= sheet.frozenRows ? 0 : offset
+            fillRect(NSRect(x: 0, y: max(CGFloat(drop.index) * height - shift - 2, 0), width: bounds.width, height: 3), .controlAccentColor)
         }
     }
 
+    private func drawRow(_ row: Int, at y: CGFloat) {
+        let rect = NSRect(x: 0, y: y, width: bounds.width, height: sheet.style.rowHeight)
+        fillRect(rect, GridColors.header)
+        if row >= 0 {
+            if sheet.isRowSelected(row) { fillRect(rect, GridColors.headerSelected) }
+            drawText(sheet.rowNumber(row).formatted(), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont,
+                     color: .secondaryLabelColor, alignment: .right)
+        }
+        fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
+    }
+
     private func row(of event: NSEvent) -> Int {
-        max(0, Int(floor((convert(event.locationInWindow, from: nil).y + offset) / sheet.style.rowHeight)))
+        let y = convert(event.locationInWindow, from: nil).y
+        return max(0, Int(floor((y < sheet.frozenHeight ? y : y + offset) / sheet.style.rowHeight)))
     }
 
     override func mouseDown(with event: NSEvent) {

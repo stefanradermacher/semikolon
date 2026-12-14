@@ -1510,6 +1510,46 @@
           }
         }
       }
+    },
+    "Spalten bis zur Auswahl fixieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze Columns up to Selection"
+          }
+        }
+      }
+    },
+    "Zeilen bis zur Auswahl fixieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze Rows up to Selection"
+          }
+        }
+      }
+    },
+    "Fixierung aufheben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfreeze"
+          }
+        }
+      }
+    },
+    "Bis hier fixieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze up to Here"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -305,6 +305,16 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     @objc func hideColumns(_ sender: Any?) { sheet?.hideSelectedColumns() }
     @objc func showAllColumns(_ sender: Any?) { sheet?.showAllColumns() }
 
+    @objc func freezeColumns(_ sender: Any?) {
+        sheet?.freezeColumns()
+    }
+
+    @objc func freezeRows(_ sender: Any?) {
+        sheet?.freezeRows()
+    }
+
+    @objc func unfreeze(_ sender: Any?) { sheet?.unfreeze() }
+
     @objc func showFilterBar(_ sender: Any?) { showFilter(column: nil) }
     @objc func removeFilter(_ sender: Any?) { closeFilter() }
     @objc func filterByColumn(_ sender: Any?) { showFilter(column: sheet?.selectedColumns.first) }
@@ -473,6 +483,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
         case #selector(hideColumns(_:)):
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(freezeColumns(_:)):
+            return sheet.map { !$0.selectedColumns.isEmpty } ?? false
+        case #selector(freezeRows(_:)):
+            return sheet.map { !$0.selectedRecords.isEmpty } ?? false
+        case #selector(unfreeze(_:)):
+            return sheet.map { $0.frozenColumns > 0 || $0.frozenRows > 0 } ?? false
         case #selector(showAllColumns(_:)):
             return sheet?.hiddenColumns.isEmpty == false
         case #selector(removeFilter(_:)):

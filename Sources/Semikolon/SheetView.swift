@@ -33,6 +33,8 @@ enum GridColors {
     static let range = dynamic(0xE8F5D2, 0x2C3B1C)
     /// Found text, in the yellow that marks search results elsewhere.
     static let match = dynamic(0xFFEB7A, 0x6B5A12)
+    /// The edge of the frozen rows and columns.
+    static let frozenLine = dynamic(0x8E8E93, 0x8E8E93)
 }
 
 /// A position in the grid. Row 0 is the first row below the header row; the header row itself is -1.
@@ -120,6 +122,93 @@ final class SheetView: NSView, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     // MARK: Geometry
+
+    // MARK: Frozen rows and columns
+
+    /// How many columns from the left and shown rows from the top stay in place while scrolling.
+    var frozenColumns = 0 {
+        didSet { if frozenColumns != oldValue { frozenChanged() } }
+    }
+    var frozenRows = 0 {
+        didSet { if frozenRows != oldValue { frozenChanged() } }
+    }
+
+    private func frozenChanged() {
+        redraw()
+        positionEditor()
+        window?.invalidateCursorRects(for: columnHeader)
+    }
+
+    private var origin: NSPoint { scrollView.contentView.bounds.origin }
+
+    /// Nothing is frozen that would leave no room to scroll in.
+    var frozenWidth: CGFloat {
+        guard frozenColumns > 0 else { return 0 }
+        let width = left(of: frozenColumns)
+        return width < scrollView.contentView.bounds.width - 80 ? width : 0
+    }
+
+    var frozenHeight: CGFloat {
+        let height = CGFloat(frozenRows) * style.rowHeight
+        return height < scrollView.contentView.bounds.height - 2 * style.rowHeight ? height : 0
+    }
+
+    /// The column at a place in the cells' coordinates, where frozen ones lie over the others.
+    func column(atCellsX x: CGFloat) -> Int {
+        let seen = x - origin.x
+        return column(at: max(0, seen >= 0 && seen < frozenWidth ? seen : x))
+    }
+
+    func row(atCellsY y: CGFloat) -> Int {
+        let seen = y - origin.y
+        return Int(floor((seen >= 0 && seen < frozenHeight ? seen : y) / style.rowHeight))
+    }
+
+    /// Where a cell is to be seen, in the cells' coordinates.
+    func drawnRect(of position: GridPosition) -> NSRect {
+        var rect = rect(of: position)
+        if frozenWidth > 0, position.column < frozenColumns { rect.origin.x += origin.x }
+        if frozenHeight > 0, position.row >= 0, position.row < frozenRows { rect.origin.y += origin.y }
+        return rect
+    }
+
+    /// Scrolls a cell into sight, beside the frozen ones.
+    private func reveal(_ position: GridPosition) {
+        var rect = rect(of: position)
+        if frozenWidth > 0, position.column < frozenColumns {
+            rect.origin.x = origin.x
+        } else {
+            rect.origin.x -= frozenWidth
+            rect.size.width += frozenWidth
+        }
+        if frozenHeight > 0, position.row < frozenRows {
+            rect.origin.y = origin.y
+        } else {
+            rect.origin.y -= frozenHeight
+            rect.size.height += frozenHeight
+        }
+        cellsView.scrollToVisible(rect)
+    }
+
+    /// Freezes everything up to the end of the selection.
+    func freezeColumns() {
+        guard let last = selectedColumns.last else { return NSSound.beep() }
+        scrollView.contentView.scroll(to: NSPoint(x: 0, y: origin.y))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+        frozenColumns = last + 1
+    }
+
+    func freezeRows() {
+        guard let last = selectedRecords.last.flatMap(row(ofRecord:)) else { return NSSound.beep() }
+        scrollView.contentView.scroll(to: NSPoint(x: origin.x, y: 0))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+        frozenRows = last + 1
+    }
+
+    func unfreeze() {
+        frozenColumns = 0
+        frozenRows = 0
+    }
 
     // MARK: Hidden columns
 
@@ -269,7 +358,15 @@ final class SheetView: NSView, NSTextFieldDelegate {
         redraw()
     }
 
-    @objc private func scrolled() { redrawHeaders() }
+    @objc private func scrolled() {
+        redrawHeaders()
+        // Frozen cells are drawn where the view stands, so all of it is drawn anew.
+        if frozenColumns > 0 || frozenRows > 0 {
+            cellsView.needsDisplay = true
+            positionEditor()
+            window?.invalidateCursorRects(for: columnHeader)
+        }
+    }
     @objc private func clipResized() { sizeCells() }
 
     private func redrawHeaders() {
@@ -336,11 +433,14 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     /// The part of the view that belongs to the grid.
     var fileView: FileView {
-        FileView(widths: widths.map(Double.init), sample: Double(style.sampleWidth), hidden: Array(hiddenColumns))
+        FileView(widths: widths.map(Double.init), sample: Double(style.sampleWidth), hidden: Array(hiddenColumns),
+                 frozenColumns: frozenColumns, frozenRows: frozenRows)
     }
 
     /// Widths are only taken over while the file still has as many columns.
     func restore(_ view: FileView) {
+        frozenColumns = view.frozenColumns
+        frozenRows = view.frozenRows
         guard view.widths.count == dataColumns, view.sample > 0 else { return }
         let ratio = style.sampleWidth / CGFloat(view.sample)
         widths = view.widths.map { max(24, abs(ratio - 1) < 0.001 ? CGFloat($0) : round((CGFloat($0) - style.fitExtra) * ratio + style.fitExtra)) }
@@ -364,6 +464,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         cancelEditing()
         shown = document.flatMap { filter?.records(of: $0.rows, from: headerOffset) }
         hiddenColumns = []
+        unfreeze()
         widths = (0..<dataColumns).map(fittingWidth)
         updateEdges()
         selection = GridSelection()
@@ -418,7 +519,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         }
         needsLayout = true
         layoutSubtreeIfNeeded()
-        if select != nil { cellsView.scrollToVisible(rect(of: selection.anchor)) }
+        if select != nil { reveal(selection.anchor) }
         redraw()
         selectionChanged?()
         contentChanged?()
@@ -499,7 +600,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         } else {
             selection = GridSelection(kind: kind, anchor: position, focus: position)
         }
-        if scroll, kind == .cells { cellsView.scrollToVisible(rect(of: position)) }
+        if scroll, kind == .cells { reveal(position) }
         redraw()
         selectionChanged?()
     }
@@ -574,11 +675,12 @@ final class SheetView: NSView, NSTextFieldDelegate {
             scroll(toward: event.locationInWindow, horizontally: kind == .columns)
             let point = cellsView.convert(event.locationInWindow, from: nil)
             if kind == .rows {
-                let row = Int((point.y / style.rowHeight).rounded())
+                let row = row(atCellsY: point.y + style.rowHeight / 2)
                 dropLine = DropLine(kind: kind, index: min(max(row, 0), dataRows))
             } else {
-                let column = column(at: max(0, point.x))
-                let after = point.x > left(of: column) + width(of: column) / 2
+                let column = column(atCellsX: point.x)
+                let cell = drawnRect(of: GridPosition(row: 0, column: column))
+                let after = point.x > cell.midX
                 dropLine = DropLine(kind: kind, index: min(max(after ? column + 1 : column, 0), dataColumns))
             }
         }
@@ -749,9 +851,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     private func positionEditor() {
         guard let editor else { return }
-        var frame = rect(of: editedPosition)
+        var frame = drawnRect(of: editedPosition)
         if editedPosition.row < 0 {
-            frame.origin = NSPoint(x: frame.minX - scrollView.contentView.bounds.minX, y: style.rowHeight)
+            frame.origin = NSPoint(x: frame.minX - origin.x, y: style.rowHeight)
         }
         // The field draws its text a little inset by itself.
         let inset = style.padding - 4
