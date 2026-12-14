@@ -62,6 +62,23 @@ enum ColumnLabels: String {
     }
 }
 
+/// Whether the scroll bars of the table stay in sight or behave as macOS is set to.
+enum ScrollBars: String {
+    case always, system
+
+    private static let key = "ScrollBars"
+
+    static var preferred: ScrollBars {
+        get { ScrollBars(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .always }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: key)
+            NotificationCenter.default.post(name: TableStyle.preferenceDidChange, object: nil)
+        }
+    }
+
+    var scrollerStyle: NSScroller.Style { self == .always ? .legacy : NSScroller.preferredScrollerStyle }
+}
+
 /// What the grid is drawn with: a style in a font family. The fonts are made once, not per cell.
 struct TableLook: Equatable {
     let style: TableStyle

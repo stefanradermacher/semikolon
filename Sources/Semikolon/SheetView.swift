@@ -98,6 +98,23 @@ final class SheetView: NSView, NSTextFieldDelegate {
                                                object: scrollView.contentView)
         NotificationCenter.default.addObserver(self, selector: #selector(clipResized), name: NSView.frameDidChangeNotification,
                                                object: scrollView.contentView)
+        NotificationCenter.default.addObserver(self, selector: #selector(applyScrollBars),
+                                               name: TableStyle.preferenceDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(systemScrollersChanged),
+                                               name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+        applyScrollBars()
+    }
+
+    @objc private func applyScrollBars() {
+        let style = ScrollBars.preferred.scrollerStyle
+        guard scrollView.scrollerStyle != style else { return }
+        scrollView.scrollerStyle = style
+        needsLayout = true
+    }
+
+    /// AppKit hands the new system style to every scroll view; ours is set again after that.
+    @objc private func systemScrollersChanged() {
+        DispatchQueue.main.async { [weak self] in self?.applyScrollBars() }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -215,8 +232,10 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     private var rowHeaderWidth: CGFloat {
-        let digits = String(max(totalRows, rowsToCover)).count
-        return max(30, CGFloat(digits) * style.numberFont.pointSize * 0.68 + 2 * style.padding + 6)
+        // The widest number as it is written, with its separators; 8 stands for any digit.
+        let widest = String(max(totalRows, rowsToCover).formatted().map { $0.isNumber ? "8" : $0 })
+        let width = (widest as NSString).size(withAttributes: [.font: style.numberFont]).width
+        return max(30, ceil(width) + 2 * style.padding + 6)
     }
 
     private var rowsToCover: Int { Int(cellsView.frame.height / style.rowHeight) + 1 }
@@ -227,9 +246,18 @@ final class SheetView: NSView, NSTextFieldDelegate {
         let left = rowHeaderWidth, top = columnHeaderHeight
         corner.frame = NSRect(x: 0, y: 0, width: left, height: top)
         columnHeader.frame = NSRect(x: left, y: 0, width: max(0, bounds.width - left), height: top)
-        rowHeader.frame = NSRect(x: 0, y: top, width: left, height: max(0, bounds.height - top))
         scrollView.frame = NSRect(x: left, y: top, width: max(0, bounds.width - left), height: max(0, bounds.height - top))
+        // The row numbers end where the cells do, above a scroll bar that stays.
+        scrollView.tile()
+        rowHeader.frame = NSRect(x: 0, y: top, width: left, height: scrollView.contentView.frame.height)
+        needsDisplay = true
         sizeCells()
+    }
+
+    /// What shows below the row numbers, beside a scroll bar that stays.
+    override func draw(_ dirtyRect: NSRect) {
+        GridColors.header.setFill()
+        NSRect(x: 0, y: rowHeader.frame.maxY, width: rowHeader.frame.width, height: max(0, bounds.height - rowHeader.frame.maxY)).fill()
     }
 
     /// Large enough for the data plus one free row and column, and at least as large as what is visible.

@@ -24,6 +24,7 @@ final class SettingsWindowController: NSWindowController {
     private let letters = NSButton(radioButtonWithTitle: String(localized: "Buchstaben (A, B, C)"), target: nil, action: nil)
     private let fonts = NSPopUpButton(frame: .zero, pullsDown: false)
     private let delimiters = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let scrollBars = NSPopUpButton(frame: .zero, pullsDown: false)
 
     init() {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -68,6 +69,11 @@ final class SettingsWindowController: NSWindowController {
         delimiters.target = self
         delimiters.action = #selector(chooseDelimiter(_:))
         delimiters.widthAnchor.constraint(equalToConstant: 220).isActive = true
+        // In the order of the cases below.
+        scrollBars.addItems(withTitles: [String(localized: "immer anzeigen"), String(localized: "wie in den Systemeinstellungen")])
+        scrollBars.target = self
+        scrollBars.action = #selector(chooseScrollBars(_:))
+        scrollBars.widthAnchor.constraint(equalToConstant: 220).isActive = true
 
         let note = NSTextField(wrappingLabelWithString:
             String(localized: "Stil und Spaltentitel lassen sich im Menü Darstellung für ein einzelnes Fenster ändern."))
@@ -86,6 +92,7 @@ final class SettingsWindowController: NSWindowController {
             [NSGridCell.emptyContentView, note],
             [NSTextField(labelWithString: String(localized: "Schrift:")), fonts],
             [NSTextField(labelWithString: String(localized: "Kopieren mit:")), delimiters],
+            [NSTextField(labelWithString: String(localized: "Rollbalken:")), scrollBars],
             [defaultAppLabel, defaultApp],
         ])
         grid.column(at: 0).xPlacement = .trailing
@@ -93,10 +100,11 @@ final class SettingsWindowController: NSWindowController {
         grid.row(at: 2).topPadding = 12
         grid.row(at: 5).topPadding = 12
         grid.row(at: 6).topPadding = 12
-        grid.row(at: 7).topPadding = 16
+        grid.row(at: 7).topPadding = 12
+        grid.row(at: 8).topPadding = 16
         // The hosted view has no baseline the grid could use.
-        grid.row(at: 7).rowAlignment = .none
-        grid.row(at: 7).yPlacement = .top
+        grid.row(at: 8).rowAlignment = .none
+        grid.row(at: 8).yPlacement = .top
         grid.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(grid)
@@ -119,12 +127,17 @@ final class SettingsWindowController: NSWindowController {
         let index = fonts.indexOfItem(withRepresentedObject: TableStyle.preferredFamily)
         fonts.selectItem(at: TableStyle.preferredFamily != nil && index >= 0 ? index : 0)
         delimiters.selectItem(at: CopyDelimiter.allCases.firstIndex(of: .preferred) ?? 0)
+        scrollBars.selectItem(at: ScrollBars.preferred == .always ? 0 : 1)
         super.showWindow(sender)
     }
 
     @objc private func chooseDelimiter(_ sender: NSPopUpButton) {
         let raw = sender.selectedItem?.representedObject as? String
         CopyDelimiter.preferred = raw.flatMap(CopyDelimiter.init) ?? .tab
+    }
+
+    @objc private func chooseScrollBars(_ sender: NSPopUpButton) {
+        ScrollBars.preferred = sender.indexOfSelectedItem == 1 ? .system : .always
     }
 
     @objc private func chooseFont(_ sender: NSPopUpButton) {

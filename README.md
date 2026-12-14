@@ -23,6 +23,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Spalten ausblenden** und **Sichtbares exportieren** (⇧⌘E) als eigene Datei.
 - **Tabs:** Weitere Dateien öffnen sich als Tabs im selben Fenster; beim Start erscheinen nur die Dateien, die du öffnest, nicht die vom letzten Mal.
 - **Standard-App:** Semikolon registriert sich für CSV und TSV und bietet nach einigen Tagen Nutzung an, die Standard-App zu werden (höchstens zweimal). In den Einstellungen lässt sich das für beide zusammen festlegen und zurücknehmen.
+- **Zeilennummern** rechtsbündig mit Tausendertrennzeichen; die **Rollbalken** bleiben sichtbar, in den Einstellungen umstellbar auf das Verhalten von macOS.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.

@@ -369,7 +369,8 @@ final class RowHeaderView: NSView {
             let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
             if row >= 0 {
                 if sheet.isRowSelected(row) { fillRect(rect, GridColors.headerSelected) }
-                drawText(String(sheet.rowNumber(row)), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor)
+                drawText(sheet.rowNumber(row).formatted(), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont,
+                         color: .secondaryLabelColor, alignment: .right)
             }
             fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
         }
@@ -433,7 +434,7 @@ final class CornerView: NSView {
         let height = sheet.style.rowHeight
         if sheet.headerOffset == 1 {
             drawText("0", in: NSRect(x: 0, y: height, width: bounds.width, height: height), padding: sheet.style.padding, font: sheet.style.numberFont,
-                 color: .secondaryLabelColor)
+                 color: .secondaryLabelColor, alignment: .right)
             fillRect(NSRect(x: 0, y: height - 1, width: bounds.width, height: 1), GridColors.line)
         }
         fillRect(NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1), GridColors.line)

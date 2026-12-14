@@ -1480,6 +1480,36 @@
           }
         }
       }
+    },
+    "immer anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show"
+          }
+        }
+      }
+    },
+    "wie in den Systemeinstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As in System Settings"
+          }
+        }
+      }
+    },
+    "Rollbalken:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll bars:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
