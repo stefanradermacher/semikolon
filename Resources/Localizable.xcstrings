@@ -1740,6 +1740,66 @@
           }
         }
       }
+    },
+    "Neu einlesen mit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reread With"
+          }
+        }
+      }
+    },
+    "Sichern mit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save With"
+          }
+        }
+      }
+    },
+    "Dateiformat ändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change File Format"
+          }
+        }
+      }
+    },
+    "Neu einlesen und Änderungen verwerfen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reread and discard changes?"
+          }
+        }
+      }
+    },
+    "Die Datei wird so gelesen, wie sie zuletzt gesichert wurde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is read as it was last saved."
+          }
+        }
+      }
+    },
+    "Neu einlesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reread"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

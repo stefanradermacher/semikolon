@@ -352,6 +352,53 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     @objc func removeFilter(_ sender: Any?) { closeFilter() }
     @objc func filterByColumn(_ sender: Any?) { showFilter(column: sheet?.selectedColumns.first) }
 
+    // MARK: File format
+
+    @objc func rereadWith(_ sender: NSMenuItem) {
+        guard let window, let document = csvDocument, let value = sender.representedObject as? String,
+              let number = UInt(value.dropFirst()) else { return }
+        let read = {
+            do {
+                try document.reread { format in
+                    if value.hasPrefix("d") { format.delimiter = UInt8(number) } else { format.encoding = number }
+                }
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
+        guard document.isDocumentEdited else { return read() }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Neu einlesen und Änderungen verwerfen?")
+        alert.informativeText = String(localized: "Die Datei wird so gelesen, wie sie zuletzt gesichert wurde.")
+        alert.addButton(withTitle: String(localized: "Neu einlesen"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { read() } }
+    }
+
+    @objc func saveWith(_ sender: NSMenuItem) {
+        guard let document = csvDocument, let value = sender.representedObject as? String else { return }
+        sheet?.commitEditing()
+        let rest = String(value.dropFirst())
+        switch value.first {
+        case "d": document.setSaveFormat(delimiter: UInt8(rest))
+        case "e": document.setSaveFormat(encoding: UInt(rest).map(String.Encoding.init(rawValue:)), byteOrderMark: false)
+        case "b": document.setSaveFormat(encoding: .utf8, byteOrderMark: true)
+        default: document.setSaveFormat(lineEnding: rest)
+        }
+    }
+
+    /// Ticks what the file is written with now.
+    private func formatState(of item: NSMenuItem) -> Bool {
+        guard let document = csvDocument, let value = item.representedObject as? String else { return false }
+        let format = document.format, rest = String(value.dropFirst())
+        switch value.first {
+        case "d": return UInt8(rest) == format.delimiter
+        case "e": return UInt(rest) == format.encoding.rawValue && !format.byteOrderMark
+        case "b": return format.byteOrderMark
+        default: return rest == format.lineEnding
+        }
+    }
+
     // MARK: Style
 
     @objc private func applyStyle() {
@@ -494,6 +541,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(saveWith(_:)):
+            item.state = formatState(of: item) ? .on : .off
+            return true
+        case #selector(rereadWith(_:)):
+            item.state = formatState(of: item) ? .on : .off
+            return csvDocument?.fileURL != nil
         case #selector(useColumnNumbers(_:)):
             item.state = columnLabels == .numbers ? .on : .off
             return true

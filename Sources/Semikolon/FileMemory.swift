@@ -35,6 +35,20 @@ enum FileMemory {
 
     private static var all: [String: Data] { UserDefaults.standard.dictionary(forKey: key) as? [String: Data] ?? [:] }
 
+    private static let formatKey = "FileFormats"
+
+    /// What was chosen to read a file with.
+    static func format(of url: URL) -> FileFormat? {
+        (UserDefaults.standard.dictionary(forKey: formatKey)?[url.path] as? Data)
+            .flatMap { try? JSONDecoder().decode(FileFormat.self, from: $0) }
+    }
+
+    static func remember(_ format: FileFormat?, of url: URL) {
+        var formats = UserDefaults.standard.dictionary(forKey: formatKey) as? [String: Data] ?? [:]
+        formats[url.path] = format.flatMap { try? JSONEncoder().encode($0) }
+        UserDefaults.standard.set(formats, forKey: formatKey)
+    }
+
     static func view(of url: URL) -> FileView? {
         all[url.path].flatMap { try? JSONDecoder().decode(FileView.self, from: $0) }
     }

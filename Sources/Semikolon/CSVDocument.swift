@@ -46,7 +46,41 @@ final class CSVDocument: NSDocument {
     /// Files are read off the main thread, so that the app stays usable meanwhile.
     override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { true }
 
+    /// Delimiter and encoding as chosen for this file; what is nil is found out from the text.
+    private var chosen = FileFormat()
+    private var formatChanged = false
+
+    /// Reads the file again with another delimiter or encoding, and keeps the choice for it.
+    func reread(with change: (inout FileFormat) -> Void) throws {
+        guard let url = fileURL, let type = fileType else { return }
+        var format = FileMemory.format(of: url) ?? FileFormat()
+        change(&format)
+        FileMemory.remember(format, of: url)
+        try revert(toContentsOf: url, ofType: type)
+    }
+
+    /// Changes how the file will be written. An edit like any other: it can be undone.
+    func setSaveFormat(delimiter: UInt8? = nil, encoding: String.Encoding? = nil, byteOrderMark: Bool? = nil,
+                       lineEnding: String? = nil) {
+        formatChanged = true
+        let old = (self.delimiter, self.encoding, hasByteOrderMark, self.lineEnding)
+        self.delimiter = delimiter ?? self.delimiter
+        self.encoding = encoding ?? self.encoding
+        hasByteOrderMark = byteOrderMark ?? hasByteOrderMark
+        self.lineEnding = lineEnding ?? self.lineEnding
+        undoManager?.registerUndo(withTarget: self) {
+            $0.setSaveFormat(delimiter: old.0, encoding: old.1, byteOrderMark: old.2, lineEnding: old.3)
+        }
+        undoManager?.setActionName(String(localized: "Dateiformat ändern"))
+        for case let controller as TableWindowController in windowControllers { controller.cellChanged() }
+    }
+
+    var format: (delimiter: UInt8, encoding: String.Encoding, byteOrderMark: Bool, lineEnding: String) {
+        (delimiter, encoding, hasByteOrderMark, lineEnding)
+    }
+
     override func read(from url: URL, ofType typeName: String) throws {
+        chosen = FileMemory.format(of: url) ?? FileFormat()
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         if size > Self.largeFile, !Thread.isMainThread {
             let name = url.lastPathComponent
@@ -82,33 +116,16 @@ final class CSVDocument: NSDocument {
     // MARK: Reading and writing
 
     override func read(from data: Data, ofType typeName: String) throws {
-        var contents = data
-        var text: String?
-        hasByteOrderMark = false
-        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
-            encoding = .utf16
-            text = String(data: data, encoding: .utf16)
-        } else {
-            if data.starts(with: [0xEF, 0xBB, 0xBF]) {
-                hasByteOrderMark = true
-                contents = data.dropFirst(3)
-            }
-            if let decoded = String(data: contents, encoding: .utf8) {
-                encoding = .utf8
-                text = decoded
-            } else if let decoded = String(data: contents, encoding: .windowsCP1252) {
-                encoding = .windowsCP1252
-                text = decoded
-            } else {
-                encoding = .isoLatin1
-                text = String(data: contents, encoding: .isoLatin1)
-            }
+        guard let decoded = FileFormat.decode(data, as: chosen.encoding.map(String.Encoding.init(rawValue:))) else {
+            throw CocoaError(.fileReadInapplicableStringEncoding)
         }
-        guard let text else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+        let text = decoded.text
+        encoding = decoded.encoding
+        hasByteOrderMark = decoded.byteOrderMark
 
         let bytes = Array(text.utf8)
         let isTabSeparated = UTType(typeName)?.conforms(to: .tabSeparatedText) == true
-        delimiter = isTabSeparated && bytes.contains(CSV.tab) ? CSV.tab : CSV.detectDelimiter(bytes)
+        delimiter = chosen.delimiter ?? (isTabSeparated && bytes.contains(CSV.tab) ? CSV.tab : CSV.detectDelimiter(bytes))
         lineEnding = CSV.detectLineEnding(bytes)
         endsWithNewline = bytes.last == UInt8(ascii: "\n") || bytes.last == UInt8(ascii: "\r")
         let panel = progress
@@ -124,7 +141,7 @@ final class CSVDocument: NSDocument {
                                          for saveOperation: NSDocument.SaveOperationType) -> Bool { true }
 
     override func data(ofType typeName: String) throws -> Data {
-        if UTType(typeName)?.conforms(to: .tabSeparatedText) == true, delimiter == CSV.comma {
+        if UTType(typeName)?.conforms(to: .tabSeparatedText) == true, delimiter == CSV.comma, typeName != fileType {
             delimiter = CSV.tab
         }
         let table = rows, delimiter = delimiter
@@ -579,6 +596,10 @@ final class CSVDocument: NSDocument {
                        completionHandler: @escaping (Error?) -> Void) {
         commitEditing()
         super.save(to: url, ofType: typeName, for: operation) { [weak self] error in
+            // What was written is how the file has to be read next time.
+            if error == nil, let self, self.formatChanged || FileMemory.format(of: url) != nil {
+                FileMemory.remember(FileFormat(delimiter: self.delimiter, encoding: self.encoding.rawValue), of: url)
+            }
             // A file saved under a new name takes its view along.
             for case let controller as TableWindowController in self?.windowControllers ?? [] { controller.remember() }
             completionHandler(error)
@@ -595,29 +616,11 @@ final class CSVDocument: NSDocument {
     var copyDelimiter: UInt8 { CopyDelimiter.preferred.byte(document: delimiter) }
 
     var encodingName: String {
-        switch encoding {
-        case .utf8: hasByteOrderMark ? "UTF-8 BOM" : "UTF-8"
-        case .utf16: "UTF-16"
-        case .windowsCP1252: "Windows-1252"
-        default: "ISO Latin 1"
-        }
+        encoding == .utf8 && hasByteOrderMark ? "UTF-8 BOM" : FileFormat.name(of: encoding)
     }
 
-    var lineEndingName: String {
-        switch lineEnding {
-        case "\r\n": "CRLF"
-        case "\r": "CR"
-        default: "LF"
-        }
-    }
+    var lineEndingName: String { FileFormat.name(ofLineEnding: lineEnding) }
 
     /// A short name for the status line, e.g. „Semikolon“.
-    var delimiterName: String {
-        switch delimiter {
-        case CSV.semicolon: String(localized: "Semikolon")
-        case CSV.tab: String(localized: "Tabulator")
-        case CSV.pipe: String(localized: "senkrechter Strich")
-        default: String(localized: "Komma")
-        }
-    }
+    var delimiterName: String { FileFormat.name(ofDelimiter: delimiter) }
 }

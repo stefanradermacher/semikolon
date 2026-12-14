@@ -20,9 +20,16 @@ final class StatusBar: NSView {
     private let size = StatusBar.label()
     private let selected = StatusBar.label()
     private let length = StatusBar.label()
-    private let delimiter = StatusBar.label()
-    private let encoding = StatusBar.label()
-    private let lineEnding = StatusBar.label()
+    private let delimiter = StatusBar.button()
+    private let encoding = StatusBar.button()
+    private let lineEnding = StatusBar.button()
+
+    private static func button() -> NSButton {
+        let button = NSButton(title: "", target: nil, action: nil)
+        button.isBordered = false
+        button.font = .systemFont(ofSize: 11)
+        return button
+    }
 
     private static func label() -> NSTextField {
         let label = NSTextField(labelWithString: "")
@@ -35,6 +42,10 @@ final class StatusBar: NSView {
         super.init(frame: .zero)
         let left = NSStackView(views: [size, selected, length])
         let right = NSStackView(views: [delimiter, encoding, lineEnding])
+        for button in [delimiter, encoding, lineEnding] {
+            button.target = self
+            button.action = #selector(choose(_:))
+        }
         let line = NSBox()
         line.boxType = .separator
         left.spacing = 24
@@ -57,6 +68,17 @@ final class StatusBar: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    @objc private func choose(_ sender: NSButton) {
+        let part: FormatMenu.Part = sender === delimiter ? .delimiter : sender === encoding ? .encoding : .lineEnding
+        FormatMenu.popUp(part).popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: sender)
+    }
+
+    private func show(_ text: String, on button: NSButton) {
+        button.attributedTitle = NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+    }
+
     func update(document: CSVDocument, sheet: SheetView) {
         let rows = document.rows.count, columns = document.columnCount
         let shown = sheet.dataRows, total = sheet.totalRows
@@ -71,8 +93,8 @@ final class StatusBar: NSView {
         let count = sheet.text(at: sheet.selection.anchor).count
         length.stringValue = String(localized: "Zellenlänge: \(count)")
         length.isHidden = cells != 1
-        delimiter.stringValue = String(localized: "Trennzeichen: \(document.delimiterName)")
-        encoding.stringValue = document.encodingName
-        lineEnding.stringValue = document.lineEndingName
+        show(String(localized: "Trennzeichen: \(document.delimiterName)"), on: delimiter)
+        show(document.encodingName, on: encoding)
+        show(document.lineEndingName, on: lineEnding)
     }
 }
