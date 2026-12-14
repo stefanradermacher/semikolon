@@ -28,6 +28,10 @@ final class SearchBar: NSView, NSSearchFieldDelegate, TopBar {
     private let replaceAll = NSButton(title: String(localized: "Alle ersetzen"), target: nil, action: nil)
     private let replaceLine = NSStackView()
 
+    /// The wait after the last keystroke before searching, long enough for the next one.
+    private static let typingPause = 0.4
+    private var pending: DispatchWorkItem?
+
     var queryChanged: (() -> Void)?
     var step: ((_ forward: Bool) -> Void)?
     var replace: ((_ all: Bool) -> Void)?
@@ -116,12 +120,32 @@ final class SearchBar: NSView, NSSearchFieldDelegate, TopBar {
     }
 
     func controlTextDidChange(_ notification: Notification) {
-        if notification.object as? NSTextField === replacement { replacementChanged?() } else { queryChanged?() }
+        if notification.object as? NSTextField === replacement {
+            replacementChanged?()
+            return
+        }
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.searchNow() }
+        pending = work
+        // An emptied field takes the marks away at once.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (field.stringValue.isEmpty ? 0 : Self.typingPause), execute: work)
+    }
+
+    private func searchNow() {
+        pending?.cancel()
+        pending = nil
+        queryChanged?()
+    }
+
+    /// Before anything that needs the matches: searches what has been typed, if that is still waiting.
+    func flush() {
+        if pending != nil { searchNow() }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         switch selector {
         case #selector(insertNewline(_:)):
+            flush()
             if control === replacement { replace?(false) }
             else { step?(NSApp.currentEvent?.modifierFlags.contains(.shift) != true) }
         case #selector(cancelOperation(_:)):
@@ -132,9 +156,18 @@ final class SearchBar: NSView, NSSearchFieldDelegate, TopBar {
         return true
     }
 
-    @objc private func optionChanged() { queryChanged?() }
-    @objc private func arrow(_ sender: NSSegmentedControl) { step?(sender.selectedSegment == 1) }
-    @objc private func one() { replace?(false) }
-    @objc private func all() { replace?(true) }
+    @objc private func optionChanged() { searchNow() }
+    @objc private func arrow(_ sender: NSSegmentedControl) {
+        flush()
+        step?(sender.selectedSegment == 1)
+    }
+    @objc private func one() {
+        flush()
+        replace?(false)
+    }
+    @objc private func all() {
+        flush()
+        replace?(true)
+    }
     @objc private func finish() { close?() }
 }

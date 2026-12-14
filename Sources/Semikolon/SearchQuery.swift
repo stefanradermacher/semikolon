@@ -18,6 +18,8 @@ import Foundation
 struct SearchQuery {
     private let expression: NSRegularExpression
     private let isRegex: Bool
+    /// Set for a search for plain text anywhere in a cell, which needs no expression.
+    private let plain: (text: String, options: NSString.CompareOptions)?
 
     /// Nil if there is nothing to search for or the regular expression is not finished.
     init?(_ text: String, caseSensitive: Bool, wholeCell: Bool, isRegex: Bool) {
@@ -29,12 +31,14 @@ struct SearchQuery {
         }
         self.expression = expression
         self.isRegex = isRegex
+        plain = isRegex || wholeCell ? nil : (text, caseSensitive ? [] : .caseInsensitive)
     }
 
     private func range(of value: String) -> NSRange { NSRange(location: 0, length: value.utf16.count) }
 
     func matches(_ value: String) -> Bool {
-        expression.firstMatch(in: value, range: range(of: value)) != nil
+        if let plain { return (value as NSString).range(of: plain.text, options: plain.options).location != NSNotFound }
+        return expression.firstMatch(in: value, range: range(of: value)) != nil
     }
 
     /// The value with every match replaced; with a regular expression, $1 stands for the first group.

@@ -590,16 +590,32 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return search.matches(text(at: position))
     }
 
-    /// All matching cells, row by row.
+    /// All matching cells, row by row. The rows are shared out among the processor's cores.
     func matches() -> [GridPosition] {
-        guard search != nil else { return [] }
-        var found: [GridPosition] = []
-        for row in 0..<dataRows {
-            for column in 0..<dataColumns where isMatch(GridPosition(row: row, column: column)) {
-                found.append(GridPosition(row: row, column: column))
+        guard let search, let rows = document?.rows else { return [] }
+        let records = shown, first = headerOffset, count = dataRows
+        let columns = (0..<dataColumns).filter { !isHidden($0) && searchColumns?.contains($0) != false }
+        guard count > 0, !columns.isEmpty else { return [] }
+
+        let parts = min(count, ProcessInfo.processInfo.activeProcessorCount * 4)
+        var found = [[GridPosition]](repeating: [], count: parts)
+        found.withUnsafeMutableBufferPointer { results in
+            // Each part writes its own element only.
+            nonisolated(unsafe) let results = results
+            DispatchQueue.concurrentPerform(iterations: parts) { part in
+                var own: [GridPosition] = []
+                for row in count * part / parts..<count * (part + 1) / parts {
+                    let record = records.map { $0[row] } ?? row + first
+                    guard record < rows.count else { continue }
+                    let values = rows[record]
+                    for column in columns where column < values.count && search.matches(values[column]) {
+                        own.append(GridPosition(row: row, column: column))
+                    }
+                }
+                results[part] = own
             }
         }
-        return found
+        return Array(found.joined())
     }
 
     /// Writes new values into cells of the grid, as one undo step.

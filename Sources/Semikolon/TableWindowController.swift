@@ -142,7 +142,14 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     /// The match the selection is on.
     private var currentMatch: GridPosition? {
         guard let sheet, sheet.selection.kind == .cells else { return nil }
-        return matches.contains(sheet.selection.anchor) ? sheet.selection.anchor : nil
+        // The matches are in reading order, and there may be millions of them.
+        let here = sheet.selection.anchor
+        var low = 0, high = matches.count
+        while low < high {
+            let middle = (low + high) / 2
+            if (matches[middle].row, matches[middle].column) < (here.row, here.column) { low = middle + 1 } else { high = middle }
+        }
+        return low < matches.count && matches[low] == here ? here : nil
     }
 
     private func replaced(_ position: GridPosition) -> String {
@@ -185,10 +192,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     @objc func showReplace(_ sender: Any?) { showSearch(replacing: true) }
 
     @objc func findNext(_ sender: Any?) {
+        searchBar.flush()
         if isSearching { step(forward: true) } else { showSearch(replacing: false) }
     }
 
     @objc func findPrevious(_ sender: Any?) {
+        searchBar.flush()
         if isSearching { step(forward: false) } else { showSearch(replacing: false) }
     }
 
