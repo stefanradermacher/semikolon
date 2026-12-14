@@ -61,8 +61,7 @@ final class TableContentView: NSView {
     private func tables(in info: any NSDraggingInfo) -> [URL] {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [
             .urlReadingFileURLsOnly: true,
-            .urlReadingContentsConformToTypes: [UTType.commaSeparatedText.identifier, UTType.tabSeparatedText.identifier,
-                                                UTType.plainText.identifier],
+            .urlReadingContentsConformToTypes: DocumentController.openableTypes.map(\.identifier),
         ]
         return info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
     }

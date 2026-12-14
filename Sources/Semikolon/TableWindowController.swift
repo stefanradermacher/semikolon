@@ -334,7 +334,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         guard let window, let document = csvDocument else { return }
         sheet?.commitEditing()
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText, .plainText]
+        panel.allowedContentTypes = DocumentController.openableTypes
         panel.allowsMultipleSelection = true
         panel.message = document.hasHeaderRow
             ? String(localized: "Die Spalten werden nach den Kopfzeilen zugeordnet.")

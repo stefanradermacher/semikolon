@@ -8,7 +8,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 
 ## Stand
 
-- Öffnet `.csv` und `.tsv`, erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung (UTF-8 mit und ohne BOM, UTF-16, Windows-1252, ISO Latin 1) und Zeilenende.
+- Öffnet `.csv` und `.tsv`, öffnet auf Wunsch auch andere Textdateien mit Trennzeichen (etwa `.txt`, `.tab`, `.psv`, `.dsv`), erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung (UTF-8 mit und ohne BOM, UTF-16, Windows-1252, ISO Latin 1) und Zeilenende.
 - **Gitter** (`SheetView.swift`, `GridViews.swift`, selbst gezeichnet, Vorbild Modern CSV): Spalten ab 0 nummeriert oder mit Buchstaben, die erste Zeile als fixierte Kopfzeile (Kopfzeile und Auswahl in Tönen der Akzentfarbe Froschgrün) (Zeile 0), darunter ab 1; das Gitter füllt das Fenster auch über die Daten hinaus, und wer dort tippt, vergrößert die Tabelle. Auch große Dateien bleiben flüssig, gezeichnet wird nur das Sichtbare.
 - **Auswahl und Bearbeiten:** eine Zelle oder ein Rechteck (Ziehen, ⇧-Klick, ⇧-Pfeile), ganze Zeilen und Spalten über die Nummern. Tippen ersetzt den Inhalt, ↩ oder Doppelklick bearbeitet ihn, ↩ und ⇥ gehen weiter, Esc verwirft, ⌫ leert die Auswahl. Jede Änderung lässt sich widerrufen.
 - **Spaltenbreiten:** an der Trennlinie im Nummernkopf ziehen, Doppelklick passt an den Inhalt an.

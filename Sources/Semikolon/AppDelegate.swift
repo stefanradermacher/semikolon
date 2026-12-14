@@ -18,6 +18,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static func main() {
         let app = NSApplication.shared
+        // The first document controller that is made is the one everybody gets.
+        _ = DocumentController()
         let delegate = AppDelegate()
         app.delegate = delegate
         app.mainMenu = MainMenu.build()

@@ -49,6 +49,7 @@ final class CSVDocument: NSDocument {
     /// Delimiter and encoding as chosen for this file; what is nil is found out from the text.
     private var chosen = FileFormat()
     private var formatChanged = false
+    private var fileExtension = ""
     /// What was wrong with the file when it was read.
     private(set) var issues: [FileIssue] = []
 
@@ -83,6 +84,7 @@ final class CSVDocument: NSDocument {
 
     override func read(from url: URL, ofType typeName: String) throws {
         chosen = FileMemory.format(of: url) ?? FileFormat()
+        fileExtension = url.pathExtension.lowercased()
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         if size > Self.largeFile, !Thread.isMainThread {
             let name = url.lastPathComponent
@@ -127,7 +129,9 @@ final class CSVDocument: NSDocument {
 
         let bytes = Array(text.utf8)
         let isTabSeparated = UTType(typeName)?.conforms(to: .tabSeparatedText) == true
-        delimiter = chosen.delimiter ?? (isTabSeparated && bytes.contains(CSV.tab) ? CSV.tab : CSV.detectDelimiter(bytes))
+        // Where the name of the file says what separates, that counts, if the text bears it out.
+        let named = isTabSeparated || fileExtension == "tab" ? CSV.tab : fileExtension == "psv" ? CSV.pipe : nil
+        delimiter = chosen.delimiter ?? named.flatMap { bytes.contains($0) ? $0 : nil } ?? CSV.detectDelimiter(bytes)
         lineEnding = CSV.detectLineEnding(bytes)
         endsWithNewline = bytes.last == UInt8(ascii: "\n") || bytes.last == UInt8(ascii: "\r")
         let panel = progress
@@ -716,6 +720,23 @@ final class CSVDocument: NSDocument {
                 self?.fileModificationDate = date
             }
         }
+    }
+
+    // MARK: Files of other kinds
+
+    /// Whatever was read as a table can be written as one; else „Sichern“ stays disabled.
+    override class func isNativeType(_ type: String) -> Bool { true }
+
+    /// A `.txt` or `.psv` is saved as what it was, under its own name.
+    override func writableTypes(for saveOperation: NSDocument.SaveOperationType) -> [String] {
+        var types = super.writableTypes(for: saveOperation)
+        if let fileType, !types.contains(fileType) { types.insert(fileType, at: 0) }
+        return types
+    }
+
+    override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {
+        if typeName == fileType, let own = fileURL?.pathExtension, !own.isEmpty { return own }
+        return super.fileNameExtension(forType: typeName, saveOperation: saveOperation)
     }
 
     // MARK: Editing in progress
