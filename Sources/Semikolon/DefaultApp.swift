@@ -16,32 +16,6 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The kinds of tables Semikolon offers to open by default.
-enum TableFormat: String, CaseIterable, Identifiable {
-    case csv, tsv
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .csv: "CSV"
-        case .tsv: "TSV"
-        }
-    }
-
-    var type: UTType {
-        switch self {
-        case .csv: .commaSeparatedText
-        case .tsv: .tabSeparatedText
-        }
-    }
-
-    /// The app that opens this format now.
-    var currentApplication: URL? { NSWorkspace.shared.urlForApplication(toOpen: type) }
-
-    var isSemikolonDefault: Bool { currentApplication.map(DefaultAppOffer.isSemikolon) ?? false }
-}
-
 /// Offers to make Semikolon the default app for tables – rarely and only once it is really in use:
 /// - never before it was used on three different days,
 /// - at most twice, the second time 30 days and three more days of use after the first,
@@ -70,12 +44,23 @@ enum DefaultAppOffer {
 
     // MARK: State of the system
 
-    static var isDefaultForAll: Bool { TableFormat.allCases.allSatisfy(\.isSemikolonDefault) }
+    /// CSV and TSV are one thing to the user: tables. macOS knows two types.
+    private static let types: [UTType] = [.commaSeparatedText, .tabSeparatedText]
 
-    static var isDefaultForAny: Bool { TableFormat.allCases.contains(where: \.isSemikolonDefault) }
+    /// The app that opens a type now.
+    private static func application(for type: UTType) -> URL? { NSWorkspace.shared.urlForApplication(toOpen: type) }
 
-    /// CSV is the format that matters most; the offer goes by it.
-    static var isDefault: Bool { TableFormat.csv.isSemikolonDefault }
+    private static func hasDefault(_ type: UTType) -> Bool { application(for: type).map(isSemikolon) ?? false }
+
+    static var isDefaultForAll: Bool { types.allSatisfy(hasDefault) }
+
+    static var isDefaultForAny: Bool { types.contains(where: hasDefault) }
+
+    /// The apps that open tables now, by name; one if it is the same for both types.
+    static var currentNames: Set<String> { Set(types.compactMap { application(for: $0).map(name(of:)) }) }
+
+    /// CSV is the type that matters most; the offer goes by it.
+    static var isDefault: Bool { hasDefault(.commaSeparatedText) }
 
     /// A copy outside the Applications folders (e.g. a build folder) must not become the default.
     static var isInstalled: Bool {
@@ -90,33 +75,32 @@ enum DefaultAppOffer {
 
     /// macOS asks the user to confirm each type, one dialog after the other. Types Semikolon
     /// already has are skipped, and a single "keep" ends the whole run.
-    static func makeDefault(for formats: [TableFormat] = TableFormat.allCases) async {
+    static func makeDefault() async {
         var previous = previousApps
-        for format in formats where !format.isSemikolonDefault {
-            if let current = format.currentApplication { previous[format.type.identifier] = current.path }
-            try? await NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: format.type)
-            guard format.isSemikolonDefault else { break }
+        for type in types where !hasDefault(type) {
+            if let current = application(for: type) { previous[type.identifier] = current.path }
+            try? await NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: type)
+            guard hasDefault(type) else { break }
         }
         defaults.set(previous, forKey: Key.previousApps)
         if isDefaultForAny { defaults.set(true, forKey: Key.wasDefault) }
     }
 
-    /// Gives the formats back to the app they had before, or to Numbers or TextEdit if that is
+    /// Gives the types back to the app they had before, or to Numbers or TextEdit if that is
     /// unknown or gone. macOS cannot remove a default, only set another one.
-    static func restore(_ formats: [TableFormat] = TableFormat.allCases) async {
+    static func restore() async {
         var previous = previousApps
-        for format in formats where format.isSemikolonDefault {
-            guard let app = restoreApplication(for: format) else { continue }
-            try? await NSWorkspace.shared.setDefaultApplication(at: app, toOpen: format.type)
-            guard !format.isSemikolonDefault else { break }
-            previous[format.type.identifier] = nil
+        for type in types where hasDefault(type) {
+            guard let app = restoreApplication(for: type) else { continue }
+            try? await NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type)
+            guard !hasDefault(type) else { break }
+            previous[type.identifier] = nil
         }
         defaults.set(previous, forKey: Key.previousApps)
     }
 
-    /// The app a format goes back to.
-    static func restoreApplication(for format: TableFormat) -> URL? {
-        if let path = previousApps[format.type.identifier], FileManager.default.fileExists(atPath: path) {
+    private static func restoreApplication(for type: UTType) -> URL? {
+        if let path = previousApps[type.identifier], FileManager.default.fileExists(atPath: path) {
             return URL(fileURLWithPath: path)
         }
         return ["com.apple.Numbers", "com.apple.iWork.Numbers", "com.apple.TextEdit"].lazy
@@ -131,12 +115,6 @@ enum DefaultAppOffer {
     static func name(of application: URL) -> String {
         let name = FileManager.default.displayName(atPath: application.path)
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
-    }
-
-    static func icon(of application: URL) -> NSImage {
-        let icon = NSWorkspace.shared.icon(forFile: application.path)
-        icon.size = NSSize(width: 16, height: 16)
-        return icon
     }
 
     // MARK: Usage and offers
@@ -223,7 +201,6 @@ struct DefaultAppBanner: View {
 /// The part of the settings showing the current default app, with buttons to change it.
 struct DefaultAppSettings: View {
     @State private var summary = Summary.current
-    @State private var showsFormats = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -244,18 +221,14 @@ struct DefaultAppSettings: View {
                     .help("macOS fragt für CSV und TSV einzeln nach; lehnst du einmal ab, fragt Semikolon nicht weiter")
                 }
             }
-            HStack {
-                Button("Zurücksetzen") {
-                    Task {
-                        await DefaultAppOffer.restore()
-                        summary = .current
-                    }
+            Button("Zurücksetzen") {
+                Task {
+                    await DefaultAppOffer.restore()
+                    summary = .current
                 }
-                .disabled(!summary.hasSemikolon)
-                .help("Gibt die Formate wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit")
-                Button("Anpassen …") { showsFormats = true }
-                    .disabled(!DefaultAppOffer.isInstalled)
             }
+            .disabled(!summary.hasSemikolon)
+            .help("Gibt CSV und TSV wieder den Apps, die sie vorher hatten, sonst Numbers oder TextEdit")
             if !DefaultAppOffer.isInstalled {
                 Text("Um Semikolon als Standard festzulegen, muss die App im Ordner „Programme“ liegen.")
                     .font(.footnote)
@@ -264,9 +237,6 @@ struct DefaultAppSettings: View {
             }
         }
         .frame(width: 320, alignment: .leading)
-        .sheet(isPresented: $showsFormats, onDismiss: { summary = .current }) {
-            DefaultAppFormatsView()
-        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             summary = .current
         }
@@ -278,96 +248,12 @@ struct DefaultAppSettings: View {
         var text: String
 
         @MainActor static var current: Summary {
-            let formats = TableFormat.allCases
-            let own = formats.filter(\.isSemikolonDefault).count
-            if own == formats.count { return Summary(isAll: true, hasSemikolon: true, text: "Semikolon") }
-            if own > 0 {
-                return Summary(hasSemikolon: true, text: String(localized: "\(own) von \(formats.count) Formaten"))
+            if DefaultAppOffer.isDefaultForAll { return Summary(isAll: true, hasSemikolon: true, text: "Semikolon") }
+            if DefaultAppOffer.isDefaultForAny {
+                return Summary(hasSemikolon: true, text: String(localized: "nur für eine der beiden Dateiarten"))
             }
-            let names = Set(formats.compactMap { $0.currentApplication.map(DefaultAppOffer.name(of:)) })
+            let names = DefaultAppOffer.currentNames
             return Summary(text: names.count == 1 ? names.first! : String(localized: "Verschiedene Apps"))
-        }
-    }
-}
-
-/// Sheet listing each format with the app that opens it.
-struct DefaultAppFormatsView: View {
-    @Environment(\.dismiss) private var dismiss
-    /// Changes when a default was set, so the rows read the system again.
-    @State private var generation = 0
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Standard-App nach Format")
-                .font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                ForEach(TableFormat.allCases) { format in
-                    GridRow {
-                        Text(verbatim: format.title)
-                            .fontWeight(.medium)
-                        if let app = format.currentApplication {
-                            Label {
-                                Text(verbatim: DefaultAppOffer.name(of: app))
-                            } icon: {
-                                Image(nsImage: DefaultAppOffer.icon(of: app))
-                            }
-                        } else {
-                            Text("Keine").foregroundStyle(.secondary)
-                        }
-                        if format.isSemikolonDefault {
-                            let target = DefaultAppOffer.restoreApplication(for: format).map(DefaultAppOffer.name(of:)) ?? "TextEdit"
-                            Button(String(localized: "Zurück zu \(target)")) {
-                                Task {
-                                    await DefaultAppOffer.restore([format])
-                                    generation += 1
-                                }
-                            }
-                            .controlSize(.small)
-                            .gridColumnAlignment(.trailing)
-                        } else {
-                            Button("Semikolon verwenden") {
-                                Task {
-                                    await DefaultAppOffer.makeDefault(for: [format])
-                                    generation += 1
-                                }
-                            }
-                            .controlSize(.small)
-                            .gridColumnAlignment(.trailing)
-                        }
-                    }
-                }
-            }
-            .id(generation)
-            Text("macOS fragt für jedes Format einzeln nach. Zurücksetzen gibt ein Format der App zurück, die es vorher hatte, sonst Numbers oder TextEdit.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button("Alle Formate") {
-                    Task {
-                        await DefaultAppOffer.makeDefault()
-                        generation += 1
-                    }
-                }
-                .disabled(DefaultAppOffer.isDefaultForAll)
-                Button("Alle zurücksetzen") {
-                    Task {
-                        await DefaultAppOffer.restore()
-                        generation += 1
-                    }
-                }
-                .disabled(!DefaultAppOffer.isDefaultForAny)
-                Spacer()
-                Button("Fertig") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 440)
-        // The buttons in the app's frog green.
-        .tint(Color("AccentColor"))
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            generation += 1
         }
     }
 }
