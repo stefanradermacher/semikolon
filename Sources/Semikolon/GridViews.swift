@@ -182,7 +182,7 @@ final class ColumnHeaderView: NSView {
             let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
             let number = NSRect(x: x, y: 0, width: width, height: height)
             if selected.contains(column) { fillRect(number, GridColors.headerSelected) }
-            drawText(String(column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
+            drawText(sheet.columnLabels.title(of: column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
             if sheet.headerOffset == 1 {
                 let cell = NSRect(x: x, y: height, width: width, height: height)
                 let position = GridPosition(row: -1, column: column)

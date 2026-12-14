@@ -42,6 +42,26 @@ enum TableStyle: String {
     private static let fontKey = "TableFont"
 }
 
+/// How the columns are numbered above the grid: from 0, or with letters as in a spreadsheet.
+/// The preference applies to every window where nothing else was chosen in the View menu.
+enum ColumnLabels: String {
+    case numbers, letters
+
+    private static let key = "ColumnLabels"
+
+    static var preferred: ColumnLabels {
+        get { ColumnLabels(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .numbers }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: key)
+            NotificationCenter.default.post(name: TableStyle.preferenceDidChange, object: nil)
+        }
+    }
+
+    func title(of column: Int) -> String {
+        self == .numbers ? String(column) : CSV.columnName(column)
+    }
+}
+
 /// What the grid is drawn with: a style in a font family. The fonts are made once, not per cell.
 struct TableLook: Equatable {
     let style: TableStyle

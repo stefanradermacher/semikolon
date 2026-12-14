@@ -54,6 +54,10 @@ enum MainMenu {
         styles.addItem(item(String(localized: "Standard"), #selector(TableWindowController.useStandardStyle(_:))))
         styles.addItem(item(String(localized: "Kompakt"), #selector(TableWindowController.useCompactStyle(_:))))
 
+        let labels = submenu(of: view, title: String(localized: "Spaltentitel"))
+        labels.addItem(item(String(localized: "Zahlen (0, 1, 2)"), #selector(TableWindowController.useColumnNumbers(_:))))
+        labels.addItem(item(String(localized: "Buchstaben (A, B, C)"), #selector(TableWindowController.useColumnLetters(_:))))
+
         let table = submenu(of: menu, title: String(localized: "Tabelle"))
         table.addItem(item(String(localized: "Erste Zeile als Kopfzeile"), #selector(TableWindowController.toggleHeaderRow(_:)), "h", [.command, .shift]))
         table.addItem(.separator())

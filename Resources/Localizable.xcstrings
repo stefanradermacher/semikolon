@@ -531,16 +531,6 @@
         }
       }
     },
-    "Im Menü Darstellung lässt sich der Stil für ein einzelnes Fenster ändern.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The View menu changes the style of a single window."
-          }
-        }
-      }
-    },
     "Systemschrift": {
       "localizations": {
         "en": {
@@ -557,6 +547,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Font:"
+          }
+        }
+      }
+    },
+    "Zahlen (0, 1, 2)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers (0, 1, 2)"
+          }
+        }
+      }
+    },
+    "Buchstaben (A, B, C)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letters (A, B, C)"
+          }
+        }
+      }
+    },
+    "Spaltentitel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column Titles"
+          }
+        }
+      }
+    },
+    "Spaltentitel:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column titles:"
+          }
+        }
+      }
+    },
+    "Stil und Spaltentitel lassen sich im Menü Darstellung für ein einzelnes Fenster ändern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The View menu changes style and column titles of a single window."
           }
         }
       }

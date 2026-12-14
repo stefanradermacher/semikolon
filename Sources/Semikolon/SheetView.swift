@@ -51,6 +51,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
     static let fillerWidth: CGFloat = 80
 
     private(set) var style: TableLook
+    var columnLabels = ColumnLabels.preferred {
+        didSet { redraw() }
+    }
     private weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
 

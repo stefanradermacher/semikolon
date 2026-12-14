@@ -22,6 +22,9 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var chosenStyle: TableStyle?
 
     private var style: TableStyle { chosenStyle ?? .preferred }
+    /// Chosen in the View menu for this window; nil follows the preference.
+    private var chosenLabels: ColumnLabels?
+    private var columnLabels: ColumnLabels { chosenLabels ?? .preferred }
     private var look: TableLook { TableLook(style: style, family: TableStyle.preferredFamily) }
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
@@ -59,6 +62,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             guard let self, let sheet, let document = self.csvDocument else { return }
             self.statusBar.update(document: document, sheet: sheet)
         }
+        sheet.columnLabels = columnLabels
         self.sheet = sheet
         return sheet
     }
@@ -83,7 +87,20 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     // MARK: Style
 
-    @objc private func applyStyle() { sheet?.setStyle(look) }
+    @objc private func applyStyle() {
+        sheet?.setStyle(look)
+        sheet?.columnLabels = columnLabels
+    }
+
+    @objc func useColumnNumbers(_ sender: Any?) {
+        chosenLabels = .numbers
+        applyStyle()
+    }
+
+    @objc func useColumnLetters(_ sender: Any?) {
+        chosenLabels = .letters
+        applyStyle()
+    }
 
     @objc func useStandardStyle(_ sender: Any?) {
         chosenStyle = .standard
@@ -146,6 +163,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(useColumnNumbers(_:)):
+            item.state = columnLabels == .numbers ? .on : .off
+            return true
+        case #selector(useColumnLetters(_:)):
+            item.state = columnLabels == .letters ? .on : .off
+            return true
         case #selector(useStandardStyle(_:)):
             item.state = style == .standard ? .on : .off
             return true
