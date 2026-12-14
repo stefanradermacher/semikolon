@@ -40,6 +40,11 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             backing: .buffered, defer: true)
         window.minSize = NSSize(width: 480, height: 240)
         window.isReleasedWhenClosed = false
+        // The app starts with what is opened, not with the windows of last time.
+        window.isRestorable = false
+        // Further files come as tabs of the same window.
+        window.tabbingMode = .preferred
+        window.tabbingIdentifier = "table"
         super.init(window: window)
         shouldCascadeWindows = true
         window.center()
@@ -79,6 +84,11 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         sheet.columnLabels = columnLabels
         self.sheet = sheet
         return sheet
+    }
+
+    /// The „+“ of the tab bar; its being here makes the button show.
+    override func newWindowForTab(_ sender: Any?) {
+        NSDocumentController.shared.newDocument(sender)
     }
 
     // MARK: Showing the table

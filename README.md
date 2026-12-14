@@ -20,6 +20,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Sortieren:** Doppelklick auf die Spaltennummer; Zahlen, auch mit Dezimalkomma, und Datumsangaben werden erkannt. Die Zeilen werden wirklich umgestellt.
 - **Filtern** (⇧⌘F): mehrere Bedingungen je Spalte für Text, Zahlen und Datum, leer, mehrfach, RegEx, sowie „ist einer von“ und „enthält einen von“ mit Wertmarken (↩, ⇥ oder Semikolon) und Vorschlägen aus der Spalte. Die Datei bleibt unverändert.
 - **Spalten ausblenden** und **Sichtbares exportieren** (⇧⌘E) als eigene Datei.
+- **Tabs:** Weitere Dateien öffnen sich als Tabs im selben Fenster; beim Start erscheinen nur die Dateien, die du öffnest, nicht die vom letzten Mal.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.

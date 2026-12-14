@@ -28,6 +28,8 @@ final class SettingsWindowController: NSWindowController {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
         window.title = String(localized: "Einstellungen")
         window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.tabbingMode = .disallowed
         super.init(window: window)
 
         for button in [standard, compact] {
