@@ -1890,6 +1890,46 @@
           }
         }
       }
+    },
+    "Die Datei wurde von einem anderen Programm geändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app has changed the file."
+          }
+        }
+      }
+    },
+    "Neu laden verwirft deine nicht gesicherten Änderungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloading discards your unsaved changes."
+          }
+        }
+      }
+    },
+    "Meine Fassung behalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep My Version"
+          }
+        }
+      }
+    },
+    "Neu laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

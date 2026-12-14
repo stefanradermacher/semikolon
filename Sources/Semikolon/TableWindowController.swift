@@ -50,6 +50,8 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         window.center()
         NotificationCenter.default.addObserver(self, selector: #selector(applyStyle),
                                                name: TableStyle.preferenceDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowBecameKey),
+                                               name: NSWindow.didBecomeKeyNotification, object: window)
         // Closing a window or quitting: keep how the file was looked at.
         NotificationCenter.default.addObserver(self, selector: #selector(remember),
                                                name: NSWindow.willCloseNotification, object: window)
@@ -141,6 +143,8 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     func commitEditing() { sheet?.commitEditing() }
+
+    @objc private func windowBecameKey() { csvDocument?.checkForOutsideChanges() }
 
     // MARK: Faults of the file
 

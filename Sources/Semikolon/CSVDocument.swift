@@ -591,6 +591,53 @@ final class CSVDocument: NSDocument {
         }
     }
 
+    // MARK: Changes from outside
+
+    private var pendingCheck: DispatchWorkItem?
+    private var isAsking = false
+
+    /// Coordinated writers are announced here; others are noticed when the window comes forward.
+    override func presentedItemDidChange() {
+        super.presentedItemDidChange()
+        DispatchQueue.main.async { [weak self] in self?.checkForOutsideChanges() }
+    }
+
+    func checkForOutsideChanges() {
+        // A writer may still be busy: wait for a moment of quiet.
+        pendingCheck?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.reloadIfChanged() }
+        pendingCheck = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    private func reloadIfChanged() {
+        guard !isAsking, let url = fileURL, let type = fileType, let known = fileModificationDate,
+              let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date,
+              abs(date.timeIntervalSince(known)) > 0.001 else { return }
+        commitEditing()
+        let reload = { [weak self] in
+            guard let self else { return }
+            do { try self.revert(toContentsOf: url, ofType: type) } catch { self.presentError(error) }
+        }
+        guard isDocumentEdited else { return reload() }
+        guard let window = windowControllers.first?.window, window.attachedSheet == nil else { return }
+        isAsking = true
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Die Datei wurde von einem anderen Programm geändert.")
+        alert.informativeText = String(localized: "Neu laden verwirft deine nicht gesicherten Änderungen.")
+        alert.addButton(withTitle: String(localized: "Meine Fassung behalten"))
+        alert.addButton(withTitle: String(localized: "Neu laden"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            self?.isAsking = false
+            if response == .alertSecondButtonReturn {
+                reload()
+            } else {
+                // Asked and answered; saving will replace what the other program wrote.
+                self?.fileModificationDate = date
+            }
+        }
+    }
+
     // MARK: Editing in progress
 
     /// A cell that is still being edited counts as part of the document when it is saved or closed.
