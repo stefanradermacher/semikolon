@@ -821,6 +821,16 @@ final class SheetView: NSView, NSTextFieldDelegate {
         Clipboard.write(block, delimiter: document?.copyDelimiter ?? CSV.tab)
     }
 
+    func copySelection(as format: TableFormat) {
+        let columns = selectionColumns
+        func cells(_ record: Int) -> [String] { columns.map { document?.cell(row: record, column: $0) ?? "" } }
+        let records = selectionRecords
+        // The header row goes along, selected or not.
+        let header = headerOffset > 0 ? cells(0) : nil
+        Clipboard.write(records.map(cells), as: format, header: header,
+                        rows: records.filter { $0 >= headerOffset }.map(cells))
+    }
+
     func cutSelection() {
         copySelection()
         clearSelection()

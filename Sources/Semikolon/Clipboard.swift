@@ -35,6 +35,10 @@ enum CopyDelimiter: String, CaseIterable {
     }
 }
 
+enum TableFormat {
+    case markdown, html
+}
+
 /// A block of cells on the pasteboard: as delimited text for other programs, and exactly as it
 /// was for Semikolon itself.
 enum Clipboard {
@@ -49,11 +53,31 @@ enum Clipboard {
         if let data = try? JSONEncoder().encode(block) { pasteboard.setData(data, forType: cellsType) }
     }
 
+    /// The block as a Markdown or HTML table; pasted into Semikolon it is the block again.
+    static func write(_ block: [[String]], as format: TableFormat, header: [String]?, rows: [[String]],
+                      to pasteboard: NSPasteboard = .general) {
+        pasteboard.clearContents()
+        switch format {
+        case .markdown:
+            pasteboard.setString(TableText.markdown(header: header, rows: rows), forType: .string)
+        case .html:
+            let html = TableText.html(header: header, rows: rows)
+            pasteboard.setString("<meta charset=\"utf-8\">" + html, forType: .html)
+            pasteboard.setString(html, forType: .string)
+        }
+        if let data = try? JSONEncoder().encode(block) { pasteboard.setData(data, forType: cellsType) }
+    }
+
     static func read(from pasteboard: NSPasteboard = .general) -> [[String]]? {
         if let data = pasteboard.data(forType: cellsType), let block = try? JSONDecoder().decode([[String]].self, from: data) {
             return block
         }
-        guard let text = pasteboard.string(forType: .string), !text.isEmpty else { return nil }
+        let text = pasteboard.string(forType: .string) ?? ""
+        if let table = TableText.readMarkdown(text) { return table }
+        // Web pages and word processors put the table there as HTML; its text form is often lossy.
+        if let table = pasteboard.string(forType: .html).flatMap(TableText.readHTML) { return table }
+        if text.hasPrefix("<table"), let table = TableText.readHTML(text) { return table }
+        guard !text.isEmpty else { return nil }
         // Text without tabs and line breaks is one value, whatever quotes it has.
         guard text.contains(where: { $0 == "\t" || $0.isNewline }) else { return [[text]] }
         let block = CSV.parse(Array(text.utf8), delimiter: CSV.tab)
@@ -61,6 +85,6 @@ enum Clipboard {
     }
 
     static var hasContent: Bool {
-        NSPasteboard.general.availableType(from: [cellsType, .string]) != nil
+        NSPasteboard.general.availableType(from: [cellsType, .string, .html]) != nil
     }
 }

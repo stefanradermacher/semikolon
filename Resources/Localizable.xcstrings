@@ -1930,6 +1930,26 @@
           }
         }
       }
+    },
+    "Als Markdown kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy as Markdown"
+          }
+        }
+      }
+    },
+    "Als HTML kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy as HTML"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

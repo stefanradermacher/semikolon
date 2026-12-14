@@ -41,13 +41,16 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     let menu = NSMenu()
     func add(_ title: String, _ action: Selector) {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        if [#selector(CellsView.cut(_:)), #selector(CellsView.copy(_:)), #selector(CellsView.paste(_:))].contains(action) {
+        if [#selector(CellsView.cut(_:)), #selector(CellsView.copy(_:)), #selector(CellsView.paste(_:)),
+            #selector(CellsView.copyAsMarkdown(_:)), #selector(CellsView.copyAsHTML(_:))].contains(action) {
             item.target = cells
         }
         menu.addItem(item)
     }
     add(String(localized: "Ausschneiden"), #selector(CellsView.cut(_:)))
     add(String(localized: "Kopieren"), #selector(CellsView.copy(_:)))
+    add(String(localized: "Als Markdown kopieren"), #selector(CellsView.copyAsMarkdown(_:)))
+    add(String(localized: "Als HTML kopieren"), #selector(CellsView.copyAsHTML(_:)))
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)))
     menu.addItem(.separator())
     if columns {
@@ -95,6 +98,8 @@ private func cellMenu(cells: CellsView) -> NSMenu {
     }
     add(String(localized: "Ausschneiden"), #selector(CellsView.cut(_:)), target: cells)
     add(String(localized: "Kopieren"), #selector(CellsView.copy(_:)), target: cells)
+    add(String(localized: "Als Markdown kopieren"), #selector(CellsView.copyAsMarkdown(_:)), target: cells)
+    add(String(localized: "Als HTML kopieren"), #selector(CellsView.copyAsHTML(_:)), target: cells)
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)), target: cells)
     add(String(localized: "Inhalt löschen"), #selector(CellsView.clearContents(_:)), target: cells)
     menu.addItem(.separator())
@@ -288,6 +293,8 @@ final class CellsView: NSView, NSMenuItemValidation {
     @objc func copy(_ sender: Any?) { sheet.copySelection() }
     @objc func cut(_ sender: Any?) { sheet.cutSelection() }
     @objc func paste(_ sender: Any?) { sheet.paste() }
+    @objc func copyAsMarkdown(_ sender: Any?) { sheet.copySelection(as: .markdown) }
+    @objc func copyAsHTML(_ sender: Any?) { sheet.copySelection(as: .html) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         item.action == #selector(paste(_:)) ? Clipboard.hasContent : true

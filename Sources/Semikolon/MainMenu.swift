@@ -58,6 +58,8 @@ enum MainMenu {
         edit.addItem(.separator())
         edit.addItem(item(String(localized: "Ausschneiden"), #selector(NSText.cut(_:)), "x"))
         edit.addItem(item(String(localized: "Kopieren"), #selector(NSText.copy(_:)), "c"))
+        edit.addItem(item(String(localized: "Als Markdown kopieren"), #selector(CellsView.copyAsMarkdown(_:))))
+        edit.addItem(item(String(localized: "Als HTML kopieren"), #selector(CellsView.copyAsHTML(_:))))
         edit.addItem(item(String(localized: "Einsetzen"), #selector(NSText.paste(_:)), "v"))
         edit.addItem(item(String(localized: "Alles auswählen"), #selector(NSText.selectAll(_:)), "a"))
 
