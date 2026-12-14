@@ -1,0 +1,221 @@
+# App-Store-Unterlagen
+
+Vorbereitete Texte und Angaben für den Eintrag in App Store Connect. Zeichenzahlen sind Apples Obergrenzen. Stand: Version 1.0, 14.12.2026.
+
+## Grunddaten
+
+| Feld | Wert |
+|---|---|
+| Name (30) | Semikolon – CSV-Editor (Deutsch), Semikolon – CSV Editor (Englisch) |
+| Untertitel (30) | Deine Daten, wie sie sind |
+| Bundle-ID | com.stefanradermacher.semikolon |
+| SKU | semikolon-macos |
+| Primäre Sprache | Deutsch (zusätzlich Englisch) |
+| Kategorie | Produktivität (zweite: Entwicklerwerkzeuge) |
+| Altersfreigabe | 4+ |
+| Preis | Kostenlos, mit In-App-Käufen |
+| Copyright | 2026 Stefan Radermacher |
+| Support-URL | https://stefanradermacher.com/projects/semikolon/support |
+| Marketing-URL | https://stefanradermacher.com/projects/semikolon |
+| Datenschutz-URL | https://stefanradermacher.com/projects/semikolon/datenschutz |
+
+Auf dem Mac selbst heißt die App nur „Semikolon“. Der Zusatz „CSV-Editor“ hilft bei der Suche, weil Apple den Namen stärker gewichtet als die Schlüsselwörter. Die Schlüsselwörter wiederholen nichts aus Name und Untertitel; Apple durchsucht alle drei gemeinsam. Fremde Markennamen (Excel, Numbers) stehen nicht in den Schlüsselwörtern.
+
+## Werbetext (170)
+
+CSV-Dateien öffnen, durchsuchen, filtern und bearbeiten, ohne dass etwas umgedeutet wird. Auch große Tabellen. Kostenlos, ohne Abo, werbefrei.
+
+## Beschreibung (4000)
+
+Semikolon ist ein CSV-Editor für den Mac. Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwinden, aus Artikelnummern wird ein Datum, aus langen Ziffernfolgen eine Potenzzahl. Semikolon zeigt jede Zelle so, wie sie in der Datei steht, und schreibt nur, wenn du sicherst. Keine Anmeldung, kein Abo, keine Werbung.
+
+Die Datei bleibt, wie sie ist
+• Erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung und Zeilenende und behält sie beim Sichern bei
+• Alle drei lassen sich von Hand wählen, beim Einlesen wie beim Sichern
+• Ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen meldet ein Hinweis, der zur Stelle springt
+• Neben CSV und TSV öffnet Semikolon auch andere Textdateien mit Trennzeichen, etwa .txt, .tab, .psv und .dsv
+
+Ein Gitter für die Arbeit
+• Auch Tabellen mit über einer Million Zeilen bleiben bedienbar
+• Kopfzeile, fixierte Spalten und Zeilen, ausgeblendete Spalten
+• Spaltentitel als Zahlen oder als Buchstaben, zwei Tabellenstile, Schrift nach Wahl
+• Die Ansicht wird je Datei gemerkt, die Datei selbst bleibt unberührt
+• Die Statusleiste zeigt Größe der Tabelle, Auswahl und Zellenlänge
+
+Bearbeiten
+• Zeilen und Spalten einfügen, löschen, verschieben, duplizieren, teilen und verbinden
+• Kopieren und Einsetzen, auch mit Numbers und Excel
+• Eingabevorschläge aus den Werten der Spalte
+• Alles lässt sich widerrufen
+
+Finden, filtern, sortieren
+• Suchen und Ersetzen mit Treffern schon beim Tippen, auch mit regulären Ausdrücken
+• Filter mit mehreren Bedingungen für Text, Zahlen und Datum
+• Sortieren mit Gespür für Zahlen, Dezimalkomma und Datumsangaben
+• Spaltenwerkzeuge mit Anzahl, Minimum, Maximum, Summe, Mittelwert und allen Werten der Spalte
+
+Weitergeben
+• Auswahl als Markdown- oder HTML-Tabelle kopieren
+• Dateien nach Zeilenzahl oder Spaltenwerten teilen und wieder anhängen
+• Nur das Sichtbare als neue Datei sichern
+• Drucken und als PDF sichern, mit Kopfzeile auf jeder Seite
+
+Ehrlich und offen
+• Kostenlos und quelloffen unter der Apache-Lizenz 2.0
+• Keine Werbung, kein Tracking, keine Analyse
+• Semikolon baut selbst keine Verbindung ins Internet auf; nur das freiwillige Trinkgeld läuft über den App Store. Deine Dateien und Einstellungen bleiben auf deinem Mac
+• Wer mag, kann die Entwicklung mit einem freiwilligen Trinkgeld unterstützen. Es schaltet nichts frei, Semikolon bleibt vollständig kostenlos.
+
+## Schlüsselwörter (100, mit Komma, ohne Leerzeichen)
+
+TSV,Tabelle,Filter,Suchen,Ersetzen,Sortieren,Spalten,Trennzeichen,Text,PSV,Export,große Dateien
+
+## Neue Funktionen (4000)
+
+Erste Version.
+
+## Englische Texte
+
+Für die Sprachen „Englisch (USA)“ und „Englisch (UK)“ in App Store Connect, beide mit denselben Texten und Screenshots.
+
+**Name (30):** Semikolon – CSV Editor
+
+**Untertitel (30):** Your data, just as it is
+
+**Werbetext (170):**
+
+Open, search, filter, and edit CSV files without anything being reinterpreted. Large tables, too. Free, no subscription, no ads.
+
+**Beschreibung (4000):**
+
+Semikolon is a CSV editor for the Mac. A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part numbers turn into dates, and long digit strings into powers of ten. Semikolon shows every cell the way it is in the file, and writes only when you save. No sign-in, no subscription, no ads.
+
+The file stays as it is
+• Detects delimiter (comma, semicolon, tab, vertical bar), text encoding, and line ending, and keeps them when saving
+• All three can be chosen by hand, for reading as well as for saving
+• A notice reports uneven rows, misplaced quotation marks, and unreadable characters, and jumps to the place
+• Besides CSV and TSV, Semikolon also opens other delimited text files, such as .txt, .tab, .psv, and .dsv
+
+A grid to work in
+• Tables with more than a million rows stay usable
+• Header row, frozen columns and rows, hidden columns
+• Column titles as numbers or letters, two table styles, and a font of your choice
+• The view is remembered for each file, while the file itself is not touched
+• The status bar shows the size of the table, the selection, and the length of the cell
+
+Editing
+• Insert, delete, move, duplicate, split, and join rows and columns
+• Copy and paste, also with Numbers and Excel
+• Suggestions from the values of the column while you type
+• Everything can be undone
+
+Find, filter, sort
+• Find and replace with matches marked as you type, also with regular expressions
+• Filters with several conditions for text, numbers, and dates
+• Sorting that understands numbers, decimal commas, and dates
+• Column tools with count, minimum, maximum, sum, mean, and all values of the column
+
+Passing it on
+• Copy a selection as a Markdown or HTML table
+• Split files by number of rows or by column values, and append them again
+• Save only what is visible as a new file
+• Print or save as PDF, with the header row on every page
+
+Honest and open
+• Free and open source under the Apache License 2.0
+• No ads, no tracking, no analytics
+• Semikolon itself never connects to the internet; only the voluntary tip goes through the App Store. Your files and settings stay on your Mac
+• If you like, you can support the development with a voluntary tip. It unlocks nothing; Semikolon stays completely free.
+
+**Schlüsselwörter (100):**
+
+tsv,table,filter,find,replace,sort,columns,rows,delimiter,text,psv,export,large files,spreadsheet
+
+**Neue Funktionen:** First release.
+
+## In-App-Käufe
+
+Typ für alle drei: Verbrauchsartikel. Sie schalten nichts frei.
+
+| Referenzname | Produkt-ID | Anzeigename | Beschreibung | Preis |
+|---|---|---|---|---|
+| Trinkgeld Kaffee | com.stefanradermacher.semikolon.tip.coffee | Ein Kaffee | Kleines Trinkgeld für Semikolon. | 1,99 € |
+| Trinkgeld Frühstück | com.stefanradermacher.semikolon.tip.breakfast | Ein Frühstück | Mittleres Trinkgeld für Semikolon. | 4,99 € |
+| Trinkgeld Abendessen | com.stefanradermacher.semikolon.tip.dinner | Ein Abendessen | Großes Trinkgeld für Semikolon. | 9,99 € |
+
+Auf Englisch (USA und UK) heißen die Artikel „Coffee“, „Breakfast“ und „Dinner“ mit „A small tip for Semikolon.“, „A medium tip for Semikolon.“ und „A generous tip for Semikolon.“ Die Anzeigenamen stimmen mit denen im Trinkgeldfenster der App überein. Als Prüfbild für jeden Artikel dient `screenshots/trinkgeld.png` (noch aufzunehmen).
+
+## Datenschutzangaben im Fragebogen
+
+„Es werden keine Daten erfasst.“ Semikolon sendet nichts an eigene oder fremde Server. Einstellungen und die Ansicht je Datei liegen ausschließlich lokal im Container der App. Käufe wickelt Apple ab.
+
+Dieselbe Aussage steht maschinenlesbar in `Resources/PrivacyInfo.xcprivacy`: kein Tracking, keine Tracking-Domains, keine erfassten Datentypen.
+
+## Hinweise für die Prüfung
+
+Semikolon ist ein Editor für CSV-Dateien. Es gibt keine Anmeldung, kein Konto und keine Testzugangsdaten. Dateien ändert die App nur, wenn man sie ausdrücklich sichert (⌘S).
+
+Die drei In-App-Käufe sind freiwillige Trinkgelder für die Weiterentwicklung. Sie schalten keine Funktionen frei; alle Funktionen sind ohne Kauf verfügbar. Zu finden sind sie unter „Semikolon → Über Semikolon“ und „Hilfe → Semikolon unterstützen …“.
+
+Berechtigungen:
+- `com.apple.security.files.user-selected.read-write` zum Öffnen und Sichern der Dateien, die der Nutzer wählt.
+- `com.apple.security.print` für „Ablage → Drucken …“.
+
+Semikolon bietet an, Standard-App für CSV und TSV zu werden, erst nach einigen Tagen Nutzung und höchstens zweimal; die Umstellung bestätigt macOS selbst. In den Einstellungen lässt sich das zurücksetzen.
+
+Zum Testen eignet sich jede beliebige CSV-Datei; das Handbuch öffnet „Hilfe → Semikolon-Handbuch“.
+
+**English** (für das Feld „Notizen“ unter „Informationen zur App-Prüfung“):
+
+Semikolon is an editor for CSV files. There is no sign-in, no account, and no demo credentials. The app changes files only when the user explicitly saves them (⌘S).
+
+The three in-app purchases are voluntary tips for further development. They do not unlock any features; everything is available without a purchase. They can be found under “Semikolon → About Semikolon” and “Help → Support Semikolon…”.
+
+Entitlements:
+- `com.apple.security.files.user-selected.read-write` to open and save the files the user chooses.
+- `com.apple.security.print` for “File → Print…”.
+
+Semikolon offers to become the default app for CSV and TSV, only after a few days of use and at most twice; macOS itself confirms the change. It can be reset in the settings.
+
+Any CSV file is suitable for testing; “Help → Semikolon Manual” opens the manual.
+
+## Screenshots
+
+Noch aufzunehmen: 2880 × 1800 Pixel (Fenster mit 1440 × 900 Punkten, ohne Schatten), nach `docs/screenshots/store/de` und `en`. Die Bilder des Handbuchs sind 2000 × 1344 Pixel groß und passen nicht in App Store Connect.
+
+| Datei | Inhalt |
+|---|---|
+| 1-tabelle.png | Bestellliste mit Kopfzeile |
+| 2-suchen.png | Suchen und Ersetzen mit markierten Treffern |
+| 3-filter.png | Gefilterte Zeilen mit Filterleiste |
+| 4-spalte.png | Spaltenwerkzeuge mit Kurzinfos und Werteliste |
+| 5-hinweis.png | Fehlerhafte Datei mit Hinweisbalken |
+| trinkgeld.png | Fenster „Semikolon unterstützen“ mit Preisen, 1280 × 800, aus Xcode mit `Config/Semikolon.storekit` |
+
+## Vor dem Hochladen
+
+- [x] Vertrag, Händlerstatus (DSA) und DAC7-Angaben: gelten für das ganze Konto
+- [x] Support- und Datenschutzseite unter /projects/semikolon online
+- [x] Quellcode: GitHub-Repo, öffentlich seit 14.12.2026
+- [ ] Bundle-ID com.stefanradermacher.semikolon auf developer.apple.com unter „Identifiers“ prüfen
+- [ ] App-Eintrag in App Store Connect anlegen (Name, primäre Sprache, Bundle-ID, SKU)
+- [ ] Texte, Kategorie, Altersfreigabe, Datenschutzangaben und Preise eintragen
+- [ ] Drei Verbrauchsartikel anlegen
+- [ ] Screenshots und Prüfbild aufnehmen
+- [ ] Archiv mit `./scripts/archive.sh` erstellen, validieren und hochladen
+
+## Einreichen
+
+Die Reihenfolge ist wichtig, weil der erste Verbrauchsartikel nur zusammen mit einer App-Version geprüft wird:
+
+1. Auf der Versionsseite den Build auswählen und „Zur Prüfung hinzufügen“. Das legt einen Übermittlungsentwurf an. Dafür müssen unter „App-Informationen“ Kategorie und Inhaltsrechte gesetzt sein.
+2. Auf der Seite jedes In-App-Kaufs „Zur Prüfung hinzufügen“.
+3. Im Entwurf prüfen, dass Version und alle Käufe enthalten sind, dann „Zur Prüfung übermitteln“.
+
+## TestFlight
+
+Für interne Tester genügen der App-Eintrag und ein hochgeladener Build. Für externe Tester prüft Apple den ersten Build kurz; unter „TestFlight → Testinformationen“ werden dann eine Beta-Beschreibung (der Werbetext reicht), eine E-Mail-Adresse (semikolon@stefanradermacher.com), die Datenschutz-URL und die Hinweise für die Prüfung gebraucht.
+
+## Nach der Freigabe
+
+- [ ] Webseite: Version in `VERSIONS` in `projects/assets/js/app.js` eintragen, auf der Kachel „in Arbeit“ durch den Store-Status ersetzen und auf der Produktseite den Knopf „App Store: demnächst“ durch den Link zum Store.
