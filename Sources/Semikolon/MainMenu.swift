@@ -86,6 +86,9 @@ enum MainMenu {
         table.addItem(.separator())
         table.addItem(item(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)), "d"))
         table.addItem(.separator())
+        table.addItem(item(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:))))
+        table.addItem(item(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:))))
+        table.addItem(.separator())
         table.addItem(item(String(localized: "Spalte teilen …"), #selector(TableWindowController.splitSelectedColumn(_:))))
         table.addItem(item(String(localized: "Spalten verbinden …"), #selector(TableWindowController.joinSelectedColumns(_:))))
 

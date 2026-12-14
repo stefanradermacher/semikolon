@@ -342,6 +342,18 @@ final class CSVDocument: NSDocument {
               columns: .inserted(copies), select: .columns(copies))
     }
 
+    // MARK: Sorting
+
+    /// Rearranges the records below the header by the values of one column.
+    func sort(by column: Int, ascending: Bool) {
+        let first = hasHeaderRow ? 1 : 0
+        guard rows.count > first + 1, column < columnCount else { return }
+        let values = rows[first...].map { column < $0.count ? $0[column] : "" }
+        let order = CellValue.order(of: values, ascending: ascending)
+        guard order != Array(values.indices) else { return }
+        apply(Array(rows[..<first]) + order.map { rows[first + $0] }, actionName: String(localized: "Sortieren"))
+    }
+
     // MARK: Splitting and joining columns
 
     static func split(_ value: String, by separator: String) -> [String] {

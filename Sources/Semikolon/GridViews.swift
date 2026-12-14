@@ -51,6 +51,9 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)))
     menu.addItem(.separator())
     if columns {
+        add(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:)))
+        add(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:)))
+        menu.addItem(.separator())
         add(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)))
         add(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)))
         add(String(localized: "Spalten duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
@@ -286,6 +289,10 @@ final class ColumnHeaderView: NSView {
                 if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
                 window?.invalidateCursorRects(for: self)
             } else {
+                if event.clickCount == 2 {
+                    sheet.toggleSort(by: column)
+                    return
+                }
                 if event.modifierFlags.contains(.command) {
                     sheet.toggle(column, kind: .columns)
                     return

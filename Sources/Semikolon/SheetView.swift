@@ -455,6 +455,23 @@ final class SheetView: NSView, NSTextFieldDelegate {
         scrollView.reflectScrolledClipView(clip)
     }
 
+    // MARK: Sorting
+
+    private var lastSort: (column: Int, ascending: Bool)?
+
+    func sort(by column: Int, ascending: Bool) {
+        guard column < dataColumns else { return }
+        commitEditing()
+        lastSort = (column, ascending)
+        document?.sort(by: column, ascending: ascending)
+        select(GridPosition(row: 0, column: column), kind: .columns)
+    }
+
+    /// Ascending first, the other way round when the same column was sorted last.
+    func toggleSort(by column: Int) {
+        sort(by: column, ascending: !(lastSort?.column == column && lastSort?.ascending == true))
+    }
+
     // MARK: Search
 
     /// What the cells are marked for, and the columns searched; nil means all.

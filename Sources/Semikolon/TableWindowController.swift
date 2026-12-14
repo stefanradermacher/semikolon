@@ -288,6 +288,16 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         return Array(document.rows.dropFirst(sheet.headerOffset).prefix(50))
     }
 
+    @objc func sortAscending(_ sender: Any?) {
+        guard let column = sheet?.selectedColumns.first else { return }
+        sheet?.sort(by: column, ascending: true)
+    }
+
+    @objc func sortDescending(_ sender: Any?) {
+        guard let column = sheet?.selectedColumns.first else { return }
+        sheet?.sort(by: column, ascending: false)
+    }
+
     @objc func splitSelectedColumn(_ sender: Any?) {
         sheet?.commitEditing()
         guard let window, let column = sheet?.selectedColumns.first else { return }
@@ -347,6 +357,8 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             let columns = sheet?.selection.kind == .columns
             item.title = columns ? String(localized: "Spalten duplizieren") : String(localized: "Zeilen duplizieren")
             return sheet.map { !$0.isEditing && !(columns ? $0.selectedColumns : $0.selectedRecords).isEmpty } ?? false
+        case #selector(sortAscending(_:)), #selector(sortDescending(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedColumns.count == 1 } ?? false
         case #selector(splitSelectedColumn(_:)):
             return sheet.map { !$0.isEditing && $0.selectedColumns.count == 1 } ?? false
         case #selector(joinSelectedColumns(_:)):
