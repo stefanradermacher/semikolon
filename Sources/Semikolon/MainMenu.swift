@@ -23,6 +23,8 @@ enum MainMenu {
         let app = submenu(of: menu, title: name)
         app.addItem(item(String(localized: "Über \(name)"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         app.addItem(.separator())
+        app.addItem(item(String(localized: "Einstellungen …"), #selector(AppDelegate.showSettings(_:)), ","))
+        app.addItem(.separator())
         app.addItem(item(String(localized: "\(name) ausblenden"), #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item(String(localized: "Andere ausblenden"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         app.addItem(item(String(localized: "Alle einblenden"), #selector(NSApplication.unhideAllApplications(_:))))
@@ -46,6 +48,11 @@ enum MainMenu {
         edit.addItem(item(String(localized: "Kopieren"), #selector(NSText.copy(_:)), "c"))
         edit.addItem(item(String(localized: "Einsetzen"), #selector(NSText.paste(_:)), "v"))
         edit.addItem(item(String(localized: "Alles auswählen"), #selector(NSText.selectAll(_:)), "a"))
+
+        let view = submenu(of: menu, title: String(localized: "Darstellung"))
+        let styles = submenu(of: view, title: String(localized: "Tabellenstil"))
+        styles.addItem(item(String(localized: "Standard"), #selector(TableWindowController.useStandardStyle(_:))))
+        styles.addItem(item(String(localized: "Kompakt"), #selector(TableWindowController.useCompactStyle(_:))))
 
         let table = submenu(of: menu, title: String(localized: "Tabelle"))
         table.addItem(item(String(localized: "Erste Zeile als Kopfzeile"), #selector(TableWindowController.toggleHeaderRow(_:)), "h", [.command, .shift]))

@@ -1,0 +1,69 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import AppKit
+
+/// The settings window (⌘,).
+final class SettingsWindowController: NSWindowController {
+    private let standard = NSButton(radioButtonWithTitle: String(localized: "Standard"), target: nil, action: nil)
+    private let compact = NSButton(radioButtonWithTitle: String(localized: "Kompakt"), target: nil, action: nil)
+
+    init() {
+        let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        window.title = String(localized: "Einstellungen")
+        window.isReleasedWhenClosed = false
+        super.init(window: window)
+
+        for button in [standard, compact] {
+            button.target = self
+            button.action = #selector(chooseStyle(_:))
+        }
+        let note = NSTextField(wrappingLabelWithString:
+            String(localized: "Im Menü Darstellung lässt sich der Stil für ein einzelnes Fenster ändern."))
+        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        note.textColor = .secondaryLabelColor
+        note.preferredMaxLayoutWidth = 260
+
+        let grid = NSGridView(views: [
+            [NSTextField(labelWithString: String(localized: "Tabellenstil:")), standard],
+            [NSGridCell.emptyContentView, compact],
+            [NSGridCell.emptyContentView, note],
+        ])
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowAlignment = .firstBaseline
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        let content = NSView()
+        content.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
+            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
+        ])
+        window.contentView = content
+        window.setContentSize(content.fittingSize)
+        window.center()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func showWindow(_ sender: Any?) {
+        (TableStyle.preferred == .standard ? standard : compact).state = .on
+        super.showWindow(sender)
+    }
+
+    @objc private func chooseStyle(_ sender: NSButton) {
+        TableStyle.preferred = sender === compact ? .compact : .standard
+    }
+}

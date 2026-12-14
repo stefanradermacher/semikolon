@@ -12,6 +12,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Gitter** (`SheetView.swift`, `GridViews.swift`, selbst gezeichnet, Vorbild Modern CSV): Spalten ab 0 nummeriert, die erste Zeile als fixierte, grüne Kopfzeile (Zeile 0), darunter ab 1; das Gitter füllt das Fenster auch über die Daten hinaus, und wer dort tippt, vergrößert die Tabelle. Auch große Dateien bleiben flüssig, gezeichnet wird nur das Sichtbare.
 - **Auswahl und Bearbeiten:** eine Zelle oder ein Rechteck (Ziehen, ⇧-Klick, ⇧-Pfeile), ganze Zeilen und Spalten über die Nummern. Tippen ersetzt den Inhalt, ↩ oder Doppelklick bearbeitet ihn, ↩ und ⇥ gehen weiter, Esc verwirft, ⌫ leert die Auswahl. Jede Änderung lässt sich widerrufen.
 - **Spaltenbreiten:** an der Trennlinie im Nummernkopf ziehen, Doppelklick passt an den Inhalt an.
+- **Tabellenstil** (Darstellung → Tabellenstil): Standard mit luftigen Zeilen wie in Modern CSV oder Kompakt. Die Voreinstellung steht in den Einstellungen (⌘,, anfangs Standard); im Menü gewählt, gilt der Stil nur für dieses Fenster.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.

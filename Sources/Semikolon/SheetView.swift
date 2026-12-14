@@ -48,12 +48,9 @@ struct GridSelection {
 /// The spreadsheet: column numbers and the frozen header row on top, row numbers on the left, the cells
 /// in a scroll view. The grid always fills the view; cells beyond the data are empty and can be typed into.
 final class SheetView: NSView, NSTextFieldDelegate {
-    static let rowHeight: CGFloat = 19
     static let fillerWidth: CGFloat = 80
-    static let font = NSFont.systemFont(ofSize: 12)
-    static let headerFont = NSFont.boldSystemFont(ofSize: 12)
-    static let numberFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
 
+    private(set) var style: TableStyle
     private weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
 
@@ -72,8 +69,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     override var isFlipped: Bool { true }
 
-    init(document: CSVDocument) {
+    init(document: CSVDocument, style: TableStyle) {
         self.document = document
+        self.style = style
         super.init(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
@@ -123,17 +121,17 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     func rect(of position: GridPosition) -> NSRect {
-        NSRect(x: left(of: position.column), y: CGFloat(max(position.row, 0)) * Self.rowHeight,
-               width: width(of: position.column), height: Self.rowHeight)
+        NSRect(x: left(of: position.column), y: CGFloat(max(position.row, 0)) * style.rowHeight,
+               width: width(of: position.column), height: style.rowHeight)
     }
 
     private var rowHeaderWidth: CGFloat {
         let digits = String(max(dataRows, rowsToCover)).count
-        return max(30, CGFloat(digits) * 7.5 + 14)
+        return max(30, CGFloat(digits) * style.numberFont.pointSize * 0.68 + 2 * style.padding + 6)
     }
 
-    private var rowsToCover: Int { Int(cellsView.frame.height / Self.rowHeight) + 1 }
-    private var columnHeaderHeight: CGFloat { Self.rowHeight * CGFloat(1 + headerOffset) + 1 }
+    private var rowsToCover: Int { Int(cellsView.frame.height / style.rowHeight) + 1 }
+    private var columnHeaderHeight: CGFloat { style.rowHeight * CGFloat(1 + headerOffset) + 1 }
 
     override func layout() {
         super.layout()
@@ -149,7 +147,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     private func sizeCells() {
         let visible = scrollView.contentView.bounds.size
         let size = NSSize(width: max(left(of: widths.count + 1), visible.width),
-                          height: max(CGFloat(dataRows + 1) * Self.rowHeight, visible.height))
+                          height: max(CGFloat(dataRows + 1) * style.rowHeight, visible.height))
         if cellsView.frame.size != size { cellsView.setFrameSize(size) }
         redraw()
     }
@@ -174,13 +172,13 @@ final class SheetView: NSView, NSTextFieldDelegate {
         guard let document else { return Self.fillerWidth }
         var widest: CGFloat = 0
         if headerOffset == 1 {
-            widest = (document.cell(row: 0, column: column) as NSString).size(withAttributes: [.font: Self.headerFont]).width
+            widest = (document.cell(row: 0, column: column) as NSString).size(withAttributes: [.font: style.headerFont]).width
         }
         for row in document.rows.dropFirst(headerOffset).prefix(300) where column < row.count {
-            widest = max(widest, (row[column] as NSString).size(withAttributes: [.font: Self.font]).width)
+            widest = max(widest, (row[column] as NSString).size(withAttributes: [.font: style.font]).width)
         }
         if widest == 0 { return Self.fillerWidth }
-        return min(max(ceil(widest) + 14, 40), 480)
+        return min(max(ceil(widest) + style.fitExtra, 40), 480)
     }
 
     private func updateEdges() {
@@ -197,6 +195,25 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     func fitColumn(_ column: Int) { setWidth(fittingWidth(column), of: column) }
+
+    /// Widths follow the size of the type, also those set by hand, and the top row stays in place.
+    func setStyle(_ new: TableStyle) {
+        guard new != style else { return }
+        commitEditing()
+        let old = style
+        let clip = scrollView.contentView
+        let topRow = clip.bounds.minY / old.rowHeight
+        style = new
+        let ratio = new.font.pointSize / old.font.pointSize
+        widths = widths.map { max(24, round(($0 - old.fitExtra) * ratio + new.fitExtra)) }
+        updateEdges()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: topRow * new.rowHeight))
+        scrollView.reflectScrolledClipView(clip)
+        redraw()
+        window?.invalidateCursorRects(for: columnHeader)
+    }
 
     // MARK: Changes to the data
 
@@ -322,7 +339,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         select(position)
         editedPosition = selection.focus
         let field = NSTextField(string: text ?? self.text(at: editedPosition))
-        field.font = editedPosition.row < 0 ? Self.headerFont : Self.font
+        field.font = editedPosition.row < 0 ? style.headerFont : style.font
         field.isBordered = false
         field.drawsBackground = true
         field.backgroundColor = GridColors.background
@@ -341,9 +358,13 @@ final class SheetView: NSView, NSTextFieldDelegate {
         guard let editor else { return }
         var frame = rect(of: editedPosition)
         if editedPosition.row < 0 {
-            frame.origin = NSPoint(x: frame.minX - scrollView.contentView.bounds.minX, y: Self.rowHeight)
+            frame.origin = NSPoint(x: frame.minX - scrollView.contentView.bounds.minX, y: style.rowHeight)
         }
-        editor.frame = NSRect(x: frame.minX, y: frame.minY + 1, width: max(frame.width - 1, 60), height: frame.height - 2)
+        // The field draws its text a little inset by itself.
+        let inset = style.padding - 4
+        let height = ceil(style.font.ascender - style.font.descender) + 2
+        editor.frame = NSRect(x: frame.minX + inset, y: frame.minY + floor((frame.height - height) / 2),
+                              width: max(frame.width - 1 - inset, 60), height: height)
     }
 
     private func closeEditor() {

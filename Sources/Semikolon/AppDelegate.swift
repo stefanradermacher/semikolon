@@ -24,6 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         withExtendedLifetime(delegate) { app.run() }
     }
 
+    private lazy var settings = SettingsWindowController()
+
+    @objc func showSettings(_ sender: Any?) { settings.showWindow(sender) }
+
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 
     /// Started without a file: the Open dialog is the useful start for a CSV editor.

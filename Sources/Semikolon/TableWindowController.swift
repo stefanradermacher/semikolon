@@ -18,6 +18,10 @@ import AppKit
 final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var sheet: SheetView?
     private let statusBar = StatusBar()
+    /// Chosen in the View menu for this window; nil follows the preference.
+    private var chosenStyle: TableStyle?
+
+    private var style: TableStyle { chosenStyle ?? .preferred }
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
 
@@ -31,12 +35,14 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         super.init(window: window)
         shouldCascadeWindows = true
         window.center()
+        NotificationCenter.default.addObserver(self, selector: #selector(applyStyle),
+                                               name: TableStyle.preferenceDidChange, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private func makeSheet(for document: CSVDocument) -> SheetView {
-        let sheet = SheetView(document: document)
+        let sheet = SheetView(document: document, style: style)
         let content = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 640))
         sheet.frame = NSRect(x: 0, y: StatusBar.height, width: 1000, height: 640 - StatusBar.height)
         sheet.autoresizingMask = [.width, .height]
@@ -73,6 +79,20 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     func commitEditing() { sheet?.commitEditing() }
+
+    // MARK: Style
+
+    @objc private func applyStyle() { sheet?.setStyle(style) }
+
+    @objc func useStandardStyle(_ sender: Any?) {
+        chosenStyle = .standard
+        applyStyle()
+    }
+
+    @objc func useCompactStyle(_ sender: Any?) {
+        chosenStyle = .compact
+        applyStyle()
+    }
 
     // MARK: Rows and columns
 
@@ -125,6 +145,12 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(useStandardStyle(_:)):
+            item.state = style == .standard ? .on : .off
+            return true
+        case #selector(useCompactStyle(_:)):
+            item.state = style == .compact ? .on : .off
+            return true
         case #selector(toggleHeaderRow(_:)):
             item.state = csvDocument?.hasHeaderRow == true ? .on : .off
             return true

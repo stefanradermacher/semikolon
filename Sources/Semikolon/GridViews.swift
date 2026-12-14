@@ -15,7 +15,7 @@
 import AppKit
 
 /// Text in one cell: a single line, cut off at the right edge.
-private func drawText(_ text: String, in rect: NSRect, font: NSFont, color: NSColor = .labelColor,
+private func drawText(_ text: String, in rect: NSRect, padding: CGFloat, font: NSFont, color: NSColor = .labelColor,
                   alignment: NSTextAlignment = .left) {
     guard !text.isEmpty else { return }
     let style = NSMutableParagraphStyle()
@@ -23,7 +23,8 @@ private func drawText(_ text: String, in rect: NSRect, font: NSFont, color: NSCo
     style.alignment = alignment
     let line = text.contains(where: \.isNewline) ? text.split(whereSeparator: \.isNewline).joined(separator: " ⏎ ") : text
     let height = ceil(font.ascender - font.descender)
-    let box = NSRect(x: rect.minX + 4, y: rect.minY + floor((rect.height - height) / 2), width: rect.width - 7, height: height)
+    let box = NSRect(x: rect.minX + padding, y: rect.minY + floor((rect.height - height) / 2), width: rect.width - 2 * padding + 1,
+                     height: height)
     (line as NSString).draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
                             attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
 }
@@ -52,7 +53,7 @@ final class CellsView: NSView, NSMenuItemValidation {
     override func draw(_ dirtyRect: NSRect) {
         let area = dirtyRect.intersection(bounds)
         fillRect(area, GridColors.background)
-        let height = SheetView.rowHeight
+        let height = sheet.style.rowHeight
         let firstRow = max(0, Int(area.minY / height)), lastRow = Int(area.maxY / height)
         let firstColumn = sheet.column(at: max(0, area.minX)), lastColumn = sheet.column(at: area.maxX)
         let rows = sheet.selectedRowRange, columns = sheet.selectedColumnRange
@@ -66,7 +67,7 @@ final class CellsView: NSView, NSMenuItemValidation {
                     fillRect(rect, isFocus ? GridColors.focus : GridColors.range)
                 }
                 if row < sheet.dataRows, column < sheet.dataColumns {
-                    drawText(sheet.text(at: position), in: rect, font: SheetView.font)
+                    drawText(sheet.text(at: position), in: rect, padding: sheet.style.padding, font: sheet.style.font)
                 }
             }
         }
@@ -80,7 +81,7 @@ final class CellsView: NSView, NSMenuItemValidation {
 
     private func position(of event: NSEvent) -> GridPosition {
         let point = convert(event.locationInWindow, from: nil)
-        return GridPosition(row: max(0, Int(floor(point.y / SheetView.rowHeight))), column: sheet.column(at: max(0, point.x)))
+        return GridPosition(row: max(0, Int(floor(point.y / sheet.style.rowHeight))), column: sheet.column(at: max(0, point.x)))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -142,7 +143,7 @@ final class CellsView: NSView, NSMenuItemValidation {
     override func scrollPageUp(_ sender: Any?) { sheet.move(rows: -page, columns: 0) }
     override func scrollPageDown(_ sender: Any?) { sheet.move(rows: page, columns: 0) }
 
-    private var page: Int { max(1, Int(visibleRect.height / SheetView.rowHeight) - 1) }
+    private var page: Int { max(1, Int(visibleRect.height / sheet.style.rowHeight) - 1) }
 
     private func jump(row: Int? = nil, column: Int? = nil) {
         sheet.select(GridPosition(row: row ?? sheet.selection.focus.row, column: column ?? sheet.selection.focus.column))
@@ -171,7 +172,7 @@ final class ColumnHeaderView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         fillRect(bounds, GridColors.header)
-        let height = SheetView.rowHeight
+        let height = sheet.style.rowHeight
         let first = sheet.column(at: max(0, offset)), last = sheet.column(at: max(0, offset + bounds.width))
         let selected = sheet.selectedColumnRange
         if sheet.headerOffset == 1 {
@@ -181,7 +182,7 @@ final class ColumnHeaderView: NSView {
             let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
             let number = NSRect(x: x, y: 0, width: width, height: height)
             if selected.contains(column) { fillRect(number, GridColors.headerSelected) }
-            drawText(String(column), in: number, font: SheetView.numberFont, color: .secondaryLabelColor, alignment: .center)
+            drawText(String(column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
             if sheet.headerOffset == 1 {
                 let cell = NSRect(x: x, y: height, width: width, height: height)
                 let position = GridPosition(row: -1, column: column)
@@ -189,7 +190,7 @@ final class ColumnHeaderView: NSView {
                     let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
                     fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
                 }
-                if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, font: SheetView.headerFont) }
+                if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, padding: sheet.style.padding, font: sheet.style.headerFont) }
             }
             fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
         }
@@ -214,7 +215,7 @@ final class ColumnHeaderView: NSView {
             let x = sheet.left(of: column + 1) - offset
             if x > bounds.width + 4 { break }
             if x >= -4 {
-                addCursorRect(NSRect(x: x - 4, y: 0, width: 8, height: SheetView.rowHeight), cursor: .resizeLeftRight)
+                addCursorRect(NSRect(x: x - 4, y: 0, width: 8, height: sheet.style.rowHeight), cursor: .resizeLeftRight)
             }
         }
     }
@@ -225,7 +226,7 @@ final class ColumnHeaderView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         let column = sheet.column(at: max(0, point.x + offset))
         let extend = event.modifierFlags.contains(.shift)
-        if point.y < SheetView.rowHeight {
+        if point.y < sheet.style.rowHeight {
             if let divided = divider(at: point.x) {
                 if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
                 window?.invalidateCursorRects(for: self)
@@ -272,14 +273,14 @@ final class RowHeaderView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         fillRect(bounds, GridColors.header)
-        let height = SheetView.rowHeight
+        let height = sheet.style.rowHeight
         let first = Int(floor(offset / height)), last = Int((offset + bounds.height) / height)
         let selected = sheet.selectedRowRange
         for row in first...max(first, last) {
             let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
             if row >= 0 {
                 if selected.contains(row) { fillRect(rect, GridColors.headerSelected) }
-                drawText(String(row + 1), in: rect, font: SheetView.numberFont, color: .secondaryLabelColor)
+                drawText(String(row + 1), in: rect, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor)
             }
             fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
         }
@@ -287,7 +288,7 @@ final class RowHeaderView: NSView {
     }
 
     private func row(of event: NSEvent) -> Int {
-        max(0, Int(floor((convert(event.locationInWindow, from: nil).y + offset) / SheetView.rowHeight)))
+        max(0, Int(floor((convert(event.locationInWindow, from: nil).y + offset) / sheet.style.rowHeight)))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -320,9 +321,9 @@ final class CornerView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         fillRect(bounds, GridColors.header)
-        let height = SheetView.rowHeight
+        let height = sheet.style.rowHeight
         if sheet.headerOffset == 1 {
-            drawText("0", in: NSRect(x: 0, y: height, width: bounds.width, height: height), font: SheetView.numberFont,
+            drawText("0", in: NSRect(x: 0, y: height, width: bounds.width, height: height), padding: sheet.style.padding, font: sheet.style.numberFont,
                  color: .secondaryLabelColor)
             fillRect(NSRect(x: 0, y: height - 1, width: bounds.width, height: 1), GridColors.line)
         }
