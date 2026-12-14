@@ -50,6 +50,19 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         window.center()
         NotificationCenter.default.addObserver(self, selector: #selector(applyStyle),
                                                name: TableStyle.preferenceDidChange, object: nil)
+        // Closing a window or quitting: keep how the file was looked at.
+        NotificationCenter.default.addObserver(self, selector: #selector(remember),
+                                               name: NSWindow.willCloseNotification, object: window)
+        NotificationCenter.default.addObserver(self, selector: #selector(remember),
+                                               name: NSApplication.willTerminateNotification, object: nil)
+    }
+
+    @objc func remember() {
+        guard let url = csvDocument?.fileURL, let sheet else { return }
+        var view = sheet.fileView
+        view.style = chosenStyle?.rawValue
+        view.labels = chosenLabels?.rawValue
+        FileMemory.remember(view, of: url)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -103,8 +116,16 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     /// Builds the grid anew, after opening or reverting.
     func reload() {
         guard let document = csvDocument else { return }
+        // Reverting keeps what is on screen.
+        remember()
+        let remembered = document.fileURL.flatMap(FileMemory.view(of:))
+        chosenStyle = remembered?.style.flatMap(TableStyle.init) ?? chosenStyle
+        chosenLabels = remembered?.labels.flatMap(ColumnLabels.init) ?? chosenLabels
         let sheet = sheet ?? makeSheet(for: document)
+        sheet.setStyle(look)
+        sheet.columnLabels = columnLabels
         sheet.reload()
+        if let remembered { sheet.restore(remembered) }
         window?.makeFirstResponder(sheet.cellsView)
     }
 

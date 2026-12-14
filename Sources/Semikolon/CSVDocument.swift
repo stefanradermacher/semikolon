@@ -578,7 +578,11 @@ final class CSVDocument: NSDocument {
     override func save(to url: URL, ofType typeName: String, for operation: NSDocument.SaveOperationType,
                        completionHandler: @escaping (Error?) -> Void) {
         commitEditing()
-        super.save(to: url, ofType: typeName, for: operation, completionHandler: completionHandler)
+        super.save(to: url, ofType: typeName, for: operation) { [weak self] error in
+            // A file saved under a new name takes its view along.
+            for case let controller as TableWindowController in self?.windowControllers ?? [] { controller.remember() }
+            completionHandler(error)
+        }
     }
 
     override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?,

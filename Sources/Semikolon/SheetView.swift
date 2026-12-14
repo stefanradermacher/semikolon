@@ -332,6 +332,31 @@ final class SheetView: NSView, NSTextFieldDelegate {
         window?.invalidateCursorRects(for: columnHeader)
     }
 
+    // MARK: Remembering
+
+    /// The part of the view that belongs to the grid.
+    var fileView: FileView {
+        FileView(widths: widths.map(Double.init), sample: Double(style.sampleWidth), hidden: Array(hiddenColumns))
+    }
+
+    /// Widths are only taken over while the file still has as many columns.
+    func restore(_ view: FileView) {
+        guard view.widths.count == dataColumns, view.sample > 0 else { return }
+        let ratio = style.sampleWidth / CGFloat(view.sample)
+        widths = view.widths.map { max(24, abs(ratio - 1) < 0.001 ? CGFloat($0) : round((CGFloat($0) - style.fitExtra) * ratio + style.fitExtra)) }
+        hiddenColumns = IndexSet(view.hidden.filter { $0 < dataColumns })
+        if hiddenColumns.count >= dataColumns { hiddenColumns = [] }
+        updateEdges()
+        var column = 0
+        while isHidden(column) { column += 1 }
+        selection = GridSelection(kind: .cells, anchor: GridPosition(row: 0, column: column),
+                                  focus: GridPosition(row: 0, column: column))
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        sizeCells()
+        selectionChanged?()
+    }
+
     // MARK: Changes to the data
 
     /// After opening or reverting: all widths anew, the first cell selected.
