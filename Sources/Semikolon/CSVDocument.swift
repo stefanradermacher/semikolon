@@ -591,6 +591,25 @@ final class CSVDocument: NSDocument {
         }
     }
 
+    // MARK: Printing
+
+    override func printOperation(withSettings settings: [NSPrintInfo.AttributeKey: Any]) throws -> NSPrintOperation {
+        commitEditing()
+        guard let view = windowControllers.lazy.compactMap({ ($0 as? TableWindowController)?.printView() }).first else {
+            throw CocoaError(.featureUnsupported)
+        }
+        let info = printInfo.copy() as! NSPrintInfo
+        info.dictionary().addEntries(from: settings)
+        info.isHorizontallyCentered = false
+        info.isVerticallyCentered = false
+        for margin in [\NSPrintInfo.leftMargin, \.rightMargin, \.topMargin, \.bottomMargin] { info[keyPath: margin] = 36 }
+        view.paginate(info)
+        let operation = NSPrintOperation(view: view, printInfo: info)
+        operation.printPanel.options.formUnion([.showsPaperSize, .showsOrientation])
+        operation.printPanel.addAccessoryController(PrintOptions(view))
+        return operation
+    }
+
     // MARK: Appending files
 
     /// The cells of another file, read as it would be opened.

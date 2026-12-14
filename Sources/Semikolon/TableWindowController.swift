@@ -426,6 +426,18 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { write() } }
     }
 
+    /// What is shown, for the printer: the visible rows and columns under the header line.
+    func printView() -> PrintView? {
+        guard let sheet, let document = csvDocument else { return nil }
+        let records = sheet.visibleRecords.filter { $0 >= sheet.headerOffset && $0 < document.rows.count }
+        let columns = sheet.visibleColumns
+        let titles = columns.map { sheet.headerOffset > 0 ? document.cell(row: 0, column: $0) : columnTitles[$0] }
+        return PrintView(titles: titles, widths: columns.map(sheet.width(of:)), rowCount: records.count, look: look,
+                         name: document.displayName) { row, column in
+            document.cell(row: records[row], column: columns[column])
+        }
+    }
+
     @objc func hideColumns(_ sender: Any?) { sheet?.hideSelectedColumns() }
     @objc func showAllColumns(_ sender: Any?) { sheet?.showAllColumns() }
 
