@@ -39,7 +39,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Spaltenwerkzeuge: sortieren, Kurzinfos, Werteliste zum Filtern
 - [x] Spalten und Zeilen fixieren (Kopfzeile: schon vorhanden)
 - [x] Ansicht je Datei merken (statt „Verhalten je Dateiendung“): Spaltenbreiten, ausgeblendete und
-      fixierte Spalten und Zeilen, Stil, Spaltentitel. Das Trennzeichen erst, wenn man es wählen kann.
+      fixierte Spalten und Zeilen, Stil, Spaltentitel. Trennzeichen und Kodierung seit Block 7.
 - Weggelassen: Befehlssuche (Menü „Hilfe“), eigene Tastenkürzel (Systemeinstellungen), Farbschemata
   (hell und dunkel folgen dem System)
 
@@ -57,17 +57,19 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Skripte und Makros
 - [ ] Externe Programme aufrufen
 
-## 7. Dateien und Formate — offen
+## 7. Dateien und Formate — gebaut (Builds 33–39)
 
-- [ ] Trennzeichen, Kodierung, Zeilenende erkennen (vorhanden, Wahl von Hand fehlt)
-- [ ] Fehlerhaft formatierte Dateien verkraften
-- [ ] Bei Änderungen von außen neu laden
-- [ ] RFC 4180 (wahlweise streng)
-- [ ] Dateien und Ordner hineinziehen
-- [ ] Dateien teilen und zusammenführen
-- [ ] Datei im Programm duplizieren, umbenennen, löschen
-- [ ] Drucken und als PDF sichern
-- [ ] Markdown- und HTML-Tabellen kopieren und einsetzen
+- [x] Trennzeichen, Kodierung, Zeilenende: erkannt und wählbar („Neu einlesen mit“, „Sichern mit“,
+      Statuszeile); die Lesart wird je Datei gemerkt
+- [x] Fehlerhafte Dateien: Hinweisbalken mit „Zeigen“
+- [x] Bei Änderungen von außen neu laden
+- [x] Dateien ins Fenster ziehen (keine Ordner)
+- [x] Dateien teilen (nach Zeilenzahl oder Spaltenwerten, Kopfzeile in jeder Datei) und anhängen
+      (Zuordnung nach Kopfzeilen)
+- [x] Duplizieren und Umbenennen
+- [x] Drucken und als PDF sichern
+- [x] Markdown- und HTML-Tabellen kopieren und einsetzen
+- Weggelassen: eigener strenger RFC-4180-Modus (der Hinweisbalken nennt Verstöße), Löschen (Finder)
 
 ## 8. Datenwerkzeuge — offen
 

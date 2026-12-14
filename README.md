@@ -28,6 +28,13 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Fixieren:** Spalten und Zeilen bleiben beim Scrollen stehen („Bis hier fixieren“ im Kontextmenü).
 - **Eingabevorschläge** beim Tippen aus den Werten der Spalte, abschaltbar.
 - **Ansicht je Datei:** Spaltenbreiten, ausgeblendete und fixierte Spalten und Stil werden je Datei gemerkt; die Datei selbst bleibt unberührt.
+- **Dateiformat:** Trennzeichen, Kodierung und Zeilenende werden erkannt und lassen sich wählen, beim Einlesen wie beim Sichern.
+- **Fehlerhafte Dateien:** Ein Hinweisbalken nennt ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen und springt hin.
+- **Änderungen von außen** werden neu geladen; bei eigenen Änderungen fragt Semikolon nach.
+- **Markdown und HTML:** Auswahl als Tabelle kopieren, solche Tabellen auf Zellen einsetzen.
+- **Teilen und anhängen:** Eine Datei nach Zeilenzahl oder Spaltenwerten aufteilen (jede mit Kopfzeile), andere Dateien nach Spaltennamen anhängen.
+- **Drucken und PDF** mit Kopfzeile auf jeder Seite, wahlweise auf Seitenbreite.
+- Duplizieren, Umbenennen und Öffnen durch Hineinziehen.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.
