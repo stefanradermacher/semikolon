@@ -27,7 +27,8 @@ enum CSV {
     private static let lf = UInt8(ascii: "\n")
     private static let cr = UInt8(ascii: "\r")
 
-    static func parse(_ bytes: [UInt8], delimiter: UInt8) -> [[String]] {
+    /// `progress` is told now and then how much of the text is done, from 0 to 1.
+    static func parse(_ bytes: [UInt8], delimiter: UInt8, progress: ((Double) -> Void)? = nil) -> [[String]] {
         var rows: [[String]] = []
         var row: [String] = []
         var field: [UInt8] = []
@@ -40,7 +41,12 @@ enum CSV {
             field.removeAll(keepingCapacity: true)
         }
 
+        var mark = progress == nil ? Int.max : 0
         while i < count {
+            if i >= mark {
+                progress?(Double(i) / Double(count))
+                mark = i + count / 50 + 1
+            }
             let byte = bytes[i]
             if inQuotes {
                 if byte == quote {

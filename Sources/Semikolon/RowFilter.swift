@@ -71,9 +71,20 @@ struct RowFilter: Equatable {
         let range = first..<max(first, rows.count)
         let tests = conditions.compactMap { test(for: $0, rows: rows, range: range) }
         guard !tests.isEmpty else { return nil }
-        return range.filter { record in
-            matchesAll ? tests.allSatisfy { $0(rows[record]) } : tests.contains { $0(rows[record]) }
+        // The records are shared out among the processor's cores; the tests only read.
+        let matchesAll = matchesAll, count = range.count
+        let parts = max(1, min(count, ProcessInfo.processInfo.activeProcessorCount * 4))
+        var found = [[Int]](repeating: [], count: parts)
+        found.withUnsafeMutableBufferPointer { results in
+            nonisolated(unsafe) let results = results
+            nonisolated(unsafe) let tests = tests
+            DispatchQueue.concurrentPerform(iterations: parts) { part in
+                results[part] = (first + count * part / parts..<first + count * (part + 1) / parts).filter { record in
+                    matchesAll ? tests.allSatisfy { $0(rows[record]) } : tests.contains { $0(rows[record]) }
+                }
+            }
         }
+        return Array(found.joined())
     }
 
     /// The condition as a function of a record; nil while it is incomplete.
@@ -110,9 +121,9 @@ struct RowFilter: Equatable {
             for record in range { counts[key(cell(rows[record])), default: 0] += 1 }
             return { (counts[key(cell($0))] ?? 0 > 1) == (comparison == .isDuplicate) }
         case .contains:
-            return { cell($0).range(of: value, options: options) != nil }
+            return { (cell($0) as NSString).range(of: value, options: options).location != NSNotFound }
         case .notContains:
-            return { cell($0).range(of: value, options: options) == nil }
+            return { (cell($0) as NSString).range(of: value, options: options).location == NSNotFound }
         case .beginsWith:
             return { cell($0).range(of: value, options: options.union(.anchored)) != nil }
         case .endsWith:

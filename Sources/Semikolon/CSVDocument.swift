@@ -39,9 +39,34 @@ final class CSVDocument: NSDocument {
         UserDefaults.standard.set(files.sorted(), forKey: Self.noHeaderFilesKey)
     }
 
+    /// Above this size a file takes long enough to read that the app says so.
+    private static let largeFile = 20_000_000
+    private var progress: ProgressPanel?
+
+    /// Files are read off the main thread, so that the app stays usable meanwhile.
+    override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { true }
+
     override func read(from url: URL, ofType typeName: String) throws {
-        try super.read(from: url, ofType: typeName)
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        if size > Self.largeFile, !Thread.isMainThread {
+            let name = url.lastPathComponent
+            DispatchQueue.main.sync {
+                progress = ProgressPanel(String(localized: "„\(name)“ wird geöffnet …"))
+                progress?.orderFront()
+            }
+        }
+        do {
+            try super.read(from: url, ofType: typeName)
+        } catch {
+            DispatchQueue.main.async { [self] in closeProgress() }
+            throw error
+        }
         hasHeaderRow = !(UserDefaults.standard.stringArray(forKey: Self.noHeaderFilesKey) ?? []).contains(url.path)
+    }
+
+    private func closeProgress() {
+        progress?.close()
+        progress = nil
     }
 
     /// The file changes only with ⌘S.
@@ -51,6 +76,7 @@ final class CSVDocument: NSDocument {
         let controller = TableWindowController()
         addWindowController(controller)
         controller.reload()
+        closeProgress()
     }
 
     // MARK: Reading and writing
@@ -85,16 +111,26 @@ final class CSVDocument: NSDocument {
         delimiter = isTabSeparated && bytes.contains(CSV.tab) ? CSV.tab : CSV.detectDelimiter(bytes)
         lineEnding = CSV.detectLineEnding(bytes)
         endsWithNewline = bytes.last == UInt8(ascii: "\n") || bytes.last == UInt8(ascii: "\r")
-        rows = CSV.parse(bytes, delimiter: delimiter)
+        let panel = progress
+        rows = CSV.parse(bytes, delimiter: delimiter, progress: panel.map { panel in
+            { share in DispatchQueue.main.async { panel.show(share) } }
+        })
         if rows.isEmpty { rows = [[""]] }
         columnCount = rows.map(\.count).max() ?? 1
     }
+
+    /// Saving does not hold up the window: the table is taken as it is, and written from the side.
+    override func canAsynchronouslyWrite(to url: URL, ofType typeName: String,
+                                         for saveOperation: NSDocument.SaveOperationType) -> Bool { true }
 
     override func data(ofType typeName: String) throws -> Data {
         if UTType(typeName)?.conforms(to: .tabSeparatedText) == true, delimiter == CSV.comma {
             delimiter = CSV.tab
         }
-        return try encoded(rows, delimiter: delimiter)
+        let table = rows, delimiter = delimiter
+        // From here on the table may be edited again; `table` keeps what is being saved.
+        unblockUserInteraction()
+        return try encoded(table, delimiter: delimiter)
     }
 
     /// Only these records and columns, written like the document itself.
@@ -294,6 +330,54 @@ final class CSVDocument: NSDocument {
         }
     }
 
+    /// What undoing a column change needs: where each old column is afterwards, the values of those
+    /// that are gone or altered, and the length of every record. A copy of the table would cost as
+    /// much memory as the table itself, for every single change.
+    private struct ColumnMemory {
+        let positions: [Int?]
+        let saved: [Int: [String]]
+        let lengths: [Int32]
+
+        func restore(_ rows: [[String]]) -> [[String]] {
+            rows.indices.map { record in
+                let row = rows[record]
+                return (0..<Int(lengths[record])).map { column in
+                    guard let position = positions[column] else { return saved[column]![record] }
+                    return position < row.count ? row[position] : ""
+                }
+            }
+        }
+    }
+
+    /// Changes the columns. `positions` names for every old column where it is found unchanged
+    /// afterwards, nil if it is gone or altered; `transform` builds the new rows.
+    private func changeColumns(_ actionName: String, positions: [Int?], change: IndexChange, select: Selection?,
+                               transform: @escaping () -> [[String]]) {
+        var saved: [Int: [String]] = [:]
+        for (column, position) in positions.enumerated() where position == nil {
+            saved[column] = rows.map { column < $0.count ? $0[column] : "" }
+        }
+        let memory = ColumnMemory(positions: positions, saved: saved, lengths: rows.map { Int32($0.count) })
+        show(transform(), columns: change, select: select)
+        undoManager?.registerUndo(withTarget: self) { document in
+            document.show(memory.restore(document.rows), columns: change.reversed, select: nil)
+            // Redoing is doing the same again on the restored table.
+            document.undoManager?.registerUndo(withTarget: document) {
+                $0.changeColumns(actionName, positions: positions, change: change, select: select, transform: transform)
+            }
+            document.undoManager?.setActionName(actionName)
+        }
+        undoManager?.setActionName(actionName)
+    }
+
+    private func show(_ newRows: [[String]], columns: IndexChange, select: Selection?) {
+        rows = newRows
+        columnCount = max(1, rows.map(\.count).max() ?? 1)
+        for case let controller as TableWindowController in windowControllers {
+            controller.structureChanged(columns: columns, records: .none, select: select)
+        }
+    }
+
     func insertRows(at index: Int, count: Int) {
         guard count > 0 else { return }
         let index = min(max(index, 0), rows.count)
@@ -315,22 +399,28 @@ final class CSVDocument: NSDocument {
     func insertColumns(at index: Int, count: Int) {
         guard count > 0 else { return }
         let index = min(max(index, 0), columnCount)
-        var new = rows
-        let blank = Array(repeating: "", count: count)
-        // A record shorter than the new column has nothing after it to move.
-        for row in new.indices where index <= new[row].count { new[row].insert(contentsOf: blank, at: index) }
         let added = IndexSet(integersIn: index..<index + count)
-        apply(new, actionName: String(localized: "Spalten einfügen"), columns: .inserted(added), select: .columns(added))
+        changeColumns(String(localized: "Spalten einfügen"), positions: (0..<columnCount).map { $0 < index ? $0 : $0 + count },
+                      change: .inserted(added), select: .columns(added)) { [unowned self] in
+            var new = rows
+            let blank = Array(repeating: "", count: count)
+            // A record shorter than the new column has nothing after it to move.
+            for row in new.indices where index <= new[row].count { new[row].insert(contentsOf: blank, at: index) }
+            return new
+        }
     }
 
     func deleteColumns(_ indexes: IndexSet) {
         guard !indexes.isEmpty else { return }
-        var new = rows
-        for row in new.indices {
-            for index in indexes.reversed() where index < new[row].count { new[row].remove(at: index) }
+        let positions = (0..<columnCount).map { indexes.contains($0) ? nil : $0 - indexes.count(in: 0..<$0) }
+        changeColumns(String(localized: "Spalten löschen"), positions: positions, change: .removed(indexes), select: nil) { [unowned self] in
+            var new = rows
+            for row in new.indices {
+                for index in indexes.reversed() where index < new[row].count { new[row].remove(at: index) }
+            }
+            if new.allSatisfy(\.isEmpty) { new = new.map { _ in [""] } }
+            return new
         }
-        if new.allSatisfy(\.isEmpty) { new = new.map { _ in [""] } }
-        apply(new, actionName: String(localized: "Spalten löschen"), columns: .removed(indexes))
     }
 
     // MARK: Moving and duplicating
@@ -370,8 +460,10 @@ final class CSVDocument: NSDocument {
         let order = order(of: columnCount, moving: indexes, to: destination)
         guard order != Array(0..<columnCount) else { return }
         let start = destination - indexes.count(in: 0..<destination)
-        apply(rearranged(order, added: 0), actionName: String(localized: "Spalten verschieben"), columns: .reordered(order),
-              select: .columns(IndexSet(integersIn: start..<start + indexes.count)))
+        changeColumns(String(localized: "Spalten verschieben"), positions: (0..<columnCount).map { order.firstIndex(of: $0) },
+                      change: .reordered(order), select: .columns(IndexSet(integersIn: start..<start + indexes.count))) { [unowned self] in
+            rearranged(order, added: 0)
+        }
     }
 
     /// Copies of the rows, right after the last of them.
@@ -389,19 +481,31 @@ final class CSVDocument: NSDocument {
         var order = Array(0..<columnCount)
         order.insert(contentsOf: indexes, at: last + 1)
         let copies = IndexSet(integersIn: last + 1..<last + 1 + indexes.count)
-        apply(rearranged(order, added: indexes.count), actionName: String(localized: "Spalten duplizieren"),
-              columns: .inserted(copies), select: .columns(copies))
+        changeColumns(String(localized: "Spalten duplizieren"), positions: (0..<columnCount).map { order.firstIndex(of: $0) },
+                      change: .inserted(copies), select: .columns(copies)) { [unowned self] in
+            rearranged(order, added: indexes.count)
+        }
     }
 
     // MARK: Sorting
 
     /// Rearranges the records below the header by the values of one column.
     func sort(by column: Int, ascending: Bool) {
+        guard let values = sortValues(of: column) else { return }
+        sort(inOrder: CellValue.order(of: values, ascending: ascending))
+    }
+
+    /// What a sort goes by; nil if there is nothing to sort. The order may be worked out elsewhere.
+    func sortValues(of column: Int) -> [String]? {
         let first = hasHeaderRow ? 1 : 0
-        guard rows.count > first + 1, column < columnCount else { return }
-        let values = rows[first...].map { column < $0.count ? $0[column] : "" }
-        let order = CellValue.order(of: values, ascending: ascending)
-        guard order != Array(values.indices) else { return }
+        guard rows.count > first + 1, column < columnCount else { return nil }
+        return rows[first...].map { column < $0.count ? $0[column] : "" }
+    }
+
+    /// Puts the records below the header into this order.
+    func sort(inOrder order: [Int]) {
+        let first = hasHeaderRow ? 1 : 0
+        guard order.count == rows.count - first, order != Array(order.indices) else { return }
         apply(Array(rows[..<first]) + order.map { rows[first + $0] }, actionName: String(localized: "Sortieren"),
               records: .reordered(Array(0..<first) + order.map { first + $0 }))
     }
@@ -426,39 +530,42 @@ final class CSVDocument: NSDocument {
             column < record.count ? max(width, Self.split(record[column], by: separator).count) : width
         }
         guard width > 1 else { return }
-        let new = rows.enumerated().map { index, record -> [String] in
-            guard column < record.count else { return record }
-            var parts: [String]
-            if index < first {
-                parts = (1...width).map { record[column].isEmpty ? "" : "\(record[column]) \($0)" }
-            } else {
-                parts = Self.split(record[column], by: separator)
-                parts += Array(repeating: "", count: width - parts.count)
-            }
-            var result = record
-            result.replaceSubrange(column...column, with: parts)
-            return result
-        }
         let added = IndexSet(integersIn: column..<column + width)
-        apply(new, actionName: String(localized: "Spalte teilen"),
-              columns: .replaced(removed: [column], inserted: added), select: .columns(added))
+        let positions = (0..<columnCount).map { $0 == column ? nil : $0 < column ? $0 : $0 + width - 1 }
+        changeColumns(String(localized: "Spalte teilen"), positions: positions,
+                      change: .replaced(removed: [column], inserted: added), select: .columns(added)) { [unowned self] in
+            rows.enumerated().map { index, record -> [String] in
+                guard column < record.count else { return record }
+                var parts: [String]
+                if index < first {
+                    parts = (1...width).map { record[column].isEmpty ? "" : "\(record[column]) \($0)" }
+                } else {
+                    parts = Self.split(record[column], by: separator)
+                    parts += Array(repeating: "", count: width - parts.count)
+                }
+                var result = record
+                result.replaceSubrange(column...column, with: parts)
+                return result
+            }
+        }
     }
 
     /// Joins the columns into the first of them.
     func joinColumns(_ indexes: IndexSet, with separator: String) {
         guard indexes.count > 1, let target = indexes.first else { return }
-        let new = rows.map { record -> [String] in
-            guard target < record.count else {
-                // A short record grows only if it has something to join, which it cannot have here.
-                return record
+        let removed = indexes.subtracting([target])
+        let positions = (0..<columnCount).map { indexes.contains($0) ? nil : $0 - removed.count(in: 0..<$0) }
+        changeColumns(String(localized: "Spalten verbinden"), positions: positions,
+                      change: .replaced(removed: indexes, inserted: [target]), select: .columns([target])) { [unowned self] in
+            rows.map { record -> [String] in
+                // A short record has nothing to join.
+                guard target < record.count else { return record }
+                var result = record
+                result[target] = Self.join(indexes.compactMap { $0 < record.count ? record[$0] : nil }, with: separator)
+                for index in removed.reversed() where index < result.count { result.remove(at: index) }
+                return result
             }
-            var result = record
-            result[target] = Self.join(indexes.compactMap { $0 < record.count ? record[$0] : nil }, with: separator)
-            for index in indexes.reversed() where index != target && index < result.count { result.remove(at: index) }
-            return result
         }
-        apply(new, actionName: String(localized: "Spalten verbinden"),
-              columns: .replaced(removed: indexes, inserted: [target]), select: .columns([target]))
     }
 
     // MARK: Editing in progress

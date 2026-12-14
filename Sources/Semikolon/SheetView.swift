@@ -565,8 +565,22 @@ final class SheetView: NSView, NSTextFieldDelegate {
         guard column < dataColumns else { return }
         commitEditing()
         lastSort = (column, ascending)
-        document?.sort(by: column, ascending: ascending)
-        select(GridPosition(row: 0, column: column), kind: .columns)
+        guard let document, let values = document.sortValues(of: column) else { return }
+        let finish = { [weak self] (order: [Int]) in
+            document.sort(inOrder: order)
+            self?.select(GridPosition(row: 0, column: column), kind: .columns)
+        }
+        // A large table is sorted to the side, with a sheet over the window meanwhile.
+        guard values.count > 100_000, let window else { return finish(CellValue.order(of: values, ascending: ascending)) }
+        let panel = ProgressPanel(String(localized: "Sortieren …"))
+        panel.begin(on: window)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let order = CellValue.order(of: values, ascending: ascending)
+            DispatchQueue.main.async {
+                panel.close()
+                finish(order)
+            }
+        }
     }
 
     /// Ascending first, the other way round when the same column was sorted last.

@@ -26,9 +26,12 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Zeilen und Spalten ausblenden: nur Spalten; Zeilen über den Filter
 - [x] Ergebnis von Filter oder Sortierung als eigene Datei sichern: Ablage → Sichtbares exportieren
 
-## 3. Große Dateien — offen
+## 3. Große Dateien — erster Schritt gebaut (Build 24)
 
-- [ ] Schnelles Laden, wenig Speicher, mehr als eine Million Zeilen
+- [x] Mehr als eine Million Zeilen; Filtern und Suchen auf allen Kernen
+- [x] Sparsames Widerrufen bei Spaltenänderungen
+- [x] Fortschritt beim Öffnen und Sortieren; Sichern hält das Fenster nicht auf
+- [ ] Wenig Speicher (zurückgestellt: derzeit rund das Fünffache der Dateigröße)
 
 ## 4. Oberfläche — offen
 

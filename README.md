@@ -18,6 +18,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Bearbeiten:** Kopieren, Ausschneiden und Einsetzen (auch mit Numbers und Excel); Zeilen und Spalten verschieben (⌃⌘-Pfeile oder am Kopf ziehen), duplizieren (⌘D), mit ⌘-Klick mehrere wählen; Spalten teilen und verbinden. Die Befehle stehen auch im Kontextmenü der Zeilen- und Spaltenköpfe; welches Trennzeichen beim Kopieren verwendet wird, steht in den Einstellungen.
 - **Suchen und Ersetzen** (⌘F, ⌥⌘F): Treffer werden beim Tippen markiert, auch mit regulären Ausdrücken.
 - **Sortieren:** Doppelklick auf die Spaltennummer; Zahlen, auch mit Dezimalkomma, und Datumsangaben werden erkannt. Die Zeilen werden wirklich umgestellt.
+- **Große Dateien:** auch über eine Million Zeilen; Suchen und Filtern nutzen alle Kerne, beim Öffnen und Sortieren zeigt ein Balken den Fortschritt, gesichert wird im Hintergrund.
 - **Filtern** (⇧⌘F): mehrere Bedingungen je Spalte für Text, Zahlen und Datum, leer, mehrfach, RegEx, sowie „ist einer von“ und „enthält einen von“ mit Wertmarken (↩, ⇥ oder Semikolon) und Vorschlägen aus der Spalte. Die Datei bleibt unverändert.
 - **Spalten ausblenden** und **Sichtbares exportieren** (⇧⌘E) als eigene Datei.
 - **Tabs:** Weitere Dateien öffnen sich als Tabs im selben Fenster; beim Start erscheinen nur die Dateien, die du öffnest, nicht die vom letzten Mal.

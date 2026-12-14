@@ -1360,6 +1360,26 @@
           }
         }
       }
+    },
+    "„%@“ wird geöffnet …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening “%@”…"
+          }
+        }
+      }
+    },
+    "Sortieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorting…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
