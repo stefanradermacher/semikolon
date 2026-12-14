@@ -157,12 +157,43 @@ final class CSVDocument: NSDocument {
         apply(new, actionName: String(localized: "Inhalt löschen"))
     }
 
+    /// Writes a block with its top left cell at the start of `records` and `columns`; a single value
+    /// fills all of them. The table grows as far as needed.
+    func paste(_ block: [[String]], records: ClosedRange<Int>, columns: ClosedRange<Int>) {
+        let height = block.count, width = block.map(\.count).max() ?? 0
+        guard height > 0, width > 0 else { return }
+        let fills = height == 1 && width == 1
+        let targetRows = fills ? records : records.lowerBound...records.lowerBound + height - 1
+        let targetColumns = fills ? columns : columns.lowerBound...columns.lowerBound + width - 1
+
+        var new = rows
+        while new.count <= targetRows.upperBound { new.append(Array(repeating: "", count: columnCount)) }
+        for row in targetRows {
+            for column in targetColumns {
+                let line = fills ? block[0] : block[row - targetRows.lowerBound]
+                let index = fills ? 0 : column - targetColumns.lowerBound
+                let value = index < line.count ? line[index] : ""
+                if column >= new[row].count {
+                    if value.isEmpty, column < columnCount { continue }
+                    new[row] += Array(repeating: "", count: column + 1 - new[row].count)
+                }
+                new[row][column] = value
+            }
+        }
+        guard new != rows else { return }
+        let grown = new.map(\.count).max() ?? 1
+        let added = grown > columnCount ? ColumnChange.inserted(IndexSet(integersIn: columnCount..<grown)) : .none
+        apply(new, actionName: String(localized: "Einsetzen"), columns: added,
+              select: .cells(records: targetRows, columns: targetColumns))
+    }
+
     // MARK: Rows and columns
 
     /// What to select in the table after a structural change; indexes are data indexes.
     enum Selection {
         case rows(IndexSet)
         case columns(IndexSet)
+        case cells(records: ClosedRange<Int>, columns: ClosedRange<Int>)
     }
 
     /// Which columns a change added or took away, so that the others keep their widths.

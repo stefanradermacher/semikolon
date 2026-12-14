@@ -1,0 +1,74 @@
+# Funktionsliste
+
+Stefan hat den Funktionsumfang von Modern CSV als Vorlage gegeben (14.12.2026). Wir gehen die Punkte der Reihe nach durch: passt es zu Semikolon, und wie setzen wir es um? Gebaut wird ein Punkt erst, wenn er besprochen ist.
+
+Stand je Punkt: offen · entschieden · gebaut · verworfen
+
+## 1. Bearbeiten — in Besprechung
+
+Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeilen oder Spalten wählen; Inhalt leeren; Zeilen und Spalten einfügen und löschen; Widerrufen.
+
+- [ ] Kopieren, Ausschneiden, Einsetzen
+- [ ] Mehrfachauswahl (nicht zusammenhängend, ⌘-Klick)
+- [ ] Zeilen und Spalten verschieben
+- [ ] Zellen, Zeilen und Spalten ziehen und ablegen
+- [ ] Zeilen und Spalten duplizieren
+- [ ] Zellen und Spalten teilen und verbinden
+
+## 2. Suchen, Sortieren, Filtern — offen
+
+- [ ] Suchen mit Hervorhebung beim Tippen, reguläre Ausdrücke
+- [ ] Ersetzen mit Vorschau
+- [ ] Sortieren (Doppelklick auf die Spalte)
+- [ ] Filtern
+- [ ] Zeilen und Spalten ausblenden
+- [ ] Ergebnis von Filter oder Sortierung als eigene Datei sichern
+
+## 3. Große Dateien — offen
+
+- [ ] Schnelles Laden, wenig Speicher, mehr als eine Million Zeilen
+
+## 4. Oberfläche — offen
+
+- [ ] Eingabevorschläge
+- [ ] Spaltenwerkzeuge (Filtern, Sortieren, Auswerten je Spalte)
+- [ ] Befehlssuche (unscharf, für Befehle und Dateien)
+- [ ] Eigene Tastenkürzel
+- [ ] Farbschemata, hell und dunkel
+- [ ] Verhalten je Dateiendung
+- [ ] Kopfzeilen und -spalten fixieren (Kopfzeile: vorhanden)
+
+## 5. Auswertung — offen
+
+- [ ] Statistik (Mittelwert, Median, Varianz …)
+- [ ] Spaltenanalyse (Datentypen, leere Zellen)
+- [ ] Eindeutige Werte mit Häufigkeit
+- [ ] Pivot-Tabellen
+- [ ] Diagramme
+
+## 6. Erweiterungen — offen
+
+- [ ] Formeln (bei Modern CSV in Python)
+- [ ] Skripte und Makros
+- [ ] Externe Programme aufrufen
+
+## 7. Dateien und Formate — offen
+
+- [ ] Trennzeichen, Kodierung, Zeilenende erkennen (vorhanden, Wahl von Hand fehlt)
+- [ ] Fehlerhaft formatierte Dateien verkraften
+- [ ] Bei Änderungen von außen neu laden
+- [ ] RFC 4180 (wahlweise streng)
+- [ ] Dateien und Ordner hineinziehen
+- [ ] Dateien teilen und zusammenführen
+- [ ] Datei im Programm duplizieren, umbenennen, löschen
+- [ ] Drucken und als PDF sichern
+- [ ] Markdown- und HTML-Tabellen kopieren und einsetzen
+
+## 8. Datenwerkzeuge — offen
+
+- [ ] Mehrzeilige Zellen
+- [ ] Spalten vergleichen und abgleichen
+- [ ] Spalten nachschlagen
+- [ ] Datums- und Zeitformate umwandeln
+- [ ] Transponieren
+- [ ] Groß- und Kleinschreibung ändern

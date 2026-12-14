@@ -261,6 +261,10 @@ final class SheetView: NSView, NSTextFieldDelegate {
                 selection = GridSelection(kind: .columns, anchor: GridPosition(row: 0, column: first),
                                           focus: GridPosition(row: 0, column: last))
             }
+        case .cells(let records, let columns)?:
+            selection = GridSelection(kind: .cells,
+                                      anchor: GridPosition(row: records.lowerBound - headerOffset, column: columns.lowerBound),
+                                      focus: GridPosition(row: records.upperBound - headerOffset, column: columns.upperBound))
         case nil:
             break
         }
@@ -331,6 +335,26 @@ final class SheetView: NSView, NSTextFieldDelegate {
     func clearSelection() {
         let rows = selectedRowRange, columns = selectedColumnRange
         document?.clear(records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset, columns: columns)
+    }
+
+    // MARK: Clipboard
+
+    func copySelection() {
+        let columns = selectedColumnRange
+        let block = selectedRowRange.map { row in columns.map { text(at: GridPosition(row: row, column: $0)) } }
+        Clipboard.write(block)
+    }
+
+    func cutSelection() {
+        copySelection()
+        clearSelection()
+    }
+
+    func paste() {
+        guard let block = Clipboard.read() else { return }
+        let rows = selectedRowRange
+        document?.paste(block, records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset,
+                        columns: selectedColumnRange)
     }
 
     // MARK: Editing

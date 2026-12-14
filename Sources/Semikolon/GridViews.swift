@@ -151,7 +151,15 @@ final class CellsView: NSView, NSMenuItemValidation {
 
     @objc override func selectAll(_ sender: Any?) { sheet.selectEverything() }
 
-    func validateMenuItem(_ item: NSMenuItem) -> Bool { true }
+    // MARK: Clipboard
+
+    @objc func copy(_ sender: Any?) { sheet.copySelection() }
+    @objc func cut(_ sender: Any?) { sheet.cutSelection() }
+    @objc func paste(_ sender: Any?) { sheet.paste() }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(paste(_:)) ? Clipboard.hasContent : true
+    }
 }
 
 /// Column numbers, and below them the header row if there is one; it stays when the rows scroll.
