@@ -1,0 +1,338 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import AppKit
+
+/// Text in one cell: a single line, cut off at the right edge.
+private func drawText(_ text: String, in rect: NSRect, font: NSFont, color: NSColor = .labelColor,
+                  alignment: NSTextAlignment = .left) {
+    guard !text.isEmpty else { return }
+    let style = NSMutableParagraphStyle()
+    style.lineBreakMode = .byTruncatingTail
+    style.alignment = alignment
+    let line = text.contains(where: \.isNewline) ? text.split(whereSeparator: \.isNewline).joined(separator: " ⏎ ") : text
+    let height = ceil(font.ascender - font.descender)
+    let box = NSRect(x: rect.minX + 4, y: rect.minY + floor((rect.height - height) / 2), width: rect.width - 7, height: height)
+    (line as NSString).draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                            attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
+}
+
+private func fillRect(_ rect: NSRect, _ color: NSColor) {
+    color.setFill()
+    rect.fill()
+}
+
+/// The scrolling cells.
+final class CellsView: NSView, NSMenuItemValidation {
+    private unowned let sheet: SheetView
+
+    init(sheet: SheetView) {
+        self.sheet = sheet
+        super.init(frame: .zero)
+        clipsToBounds = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let area = dirtyRect.intersection(bounds)
+        fillRect(area, GridColors.background)
+        let height = SheetView.rowHeight
+        let firstRow = max(0, Int(area.minY / height)), lastRow = Int(area.maxY / height)
+        let firstColumn = sheet.column(at: max(0, area.minX)), lastColumn = sheet.column(at: area.maxX)
+        let rows = sheet.selectedRowRange, columns = sheet.selectedColumnRange
+
+        for row in firstRow...max(firstRow, lastRow) {
+            for column in firstColumn...max(firstColumn, lastColumn) {
+                let position = GridPosition(row: row, column: column)
+                let rect = sheet.rect(of: position)
+                if rows.contains(row), columns.contains(column) {
+                    let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
+                    fillRect(rect, isFocus ? GridColors.focus : GridColors.range)
+                }
+                if row < sheet.dataRows, column < sheet.dataColumns {
+                    drawText(sheet.text(at: position), in: rect, font: SheetView.font)
+                }
+            }
+        }
+        for row in firstRow...max(firstRow, lastRow) {
+            fillRect(NSRect(x: area.minX, y: CGFloat(row + 1) * height - 1, width: area.width, height: 1), GridColors.line)
+        }
+        for column in firstColumn...max(firstColumn, lastColumn) {
+            fillRect(NSRect(x: sheet.left(of: column + 1) - 1, y: area.minY, width: 1, height: area.height), GridColors.line)
+        }
+    }
+
+    private func position(of event: NSEvent) -> GridPosition {
+        let point = convert(event.locationInWindow, from: nil)
+        return GridPosition(row: max(0, Int(floor(point.y / SheetView.rowHeight))), column: sheet.column(at: max(0, point.x)))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        sheet.commitEditing()
+        window?.makeFirstResponder(self)
+        let position = position(of: event)
+        if event.clickCount == 2 {
+            sheet.beginEditing(position)
+        } else {
+            sheet.select(position, extend: event.modifierFlags.contains(.shift))
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard !sheet.isEditing else { return }
+        autoscroll(with: event)
+        sheet.select(position(of: event), extend: true, scroll: false)
+    }
+
+    // MARK: Keyboard
+
+    override func keyDown(with event: NSEvent) {
+        let text = event.characters ?? ""
+        let isTyping = event.modifierFlags.intersection([.command, .control]).isEmpty
+            && text.unicodeScalars.first.map { $0.value >= 32 && $0.value != 127 && !(0xF700...0xF8FF).contains($0.value) } == true
+        if isTyping {
+            sheet.beginEditing(sheet.selection.anchor, replacingWith: "")
+            (window?.firstResponder as? NSTextView)?.keyDown(with: event)
+        } else if event.keyCode == 53 {
+            sheet.select(sheet.selection.anchor)
+        } else {
+            interpretKeyEvents([event])
+        }
+    }
+
+    override func doCommand(by selector: Selector) {
+        if responds(to: selector) { perform(selector, with: nil) } else { super.doCommand(by: selector) }
+    }
+
+    override func moveUp(_ sender: Any?) { sheet.move(rows: -1, columns: 0) }
+    override func moveDown(_ sender: Any?) { sheet.move(rows: 1, columns: 0) }
+    override func moveLeft(_ sender: Any?) { sheet.move(rows: 0, columns: -1) }
+    override func moveRight(_ sender: Any?) { sheet.move(rows: 0, columns: 1) }
+    override func moveUpAndModifySelection(_ sender: Any?) { sheet.move(rows: -1, columns: 0, extend: true) }
+    override func moveDownAndModifySelection(_ sender: Any?) { sheet.move(rows: 1, columns: 0, extend: true) }
+    override func moveLeftAndModifySelection(_ sender: Any?) { sheet.move(rows: 0, columns: -1, extend: true) }
+    override func moveRightAndModifySelection(_ sender: Any?) { sheet.move(rows: 0, columns: 1, extend: true) }
+    override func insertTab(_ sender: Any?) { sheet.move(rows: 0, columns: 1) }
+    override func insertBacktab(_ sender: Any?) { sheet.move(rows: 0, columns: -1) }
+    override func insertNewline(_ sender: Any?) { sheet.beginEditing(sheet.selection.anchor) }
+    override func deleteBackward(_ sender: Any?) { sheet.clearSelection() }
+    override func deleteForward(_ sender: Any?) { sheet.clearSelection() }
+    override func moveToLeftEndOfLine(_ sender: Any?) { jump(column: 0) }
+    override func moveToRightEndOfLine(_ sender: Any?) { jump(column: sheet.dataColumns - 1) }
+    override func moveToBeginningOfDocument(_ sender: Any?) { jump(row: 0) }
+    override func moveToEndOfDocument(_ sender: Any?) { jump(row: sheet.dataRows - 1) }
+    override func scrollToBeginningOfDocument(_ sender: Any?) { jump(row: 0) }
+    override func scrollToEndOfDocument(_ sender: Any?) { jump(row: sheet.dataRows - 1) }
+    override func scrollPageUp(_ sender: Any?) { sheet.move(rows: -page, columns: 0) }
+    override func scrollPageDown(_ sender: Any?) { sheet.move(rows: page, columns: 0) }
+
+    private var page: Int { max(1, Int(visibleRect.height / SheetView.rowHeight) - 1) }
+
+    private func jump(row: Int? = nil, column: Int? = nil) {
+        sheet.select(GridPosition(row: row ?? sheet.selection.focus.row, column: column ?? sheet.selection.focus.column))
+    }
+
+    @objc override func selectAll(_ sender: Any?) { sheet.selectEverything() }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool { true }
+}
+
+/// Column numbers, and below them the header row if there is one; it stays when the rows scroll.
+final class ColumnHeaderView: NSView {
+    private unowned let sheet: SheetView
+
+    init(sheet: SheetView) {
+        self.sheet = sheet
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+
+    /// How far the cells are scrolled to the right.
+    private var offset: CGFloat { sheet.scrollView.contentView.bounds.minX }
+
+    override func draw(_ dirtyRect: NSRect) {
+        fillRect(bounds, GridColors.header)
+        let height = SheetView.rowHeight
+        let first = sheet.column(at: max(0, offset)), last = sheet.column(at: max(0, offset + bounds.width))
+        let selected = sheet.selectedColumnRange
+        if sheet.headerOffset == 1 {
+            fillRect(NSRect(x: 0, y: height, width: bounds.width, height: height), GridColors.headerRow)
+        }
+        for column in first...max(first, last) {
+            let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
+            let number = NSRect(x: x, y: 0, width: width, height: height)
+            if selected.contains(column) { fillRect(number, GridColors.headerSelected) }
+            drawText(String(column), in: number, font: SheetView.numberFont, color: .secondaryLabelColor, alignment: .center)
+            if sheet.headerOffset == 1 {
+                let cell = NSRect(x: x, y: height, width: width, height: height)
+                let position = GridPosition(row: -1, column: column)
+                if sheet.selectedRowRange.contains(-1), selected.contains(column) {
+                    let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
+                    fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
+                }
+                if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, font: SheetView.headerFont) }
+            }
+            fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+        }
+        for row in 1...(1 + sheet.headerOffset) {
+            fillRect(NSRect(x: 0, y: CGFloat(row) * height - 1, width: bounds.width, height: 1), GridColors.line)
+        }
+        fillRect(NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1), GridColors.line)
+    }
+
+    /// The data column whose right edge is under the pointer.
+    private func divider(at x: CGFloat) -> Int? {
+        let inCells = x + offset
+        let column = sheet.column(at: max(0, inCells))
+        for candidate in [column - 1, column] where candidate >= 0 && candidate < sheet.dataColumns {
+            if abs(sheet.left(of: candidate + 1) - inCells) <= 4 { return candidate }
+        }
+        return nil
+    }
+
+    override func resetCursorRects() {
+        for column in 0..<sheet.dataColumns {
+            let x = sheet.left(of: column + 1) - offset
+            if x > bounds.width + 4 { break }
+            if x >= -4 {
+                addCursorRect(NSRect(x: x - 4, y: 0, width: 8, height: SheetView.rowHeight), cursor: .resizeLeftRight)
+            }
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        sheet.commitEditing()
+        window?.makeFirstResponder(sheet.cellsView)
+        let point = convert(event.locationInWindow, from: nil)
+        let column = sheet.column(at: max(0, point.x + offset))
+        let extend = event.modifierFlags.contains(.shift)
+        if point.y < SheetView.rowHeight {
+            if let divided = divider(at: point.x) {
+                if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
+                window?.invalidateCursorRects(for: self)
+            } else {
+                sheet.select(GridPosition(row: 0, column: column), kind: .columns, extend: extend)
+            }
+        } else if event.clickCount == 2 {
+            sheet.beginEditing(GridPosition(row: -1, column: column))
+        } else {
+            sheet.select(GridPosition(row: -1, column: column), extend: extend, scroll: false)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard sheet.selection.kind == .columns else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        sheet.select(GridPosition(row: 0, column: sheet.column(at: max(0, point.x + offset))), kind: .columns, extend: true)
+    }
+
+    private func resize(_ column: Int, from event: NSEvent) {
+        let start = event.locationInWindow.x, width = sheet.width(of: column)
+        while let next = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+            sheet.setWidth(width + next.locationInWindow.x - start, of: column)
+        }
+    }
+
+    override func scrollWheel(with event: NSEvent) { sheet.scrollView.scrollWheel(with: event) }
+}
+
+/// The row numbers. The header row is row 0, so the rows below it count from 1.
+final class RowHeaderView: NSView {
+    private unowned let sheet: SheetView
+
+    init(sheet: SheetView) {
+        self.sheet = sheet
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+
+    private var offset: CGFloat { sheet.scrollView.contentView.bounds.minY }
+
+    override func draw(_ dirtyRect: NSRect) {
+        fillRect(bounds, GridColors.header)
+        let height = SheetView.rowHeight
+        let first = Int(floor(offset / height)), last = Int((offset + bounds.height) / height)
+        let selected = sheet.selectedRowRange
+        for row in first...max(first, last) {
+            let rect = NSRect(x: 0, y: CGFloat(row) * height - offset, width: bounds.width, height: height)
+            if row >= 0 {
+                if selected.contains(row) { fillRect(rect, GridColors.headerSelected) }
+                drawText(String(row + 1), in: rect, font: SheetView.numberFont, color: .secondaryLabelColor)
+            }
+            fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
+        }
+        fillRect(NSRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+    }
+
+    private func row(of event: NSEvent) -> Int {
+        max(0, Int(floor((convert(event.locationInWindow, from: nil).y + offset) / SheetView.rowHeight)))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        sheet.commitEditing()
+        window?.makeFirstResponder(sheet.cellsView)
+        sheet.select(GridPosition(row: row(of: event), column: 0), kind: .rows,
+                     extend: event.modifierFlags.contains(.shift))
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        sheet.cellsView.autoscroll(with: event)
+        sheet.select(GridPosition(row: row(of: event), column: 0), kind: .rows, extend: true)
+    }
+
+    override func scrollWheel(with event: NSEvent) { sheet.scrollView.scrollWheel(with: event) }
+}
+
+/// The corner: selects everything; shows the number of the header row.
+final class CornerView: NSView {
+    private unowned let sheet: SheetView
+
+    init(sheet: SheetView) {
+        self.sheet = sheet
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        fillRect(bounds, GridColors.header)
+        let height = SheetView.rowHeight
+        if sheet.headerOffset == 1 {
+            drawText("0", in: NSRect(x: 0, y: height, width: bounds.width, height: height), font: SheetView.numberFont,
+                 color: .secondaryLabelColor)
+            fillRect(NSRect(x: 0, y: height - 1, width: bounds.width, height: 1), GridColors.line)
+        }
+        fillRect(NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1), GridColors.line)
+        fillRect(NSRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        sheet.commitEditing()
+        window?.makeFirstResponder(sheet.cellsView)
+        sheet.selectEverything()
+    }
+}

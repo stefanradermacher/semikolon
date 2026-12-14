@@ -18,30 +18,30 @@ import UniformTypeIdentifiers
 /// A delimited text file as a table of strings. Everything is text; the file keeps its encoding,
 /// delimiter, line ending and final line break when it is saved.
 final class CSVDocument: NSDocument {
-    private(set) var rows: [[String]] = Array(repeating: Array(repeating: "", count: 5), count: 10)
-    private(set) var columnCount = 5
+    private(set) var rows: [[String]] = [[""]]
+    private(set) var columnCount = 1
     private(set) var delimiter = CSV.comma
     private var lineEnding = "\n"
     private var encoding = String.Encoding.utf8
     private var hasByteOrderMark = false
     private var endsWithNewline = true
 
-    /// Whether the first record is shown as the column titles. A matter of display, not of the file:
-    /// it is not an edit, and the app remembers it per file path.
-    private(set) var hasHeaderRow = false
-    private static let headerFilesKey = "HeaderRowFiles"
+    /// Whether the first record is shown as a frozen header row. A matter of display, not of the file:
+    /// it is not an edit, and the app remembers per file path where it was switched off.
+    private(set) var hasHeaderRow = true
+    private static let noHeaderFilesKey = "NoHeaderRowFiles"
 
     func setHeaderRow(_ on: Bool) {
         hasHeaderRow = on
         guard let path = fileURL?.path else { return }
-        var files = Set(UserDefaults.standard.stringArray(forKey: Self.headerFilesKey) ?? [])
-        if on { files.insert(path) } else { files.remove(path) }
-        UserDefaults.standard.set(files.sorted(), forKey: Self.headerFilesKey)
+        var files = Set(UserDefaults.standard.stringArray(forKey: Self.noHeaderFilesKey) ?? [])
+        if on { files.remove(path) } else { files.insert(path) }
+        UserDefaults.standard.set(files.sorted(), forKey: Self.noHeaderFilesKey)
     }
 
     override func read(from url: URL, ofType typeName: String) throws {
         try super.read(from: url, ofType: typeName)
-        hasHeaderRow = (UserDefaults.standard.stringArray(forKey: Self.headerFilesKey) ?? []).contains(url.path)
+        hasHeaderRow = !(UserDefaults.standard.stringArray(forKey: Self.noHeaderFilesKey) ?? []).contains(url.path)
     }
 
     /// The file changes only with ⌘S.
@@ -114,21 +114,47 @@ final class CSVDocument: NSDocument {
         return rows[row][column]
     }
 
+    /// Writes a cell; one beyond the data makes the table grow to it.
     func setCell(row: Int, column: Int, to value: String) {
-        let old = cell(row: row, column: column)
-        guard old != value else { return }
-        let oldRowLength = rows[row].count
-        if column >= oldRowLength {
-            rows[row] += Array(repeating: "", count: column + 1 - oldRowLength)
+        guard cell(row: row, column: column) != value else { return }
+        let name = String(localized: "Zelle ändern")
+        if row >= rows.count || column >= columnCount {
+            var new = rows
+            let width = max(columnCount, column + 1)
+            if column >= columnCount {
+                for index in new.indices where new[index].count < width {
+                    new[index] += Array(repeating: "", count: width - new[index].count)
+                }
+            }
+            while new.count <= row { new.append(Array(repeating: "", count: width)) }
+            if new[row].count <= column { new[row] += Array(repeating: "", count: column + 1 - new[row].count) }
+            new[row][column] = value
+            let added = column >= columnCount ? ColumnChange.inserted(IndexSet(integersIn: columnCount..<width)) : .none
+            apply(new, actionName: name, columns: added)
+        } else {
+            var record = rows[row]
+            if record.count <= column { record += Array(repeating: "", count: column + 1 - record.count) }
+            record[column] = value
+            replace(row: row, with: record, actionName: name)
         }
-        rows[row][column] = value
-        undoManager?.registerUndo(withTarget: self) { document in
-            document.setCell(row: row, column: column, to: old)
-            // A row that was padded for this cell returns to its length.
-            if column >= oldRowLength { document.rows[row].removeLast(document.rows[row].count - oldRowLength) }
+    }
+
+    private func replace(row: Int, with record: [String], actionName: String) {
+        let old = rows[row]
+        rows[row] = record
+        undoManager?.registerUndo(withTarget: self) { $0.replace(row: row, with: old, actionName: actionName) }
+        undoManager?.setActionName(actionName)
+        for case let controller as TableWindowController in windowControllers { controller.cellChanged() }
+    }
+
+    /// Empties the cells of a rectangle, as one undo step.
+    func clear(records: ClosedRange<Int>, columns: ClosedRange<Int>) {
+        var new = rows
+        for row in records.clamped(to: 0...max(rows.count - 1, 0)) where row < new.count {
+            for column in columns where column < new[row].count { new[row][column] = "" }
         }
-        undoManager?.setActionName(String(localized: "Zelle ändern"))
-        for case let controller as TableWindowController in windowControllers { controller.refresh(row: row, column: column) }
+        guard new != rows else { return }
+        apply(new, actionName: String(localized: "Inhalt löschen"))
     }
 
     // MARK: Rows and columns
@@ -139,15 +165,30 @@ final class CSVDocument: NSDocument {
         case columns(IndexSet)
     }
 
+    /// Which columns a change added or took away, so that the others keep their widths.
+    enum ColumnChange {
+        case none
+        case inserted(IndexSet)
+        case removed(IndexSet)
+
+        var reversed: ColumnChange {
+            switch self {
+            case .none: .none
+            case .inserted(let indexes): .removed(indexes)
+            case .removed(let indexes): .inserted(indexes)
+            }
+        }
+    }
+
     /// Replaces the whole table; one undo step restores the previous one.
-    private func apply(_ newRows: [[String]], actionName: String, select: Selection? = nil) {
+    private func apply(_ newRows: [[String]], actionName: String, columns: ColumnChange = .none, select: Selection? = nil) {
         let oldRows = rows
         rows = newRows
         columnCount = max(1, rows.map(\.count).max() ?? 1)
-        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName) }
+        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName, columns: columns.reversed) }
         undoManager?.setActionName(actionName)
         for case let controller as TableWindowController in windowControllers {
-            controller.structureChanged(select: select)
+            controller.structureChanged(columns: columns, select: select)
         }
     }
 
@@ -175,7 +216,8 @@ final class CSVDocument: NSDocument {
         let blank = Array(repeating: "", count: count)
         // A record shorter than the new column has nothing after it to move.
         for row in new.indices where index <= new[row].count { new[row].insert(contentsOf: blank, at: index) }
-        apply(new, actionName: String(localized: "Spalten einfügen"), select: .columns(IndexSet(integersIn: index..<index + count)))
+        let added = IndexSet(integersIn: index..<index + count)
+        apply(new, actionName: String(localized: "Spalten einfügen"), columns: .inserted(added), select: .columns(added))
     }
 
     func deleteColumns(_ indexes: IndexSet) {
@@ -185,7 +227,43 @@ final class CSVDocument: NSDocument {
             for index in indexes.reversed() where index < new[row].count { new[row].remove(at: index) }
         }
         if new.allSatisfy(\.isEmpty) { new = new.map { _ in [""] } }
-        apply(new, actionName: String(localized: "Spalten löschen"))
+        apply(new, actionName: String(localized: "Spalten löschen"), columns: .removed(indexes))
+    }
+
+    // MARK: Editing in progress
+
+    /// A cell that is still being edited counts as part of the document when it is saved or closed.
+    private func commitEditing() {
+        for case let controller as TableWindowController in windowControllers { controller.commitEditing() }
+    }
+
+    override func save(to url: URL, ofType typeName: String, for operation: NSDocument.SaveOperationType,
+                       completionHandler: @escaping (Error?) -> Void) {
+        commitEditing()
+        super.save(to: url, ofType: typeName, for: operation, completionHandler: completionHandler)
+    }
+
+    override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?,
+                           contextInfo: UnsafeMutableRawPointer?) {
+        commitEditing()
+        super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
+    }
+
+    var encodingName: String {
+        switch encoding {
+        case .utf8: hasByteOrderMark ? "UTF-8 BOM" : "UTF-8"
+        case .utf16: "UTF-16"
+        case .windowsCP1252: "Windows-1252"
+        default: "ISO Latin 1"
+        }
+    }
+
+    var lineEndingName: String {
+        switch lineEnding {
+        case "\r\n": "CRLF"
+        case "\r": "CR"
+        default: "LF"
+        }
     }
 
     /// A short name for the status line, e.g. „Semikolon“.

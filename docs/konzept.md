@@ -13,7 +13,7 @@ Ein CSV-Leser und -Editor für den Mac, ohne Abo. Vorbild ist Modern CSV (dessen
 
 1. **Grundgerüst (Build 1):** Öffnen, Tabelle, Zelle bearbeiten, Sichern, Widerrufen.
 2. **Zeilen und Spalten einfügen und löschen (Build 3, fertig).** Noch offen: verschieben; Auswahl von Bereichen; Kopieren und Einsetzen von Bereichen.
-3. **Erste Zeile als Kopfzeile (Build 5, fertig).** Offen: Überschriften direkt ändern; Spaltenbreiten merken; Trennzeichen und Kodierung wählen (neu öffnen mit …).
+3. **Erste Zeile als Kopfzeile (Build 5, fertig).** Seit Build 6 eigenes Gitter im Stil von Modern CSV mit Zellauswahl, Überschriften direkt änderbar, Statusleiste. Offen: Spaltenbreiten merken; Trennzeichen und Kodierung wählen (neu öffnen mit …).
 4. Suchen und Ersetzen (auch mit regulären Ausdrücken), Gehe zu Zeile.
 5. Sortieren, Filtern, Duplikate.
 6. Mehrere Tabellen in Tabs, Zustand pro Datei, Sitzung wie in der Schreibmaschine.
@@ -21,4 +21,5 @@ Ein CSV-Leser und -Editor für den Mac, ohne Abo. Vorbild ist Modern CSV (dessen
 
 ## Offen
 
+- Bedienungshilfen (VoiceOver) für das selbst gezeichnete Gitter.
 - Handbuch, App-Store-Texte, Datenschutzerklärung. (App- und Dokumentsymbol gibt es seit Build 4.)

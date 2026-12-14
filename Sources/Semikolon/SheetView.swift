@@ -1,0 +1,380 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import AppKit
+
+/// The colours of the grid, each for light and dark appearance.
+enum GridColors {
+    private static func dynamic(_ light: Int, _ dark: Int) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
+                           blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+        }
+    }
+    static let background = dynamic(0xFFFFFF, 0x1E1E1E)
+    static let line = dynamic(0xCDCDCD, 0x3D3D3F)
+    static let header = dynamic(0xEBEBEB, 0x2C2C2E)
+    static let headerSelected = dynamic(0xD2D2D2, 0x47474A)
+    static let headerRow = dynamic(0xAFF7CD, 0x1F4D37)
+    static let focus = dynamic(0x22C3E0, 0x11788D)
+    static let range = dynamic(0xC3EDF6, 0x17434D)
+}
+
+/// A position in the grid. Row 0 is the first row below the header row; the header row itself is -1.
+struct GridPosition: Equatable {
+    var row: Int
+    var column: Int
+}
+
+struct GridSelection {
+    enum Kind { case cells, rows, columns }
+    var kind = Kind.cells
+    var anchor = GridPosition(row: 0, column: 0)
+    var focus = GridPosition(row: 0, column: 0)
+}
+
+/// The spreadsheet: column numbers and the frozen header row on top, row numbers on the left, the cells
+/// in a scroll view. The grid always fills the view; cells beyond the data are empty and can be typed into.
+final class SheetView: NSView, NSTextFieldDelegate {
+    static let rowHeight: CGFloat = 19
+    static let fillerWidth: CGFloat = 80
+    static let font = NSFont.systemFont(ofSize: 12)
+    static let headerFont = NSFont.boldSystemFont(ofSize: 12)
+    static let numberFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+
+    private weak var document: CSVDocument?
+    var selectionChanged: (() -> Void)?
+
+    let scrollView = NSScrollView()
+    private(set) lazy var cellsView = CellsView(sheet: self)
+    private lazy var columnHeader = ColumnHeaderView(sheet: self)
+    private lazy var rowHeader = RowHeaderView(sheet: self)
+    private lazy var corner = CornerView(sheet: self)
+
+    /// The widths of the document's columns, and the left edge of each one (one entry more).
+    private var widths: [CGFloat] = []
+    private var edges: [CGFloat] = [0]
+    private(set) var selection = GridSelection()
+    private var editor: NSTextField?
+    private var editedPosition = GridPosition(row: 0, column: 0)
+
+    override var isFlipped: Bool { true }
+
+    init(document: CSVDocument) {
+        self.document = document
+        super.init(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = true
+        scrollView.drawsBackground = false
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.documentView = cellsView
+        scrollView.contentView.postsBoundsChangedNotifications = true
+        scrollView.contentView.postsFrameChangedNotifications = true
+        for view in [scrollView, columnHeader, rowHeader, corner] {
+            view.clipsToBounds = true
+            addSubview(view)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification,
+                                               object: scrollView.contentView)
+        NotificationCenter.default.addObserver(self, selector: #selector(clipResized), name: NSView.frameDidChangeNotification,
+                                               object: scrollView.contentView)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    // MARK: Geometry
+
+    /// 1 with a header row: the first record is then not one of the scrolling rows.
+    var headerOffset: Int { document?.hasHeaderRow == true ? 1 : 0 }
+    var dataRows: Int { max(0, (document?.rows.count ?? 0) - headerOffset) }
+    var dataColumns: Int { document?.columnCount ?? 0 }
+
+    func text(at position: GridPosition) -> String {
+        document?.cell(row: position.row + headerOffset, column: position.column) ?? ""
+    }
+
+    func width(of column: Int) -> CGFloat { column < widths.count ? widths[column] : Self.fillerWidth }
+
+    func left(of column: Int) -> CGFloat {
+        column < edges.count ? edges[column] : edges[edges.count - 1] + CGFloat(column - widths.count) * Self.fillerWidth
+    }
+
+    func column(at x: CGFloat) -> Int {
+        let end = edges[edges.count - 1]
+        if x >= end { return widths.count + Int((x - end) / Self.fillerWidth) }
+        var low = 0, high = widths.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if edges[middle] <= x { low = middle } else { high = middle - 1 }
+        }
+        return low
+    }
+
+    func rect(of position: GridPosition) -> NSRect {
+        NSRect(x: left(of: position.column), y: CGFloat(max(position.row, 0)) * Self.rowHeight,
+               width: width(of: position.column), height: Self.rowHeight)
+    }
+
+    private var rowHeaderWidth: CGFloat {
+        let digits = String(max(dataRows, rowsToCover)).count
+        return max(30, CGFloat(digits) * 7.5 + 14)
+    }
+
+    private var rowsToCover: Int { Int(cellsView.frame.height / Self.rowHeight) + 1 }
+    private var columnHeaderHeight: CGFloat { Self.rowHeight * CGFloat(1 + headerOffset) + 1 }
+
+    override func layout() {
+        super.layout()
+        let left = rowHeaderWidth, top = columnHeaderHeight
+        corner.frame = NSRect(x: 0, y: 0, width: left, height: top)
+        columnHeader.frame = NSRect(x: left, y: 0, width: max(0, bounds.width - left), height: top)
+        rowHeader.frame = NSRect(x: 0, y: top, width: left, height: max(0, bounds.height - top))
+        scrollView.frame = NSRect(x: left, y: top, width: max(0, bounds.width - left), height: max(0, bounds.height - top))
+        sizeCells()
+    }
+
+    /// Large enough for the data plus one free row and column, and at least as large as what is visible.
+    private func sizeCells() {
+        let visible = scrollView.contentView.bounds.size
+        let size = NSSize(width: max(left(of: widths.count + 1), visible.width),
+                          height: max(CGFloat(dataRows + 1) * Self.rowHeight, visible.height))
+        if cellsView.frame.size != size { cellsView.setFrameSize(size) }
+        redraw()
+    }
+
+    @objc private func scrolled() { redrawHeaders() }
+    @objc private func clipResized() { sizeCells() }
+
+    private func redrawHeaders() {
+        columnHeader.needsDisplay = true
+        rowHeader.needsDisplay = true
+        corner.needsDisplay = true
+    }
+
+    func redraw() {
+        cellsView.needsDisplay = true
+        redrawHeaders()
+    }
+
+    // MARK: Column widths
+
+    private func fittingWidth(_ column: Int) -> CGFloat {
+        guard let document else { return Self.fillerWidth }
+        var widest: CGFloat = 0
+        if headerOffset == 1 {
+            widest = (document.cell(row: 0, column: column) as NSString).size(withAttributes: [.font: Self.headerFont]).width
+        }
+        for row in document.rows.dropFirst(headerOffset).prefix(300) where column < row.count {
+            widest = max(widest, (row[column] as NSString).size(withAttributes: [.font: Self.font]).width)
+        }
+        if widest == 0 { return Self.fillerWidth }
+        return min(max(ceil(widest) + 14, 40), 480)
+    }
+
+    private func updateEdges() {
+        edges = [0]
+        for width in widths { edges.append(edges[edges.count - 1] + width) }
+    }
+
+    func setWidth(_ width: CGFloat, of column: Int) {
+        guard column < widths.count else { return }
+        widths[column] = max(24, width)
+        updateEdges()
+        sizeCells()
+        positionEditor()
+    }
+
+    func fitColumn(_ column: Int) { setWidth(fittingWidth(column), of: column) }
+
+    // MARK: Changes to the data
+
+    /// After opening or reverting: all widths anew, the first cell selected.
+    func reload() {
+        cancelEditing()
+        widths = (0..<dataColumns).map(fittingWidth)
+        updateEdges()
+        selection = GridSelection()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        redraw()
+        selectionChanged?()
+    }
+
+    /// After rows or columns came, went or were restored; keeps the widths of the columns that stayed.
+    func structureChanged(columns: CSVDocument.ColumnChange, select: CSVDocument.Selection?) {
+        cancelEditing()
+        switch columns {
+        case .none:
+            break
+        case .inserted(let indexes):
+            for index in indexes where index <= widths.count { widths.insert(Self.fillerWidth, at: index) }
+        case .removed(let indexes):
+            for index in indexes.reversed() where index < widths.count { widths.remove(at: index) }
+        }
+        while widths.count < dataColumns { widths.append(Self.fillerWidth) }
+        if widths.count > dataColumns { widths.removeLast(widths.count - dataColumns) }
+        if case .inserted(let indexes) = columns {
+            for index in indexes where index < widths.count { widths[index] = fittingWidth(index) }
+        }
+        updateEdges()
+        switch select {
+        case .rows(let records)?:
+            if let first = records.first, let last = records.last {
+                selection = GridSelection(kind: .rows, anchor: GridPosition(row: first - headerOffset, column: 0),
+                                          focus: GridPosition(row: last - headerOffset, column: 0))
+            }
+        case .columns(let indexes)?:
+            if let first = indexes.first, let last = indexes.last {
+                selection = GridSelection(kind: .columns, anchor: GridPosition(row: 0, column: first),
+                                          focus: GridPosition(row: 0, column: last))
+            }
+        case nil:
+            break
+        }
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        if select != nil { cellsView.scrollToVisible(rect(of: selection.anchor)) }
+        redraw()
+        selectionChanged?()
+    }
+
+    func cellChanged() {
+        redraw()
+        selectionChanged?()
+    }
+
+    // MARK: Selection
+
+    var selectedRowRange: ClosedRange<Int> {
+        if selection.kind == .columns { return -headerOffset...max(dataRows - 1, -headerOffset) }
+        return min(selection.anchor.row, selection.focus.row)...max(selection.anchor.row, selection.focus.row)
+    }
+
+    var selectedColumnRange: ClosedRange<Int> {
+        if selection.kind == .rows { return 0...max(dataColumns - 1, 0) }
+        return min(selection.anchor.column, selection.focus.column)...max(selection.anchor.column, selection.focus.column)
+    }
+
+    /// The selected rows that exist in the data, as record indexes; none while whole columns are selected.
+    var selectedRecords: IndexSet {
+        guard selection.kind != .columns else { return [] }
+        let range = selectedRowRange
+        let first = max(range.lowerBound, 0), end = min(range.upperBound + 1, dataRows)
+        return first < end ? IndexSet(integersIn: first + headerOffset..<end + headerOffset) : []
+    }
+
+    /// The selected columns that exist in the data; none while whole rows are selected.
+    var selectedColumns: IndexSet {
+        guard selection.kind != .rows else { return [] }
+        let range = selectedColumnRange
+        let end = min(range.upperBound + 1, dataColumns)
+        return range.lowerBound < end ? IndexSet(integersIn: range.lowerBound..<end) : []
+    }
+
+    func select(_ position: GridPosition, kind: GridSelection.Kind = .cells, extend: Bool = false, scroll: Bool = true) {
+        let position = GridPosition(row: max(position.row, -headerOffset), column: max(position.column, 0))
+        if extend, selection.kind == kind {
+            selection.focus = position
+        } else {
+            selection = GridSelection(kind: kind, anchor: position, focus: position)
+        }
+        if scroll, kind == .cells { cellsView.scrollToVisible(rect(of: position)) }
+        redraw()
+        selectionChanged?()
+    }
+
+    func selectEverything() {
+        selection = GridSelection(kind: .cells, anchor: GridPosition(row: -headerOffset, column: 0),
+                                  focus: GridPosition(row: max(dataRows - 1, 0), column: max(dataColumns - 1, 0)))
+        redraw()
+        selectionChanged?()
+    }
+
+    func move(rows: Int, columns: Int, extend: Bool = false) {
+        let from = selection.focus
+        select(GridPosition(row: from.row + rows, column: from.column + columns), extend: extend)
+    }
+
+    func clearSelection() {
+        let rows = selectedRowRange, columns = selectedColumnRange
+        document?.clear(records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset, columns: columns)
+    }
+
+    // MARK: Editing
+
+    var isEditing: Bool { editor != nil }
+
+    /// Opens the editor on a cell; `text` replaces the content, nil keeps it.
+    func beginEditing(_ position: GridPosition, replacingWith text: String? = nil) {
+        commitEditing()
+        select(position)
+        editedPosition = selection.focus
+        let field = NSTextField(string: text ?? self.text(at: editedPosition))
+        field.font = editedPosition.row < 0 ? Self.headerFont : Self.font
+        field.isBordered = false
+        field.drawsBackground = true
+        field.backgroundColor = GridColors.background
+        field.focusRingType = .exterior
+        field.cell?.usesSingleLineMode = true
+        field.cell?.isScrollable = true
+        field.delegate = self
+        editor = field
+        (editedPosition.row < 0 ? columnHeader as NSView : cellsView).addSubview(field)
+        positionEditor()
+        window?.makeFirstResponder(field)
+        field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.utf16.count, length: 0)
+    }
+
+    private func positionEditor() {
+        guard let editor else { return }
+        var frame = rect(of: editedPosition)
+        if editedPosition.row < 0 {
+            frame.origin = NSPoint(x: frame.minX - scrollView.contentView.bounds.minX, y: Self.rowHeight)
+        }
+        editor.frame = NSRect(x: frame.minX, y: frame.minY + 1, width: max(frame.width - 1, 60), height: frame.height - 2)
+    }
+
+    private func closeEditor() {
+        guard let field = editor else { return }
+        editor = nil
+        let hadFocus = field.currentEditor() != nil
+        field.removeFromSuperview()
+        if hadFocus { window?.makeFirstResponder(cellsView) }
+    }
+
+    func commitEditing() {
+        guard let field = editor else { return }
+        let value = field.stringValue, position = editedPosition
+        closeEditor()
+        document?.setCell(row: position.row + headerOffset, column: position.column, to: value)
+    }
+
+    func cancelEditing() { closeEditor() }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        if notification.object as? NSTextField === editor { commitEditing() }
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(insertNewline(_:)): commitEditing(); move(rows: 1, columns: 0)
+        case #selector(insertTab(_:)): commitEditing(); move(rows: 0, columns: 1)
+        case #selector(insertBacktab(_:)): commitEditing(); move(rows: 0, columns: -1)
+        case #selector(cancelOperation(_:)): cancelEditing()
+        default: return false
+        }
+        return true
+    }
+}

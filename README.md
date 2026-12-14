@@ -9,9 +9,12 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 ## Stand
 
 - Öffnet `.csv` und `.tsv`, erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung (UTF-8 mit und ohne BOM, UTF-16, Windows-1252, ISO Latin 1) und Zeilenende.
-- Zeigt die Datei als Tabelle mit Zeilennummern und Spaltenbuchstaben; Zellen sind per Doppelklick bearbeitbar, jede Änderung lässt sich widerrufen.
-- **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und ausgewählte löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten). Zeilen wählt man über die Zeilennummer, Spalten über den Spaltenbuchstaben; ohne Auswahl kommt die neue Zeile oder Spalte an den Anfang (darüber, links) oder ans Ende (darunter, rechts). Jeder Befehl ist ein Widerrufen-Schritt.
-- **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): Die erste Zeile erscheint dann als Spaltenüberschrift statt als Tabellenzeile, die Zeilennummern beginnen darunter bei 1. Leere Überschriften bleiben A, B, C. Das betrifft nur die Anzeige, die Datei bleibt unverändert; die App merkt sich die Wahl pro Datei (nach Pfad). Die Überschriften selbst lassen sich ändern, wenn man die Kopfzeile ausschaltet.
+- **Gitter** (`SheetView.swift`, `GridViews.swift`, selbst gezeichnet, Vorbild Modern CSV): Spalten ab 0 nummeriert, die erste Zeile als fixierte, grüne Kopfzeile (Zeile 0), darunter ab 1; das Gitter füllt das Fenster auch über die Daten hinaus, und wer dort tippt, vergrößert die Tabelle. Auch große Dateien bleiben flüssig, gezeichnet wird nur das Sichtbare.
+- **Auswahl und Bearbeiten:** eine Zelle oder ein Rechteck (Ziehen, ⇧-Klick, ⇧-Pfeile), ganze Zeilen und Spalten über die Nummern. Tippen ersetzt den Inhalt, ↩ oder Doppelklick bearbeitet ihn, ↩ und ⇥ gehen weiter, Esc verwirft, ⌫ leert die Auswahl. Jede Änderung lässt sich widerrufen.
+- **Spaltenbreiten:** an der Trennlinie im Nummernkopf ziehen, Doppelklick passt an den Inhalt an.
+- **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
+- **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
+- **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.
 - Gesichert wird nur mit ⌘S, mit Trennzeichen, Kodierung, Zeilenende und Zeilenumbruch am Ende wie in der Datei. Felder bekommen nur Anführungszeichen, wenn nötig.
 
 ## Bauen

@@ -102,6 +102,7 @@ enum CSV {
     }
 
     static func serialize(_ rows: [[String]], delimiter: UInt8, lineEnding: String, endsWithNewline: Bool) -> String {
+        if rows == [[""]] { return "" }  // an empty table is an empty file
         let separator = String(UnicodeScalar(delimiter))
         let lines = rows.map { row -> String in
             if row.count == 1, row[0].isEmpty { return "\"\"" }  // else the record would read back as nothing

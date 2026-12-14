@@ -281,16 +281,6 @@
         }
       }
     },
-    "%lld Zeilen × %lld Spalten · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld rows × %2$lld columns · %3$@"
-          }
-        }
-      }
-    },
     "Zeilen einfügen": {
       "localizations": {
         "en": {
@@ -407,6 +397,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "First Row as Header"
+          }
+        }
+      }
+    },
+    "%lld Zeilen × %lld Spalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld rows × %2$lld columns"
+          }
+        }
+      }
+    },
+    "Ausgewählt: 1 Zelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected: 1 cell"
+          }
+        }
+      }
+    },
+    "Ausgewählt: %lld Zellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected: %lld cells"
+          }
+        }
+      }
+    },
+    "Zellenlänge: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell length: %lld"
+          }
+        }
+      }
+    },
+    "Trennzeichen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delimiter: %@"
+          }
+        }
+      }
+    },
+    "Inhalt löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Contents"
           }
         }
       }
