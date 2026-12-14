@@ -143,7 +143,7 @@ Typ für alle drei: Verbrauchsartikel. Sie schalten nichts frei.
 | Trinkgeld Frühstück | com.stefanradermacher.semikolon.tip.breakfast | Ein Frühstück | Mittleres Trinkgeld für Semikolon. | 4,99 € |
 | Trinkgeld Abendessen | com.stefanradermacher.semikolon.tip.dinner | Ein Abendessen | Großes Trinkgeld für Semikolon. | 9,99 € |
 
-Auf Englisch (USA und UK) heißen die Artikel „Coffee“, „Breakfast“ und „Dinner“ mit „A small tip for Semikolon.“, „A medium tip for Semikolon.“ und „A generous tip for Semikolon.“ Die Anzeigenamen stimmen mit denen im Trinkgeldfenster der App überein. Als Prüfbild für jeden Artikel dient `screenshots/trinkgeld.png` (noch aufzunehmen).
+Auf Englisch (USA und UK) heißen die Artikel „Coffee“, „Breakfast“ und „Dinner“ mit „A small tip for Semikolon.“, „A medium tip for Semikolon.“ und „A generous tip for Semikolon.“ Die Anzeigenamen stimmen mit denen im Trinkgeldfenster der App überein. Als Prüfbild für jeden Artikel dient `screenshots/store/de/trinkgeld.png`.
 
 ## Datenschutzangaben im Fragebogen
 
@@ -181,16 +181,18 @@ Any CSV file is suitable for testing; “Help → Semikolon Manual” opens the 
 
 ## Screenshots
 
-Noch aufzunehmen: 2880 × 1800 Pixel (Fenster mit 1440 × 900 Punkten, ohne Schatten), nach `docs/screenshots/store/de` und `en`. Die Bilder des Handbuchs sind 2000 × 1344 Pixel groß und passen nicht in App Store Connect.
+In `docs/screenshots/store/de` und `en`, 2880 × 1800 Pixel (Fenster mit 1440 × 900 Punkten, ohne Schatten). Deutsch gehört in App Store Connect zur Lokalisierung „Deutsch“, Englisch zu „Englisch (USA)“ und „Englisch (UK)“.
 
 | Datei | Inhalt |
 |---|---|
-| 1-tabelle.png | Bestellliste mit Kopfzeile |
-| 2-suchen.png | Suchen und Ersetzen mit markierten Treffern |
+| 1-tabelle.png | Bestellliste mit Kopfzeile; führende Nullen bei PLZ und Artikelnummer bleiben |
+| 2-suchen.png | Suchen und Ersetzen mit markierten Treffern und Vorschau |
 | 3-filter.png | Gefilterte Zeilen mit Filterleiste |
 | 4-spalte.png | Spaltenwerkzeuge mit Kurzinfos und Werteliste |
-| 5-hinweis.png | Fehlerhafte Datei mit Hinweisbalken |
-| trinkgeld.png | Fenster „Semikolon unterstützen“ mit Preisen, 1280 × 800, aus Xcode mit `Config/Semikolon.storekit` |
+| 5-hinweis.png | Zeilen mit falscher Spaltenzahl und Hinweisbalken |
+| de/trinkgeld.png | Fenster „Semikolon unterstützen“ mit Preisen, Prüfbild für die In-App-Käufe, 1280 × 800 |
+
+Neu aufnehmen: Die Tabellen erzeugt `python3 scripts/screenshot_data.py <Ordner>`, alle Angaben sind erfunden. Der Debug-Build versteht `-shotSize 1440x900` (Fenstergröße) und `-shotPrices YES` (die Preise aus `Config/Semikolon.storekit`, die sonst nur ein Start aus Xcode liefert), etwa `open -n -a <Debug-App> Bestellungen.csv --args -shotSize 1440x900`, für Englisch zusätzlich `-AppleLanguages "(en)"`. Das Fenster nimmt `screencapture -x -o -l<Fensternummer>` auf.
 
 ## Vor dem Hochladen
 
@@ -201,7 +203,7 @@ Noch aufzunehmen: 2880 × 1800 Pixel (Fenster mit 1440 × 900 Punkten, ohne Scha
 - [ ] App-Eintrag in App Store Connect anlegen (Name, primäre Sprache, Bundle-ID, SKU)
 - [ ] Texte, Kategorie, Altersfreigabe, Datenschutzangaben und Preise eintragen
 - [ ] Drei Verbrauchsartikel anlegen
-- [ ] Screenshots und Prüfbild aufnehmen
+- [x] Screenshots und Prüfbild aufgenommen (14.12.2026)
 - [ ] Archiv mit `./scripts/archive.sh` erstellen, validieren und hochladen
 
 ## Einreichen

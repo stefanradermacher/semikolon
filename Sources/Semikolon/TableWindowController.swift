@@ -48,6 +48,11 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         super.init(window: window)
         shouldCascadeWindows = true
         window.center()
+        #if DEBUG
+        // For the screenshots of the store: `-shotSize 1440x900` gives the window that size.
+        let shot = UserDefaults.standard.string(forKey: "shotSize")?.split(separator: "x").compactMap { Double($0) } ?? []
+        if shot.count == 2 { window.setFrame(NSRect(x: 40, y: 40, width: shot[0], height: shot[1]), display: false) }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(applyStyle),
                                                name: TableStyle.preferenceDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowBecameKey),

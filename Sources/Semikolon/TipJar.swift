@@ -95,7 +95,25 @@ final class TipJar {
         }
     }
 
+    /// What the button of a tip says it costs; nil while the App Store has not named a price.
+    func price(of tip: Tip) -> String? {
+        #if DEBUG
+        // For the review screenshot, which Xcode alone could fill from the StoreKit file.
+        if UserDefaults.standard.bool(forKey: "shotPrices") {
+            return switch tip {
+            case .coffee: "1,99 €"
+            case .breakfast: "4,99 €"
+            case .dinner: "9,99 €"
+            }
+        }
+        #endif
+        return products[tip]?.displayPrice
+    }
+
     func loadProducts() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "shotPrices") { state = .ready; return }
+        #endif
         guard state != .ready else { return }
         state = .loading
         do {
@@ -208,7 +226,7 @@ struct TipJarView: View {
 
     @ViewBuilder
     private func tipButton(_ tip: TipJar.Tip) -> some View {
-        let product = jar.products[tip]
+        let price = jar.price(of: tip)
         Button {
             Task { await jar.purchase(tip) }
         } label: {
@@ -222,7 +240,7 @@ struct TipJarView: View {
                     if jar.purchasing == tip {
                         ProgressView().controlSize(.mini)
                     } else {
-                        Text(product?.displayPrice ?? "")
+                        Text(price ?? "")
                     }
                 }
                 .font(.callout.weight(.semibold))
@@ -233,7 +251,7 @@ struct TipJarView: View {
             .padding(.vertical, 8)
         }
         .buttonStyle(.bordered)
-        .disabled(product == nil || jar.purchasing != nil)
+        .disabled(price == nil || jar.purchasing != nil)
         .help(tip.name)
     }
 }
