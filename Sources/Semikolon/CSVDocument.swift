@@ -196,17 +196,27 @@ final class CSVDocument: NSDocument {
         case cells(records: ClosedRange<Int>, columns: ClosedRange<Int>)
     }
 
-    /// Which columns a change added or took away, so that the others keep their widths.
+    /// What a change did to the columns, so that they keep their widths.
     enum ColumnChange {
         case none
-        case inserted(IndexSet)
-        case removed(IndexSet)
+        /// `removed` are indexes before the change, `inserted` indexes after it.
+        case replaced(removed: IndexSet, inserted: IndexSet)
+        /// Column `i` afterwards is column `order[i]` from before.
+        case reordered([Int])
+
+        static func inserted(_ indexes: IndexSet) -> ColumnChange { .replaced(removed: [], inserted: indexes) }
+        static func removed(_ indexes: IndexSet) -> ColumnChange { .replaced(removed: indexes, inserted: []) }
 
         var reversed: ColumnChange {
             switch self {
-            case .none: .none
-            case .inserted(let indexes): .removed(indexes)
-            case .removed(let indexes): .inserted(indexes)
+            case .none:
+                return .none
+            case .replaced(let removed, let inserted):
+                return .replaced(removed: inserted, inserted: removed)
+            case .reordered(let order):
+                var back = order
+                for (now, before) in order.enumerated() { back[before] = now }
+                return .reordered(back)
             }
         }
     }
@@ -259,6 +269,65 @@ final class CSVDocument: NSDocument {
         }
         if new.allSatisfy(\.isEmpty) { new = new.map { _ in [""] } }
         apply(new, actionName: String(localized: "Spalten löschen"), columns: .removed(indexes))
+    }
+
+    // MARK: Moving and duplicating
+
+    /// The order of `count` items after `moving` have been taken out and put down before the item
+    /// that was at `destination`.
+    private func order(of count: Int, moving: IndexSet, to destination: Int) -> [Int] {
+        var order = (0..<count).filter { !moving.contains($0) }
+        let position = destination - moving.count(in: 0..<destination)
+        order.insert(contentsOf: moving, at: position)
+        return order
+    }
+
+    /// Rearranges the fields of every record. Records may be shorter than the table; they only grow
+    /// by what is needed.
+    private func rearranged(_ order: [Int], added: Int) -> [[String]] {
+        rows.map { record in
+            let full = record + Array(repeating: "", count: max(0, columnCount - record.count))
+            var new = order.map { full[$0] }
+            while new.count > record.count + added, new.last?.isEmpty == true { new.removeLast() }
+            return new
+        }
+    }
+
+    /// Puts the rows down before record `destination`, as one block.
+    func moveRows(_ indexes: IndexSet, to destination: Int) {
+        guard !indexes.isEmpty else { return }
+        let order = order(of: rows.count, moving: indexes, to: destination)
+        guard order != Array(rows.indices) else { return }
+        let start = destination - indexes.count(in: 0..<destination)
+        apply(order.map { rows[$0] }, actionName: String(localized: "Zeilen verschieben"),
+              select: .rows(IndexSet(integersIn: start..<start + indexes.count)))
+    }
+
+    func moveColumns(_ indexes: IndexSet, to destination: Int) {
+        guard !indexes.isEmpty else { return }
+        let order = order(of: columnCount, moving: indexes, to: destination)
+        guard order != Array(0..<columnCount) else { return }
+        let start = destination - indexes.count(in: 0..<destination)
+        apply(rearranged(order, added: 0), actionName: String(localized: "Spalten verschieben"), columns: .reordered(order),
+              select: .columns(IndexSet(integersIn: start..<start + indexes.count)))
+    }
+
+    /// Copies of the rows, right after the last of them.
+    func duplicateRows(_ indexes: IndexSet) {
+        guard let last = indexes.last else { return }
+        var new = rows
+        new.insert(contentsOf: indexes.map { rows[$0] }, at: last + 1)
+        apply(new, actionName: String(localized: "Zeilen duplizieren"),
+              select: .rows(IndexSet(integersIn: last + 1..<last + 1 + indexes.count)))
+    }
+
+    func duplicateColumns(_ indexes: IndexSet) {
+        guard let last = indexes.last else { return }
+        var order = Array(0..<columnCount)
+        order.insert(contentsOf: indexes, at: last + 1)
+        let copies = IndexSet(integersIn: last + 1..<last + 1 + indexes.count)
+        apply(rearranged(order, added: indexes.count), actionName: String(localized: "Spalten duplizieren"),
+              columns: .inserted(copies), select: .columns(copies))
     }
 
     // MARK: Editing in progress

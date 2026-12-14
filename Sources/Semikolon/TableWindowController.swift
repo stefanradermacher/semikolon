@@ -154,6 +154,36 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         csvDocument?.deleteColumns(sheet.selectedColumns)
     }
 
+    @objc func moveRowsUp(_ sender: Any?) {
+        guard let sheet, let first = sheet.selectedRecords.first else { return }
+        csvDocument?.moveRows(sheet.selectedRecords, to: max(first - 1, sheet.headerOffset))
+    }
+
+    @objc func moveRowsDown(_ sender: Any?) {
+        guard let document = csvDocument, let sheet, let last = sheet.selectedRecords.last else { return }
+        document.moveRows(sheet.selectedRecords, to: min(last + 2, document.rows.count))
+    }
+
+    @objc func moveColumnsLeft(_ sender: Any?) {
+        guard let sheet, let first = sheet.selectedColumns.first else { return }
+        csvDocument?.moveColumns(sheet.selectedColumns, to: max(first - 1, 0))
+    }
+
+    @objc func moveColumnsRight(_ sender: Any?) {
+        guard let document = csvDocument, let sheet, let last = sheet.selectedColumns.last else { return }
+        document.moveColumns(sheet.selectedColumns, to: min(last + 2, document.columnCount))
+    }
+
+    /// Whole columns if columns are selected, else the rows of the selection.
+    @objc func duplicateSelection(_ sender: Any?) {
+        guard let sheet else { return }
+        if sheet.selection.kind == .columns {
+            csvDocument?.duplicateColumns(sheet.selectedColumns)
+        } else {
+            csvDocument?.duplicateRows(sheet.selectedRecords)
+        }
+    }
+
     @objc func toggleHeaderRow(_ sender: Any?) {
         guard let document = csvDocument else { return }
         sheet?.commitEditing()
@@ -183,6 +213,18 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && !$0.selectedRecords.isEmpty } ?? false
         case #selector(deleteSelectedColumns(_:)):
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(moveRowsUp(_:)):
+            return sheet.map { !$0.isEditing && ($0.selectedRecords.first ?? 0) > $0.headerOffset } ?? false
+        case #selector(moveRowsDown(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedRecords.last.map { $0 + 1 } ?? Int.max < (csvDocument?.rows.count ?? 0) } ?? false
+        case #selector(moveColumnsLeft(_:)):
+            return sheet.map { !$0.isEditing && ($0.selectedColumns.first ?? 0) > 0 } ?? false
+        case #selector(moveColumnsRight(_:)):
+            return sheet.map { !$0.isEditing && $0.selectedColumns.last.map { $0 + 1 } ?? Int.max < $0.dataColumns } ?? false
+        case #selector(duplicateSelection(_:)):
+            let columns = sheet?.selection.kind == .columns
+            item.title = columns ? String(localized: "Spalten duplizieren") : String(localized: "Zeilen duplizieren")
+            return sheet.map { !$0.isEditing && !(columns ? $0.selectedColumns : $0.selectedRecords).isEmpty } ?? false
         default:
             return true
         }

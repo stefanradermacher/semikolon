@@ -66,11 +66,18 @@ enum MainMenu {
         let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!), right = String(UnicodeScalar(NSRightArrowFunctionKey)!)
         table.addItem(item(String(localized: "Zeile darüber einfügen"), #selector(TableWindowController.insertRowAbove(_:)), up, option))
         table.addItem(item(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)), down, option))
+        let move: NSEvent.ModifierFlags = [.command, .control]
+        table.addItem(item(String(localized: "Zeilen nach oben verschieben"), #selector(TableWindowController.moveRowsUp(_:)), up, move))
+        table.addItem(item(String(localized: "Zeilen nach unten verschieben"), #selector(TableWindowController.moveRowsDown(_:)), down, move))
         table.addItem(item(String(localized: "Ausgewählte Zeilen löschen"), #selector(TableWindowController.deleteSelectedRows(_:)), "\u{8}", .command))
         table.addItem(.separator())
         table.addItem(item(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)), left, option))
         table.addItem(item(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)), right, option))
+        table.addItem(item(String(localized: "Spalten nach links verschieben"), #selector(TableWindowController.moveColumnsLeft(_:)), left, move))
+        table.addItem(item(String(localized: "Spalten nach rechts verschieben"), #selector(TableWindowController.moveColumnsRight(_:)), right, move))
         table.addItem(item(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)), "\u{8}", option))
+        table.addItem(.separator())
+        table.addItem(item(String(localized: "Zeilen duplizieren"), #selector(TableWindowController.duplicateSelection(_:)), "d"))
 
         let window = submenu(of: menu, title: String(localized: "Fenster"))
         window.addItem(item(String(localized: "Im Dock ablegen"), #selector(NSWindow.performMiniaturize(_:)), "m"))

@@ -239,15 +239,16 @@ final class SheetView: NSView, NSTextFieldDelegate {
         switch columns {
         case .none:
             break
-        case .inserted(let indexes):
-            for index in indexes where index <= widths.count { widths.insert(Self.fillerWidth, at: index) }
-        case .removed(let indexes):
-            for index in indexes.reversed() where index < widths.count { widths.remove(at: index) }
+        case .replaced(let removed, let inserted):
+            for index in removed.reversed() where index < widths.count { widths.remove(at: index) }
+            for index in inserted where index <= widths.count { widths.insert(Self.fillerWidth, at: index) }
+        case .reordered(let order):
+            widths = order.map { width(of: $0) }
         }
         while widths.count < dataColumns { widths.append(Self.fillerWidth) }
         if widths.count > dataColumns { widths.removeLast(widths.count - dataColumns) }
-        if case .inserted(let indexes) = columns {
-            for index in indexes where index < widths.count { widths[index] = fittingWidth(index) }
+        if case .replaced(_, let inserted) = columns {
+            for index in inserted where index < widths.count { widths[index] = fittingWidth(index) }
         }
         updateEdges()
         switch select {
@@ -335,6 +336,67 @@ final class SheetView: NSView, NSTextFieldDelegate {
     func clearSelection() {
         let rows = selectedRowRange, columns = selectedColumnRange
         document?.clear(records: rows.lowerBound + headerOffset...rows.upperBound + headerOffset, columns: columns)
+    }
+
+    // MARK: Dragging rows and columns
+
+    /// Where rows or columns that are being dragged would land: before the item with this index.
+    struct DropLine: Equatable {
+        var kind: GridSelection.Kind
+        var index: Int
+    }
+
+    private(set) var dropLine: DropLine? {
+        didSet { if dropLine != oldValue { redraw() } }
+    }
+
+    /// Follows the pointer after a press on a selected row or column header and moves the selection
+    /// there. False if the pointer never moved: then it was a click.
+    func trackMove(of kind: GridSelection.Kind, from start: NSEvent) -> Bool {
+        var dragging = false
+        while let event = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            if event.type == .leftMouseUp { break }
+            let distance = hypot(event.locationInWindow.x - start.locationInWindow.x,
+                                 event.locationInWindow.y - start.locationInWindow.y)
+            guard dragging || distance > 4 else { continue }
+            dragging = true
+            scroll(toward: event.locationInWindow, horizontally: kind == .columns)
+            let point = cellsView.convert(event.locationInWindow, from: nil)
+            if kind == .rows {
+                let row = Int((point.y / style.rowHeight).rounded())
+                dropLine = DropLine(kind: kind, index: min(max(row, 0), dataRows))
+            } else {
+                let column = column(at: max(0, point.x))
+                let after = point.x > left(of: column) + width(of: column) / 2
+                dropLine = DropLine(kind: kind, index: min(max(after ? column + 1 : column, 0), dataColumns))
+            }
+        }
+        if let drop = dropLine {
+            dropLine = nil
+            if drop.kind == .rows {
+                document?.moveRows(selectedRecords, to: drop.index + headerOffset)
+            } else {
+                document?.moveColumns(selectedColumns, to: drop.index)
+            }
+        }
+        return dragging
+    }
+
+    /// Scrolls along one axis while the pointer is outside the cells.
+    private func scroll(toward location: NSPoint, horizontally: Bool) {
+        let clip = scrollView.contentView
+        let point = clip.convert(location, from: nil)
+        var origin = clip.bounds.origin
+        if horizontally {
+            let beyond = min(point.x - clip.bounds.minX, 0) + max(point.x - clip.bounds.maxX, 0)
+            origin.x = min(max(origin.x + beyond, 0), max(cellsView.frame.width - clip.bounds.width, 0))
+        } else {
+            let beyond = min(point.y - clip.bounds.minY, 0) + max(point.y - clip.bounds.maxY, 0)
+            origin.y = min(max(origin.y + beyond, 0), max(cellsView.frame.height - clip.bounds.height, 0))
+        }
+        guard origin != clip.bounds.origin else { return }
+        clip.scroll(to: origin)
+        scrollView.reflectScrolledClipView(clip)
     }
 
     // MARK: Clipboard

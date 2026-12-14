@@ -600,6 +600,86 @@
           }
         }
       }
+    },
+    "Zeilen verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Rows"
+          }
+        }
+      }
+    },
+    "Spalten verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Columns"
+          }
+        }
+      }
+    },
+    "Zeilen duplizieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Rows"
+          }
+        }
+      }
+    },
+    "Spalten duplizieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Columns"
+          }
+        }
+      }
+    },
+    "Zeilen nach oben verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Rows Up"
+          }
+        }
+      }
+    },
+    "Zeilen nach unten verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Rows Down"
+          }
+        }
+      }
+    },
+    "Spalten nach links verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Columns Left"
+          }
+        }
+      }
+    },
+    "Spalten nach rechts verschieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Columns Right"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

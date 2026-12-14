@@ -77,6 +77,13 @@ final class CellsView: NSView, NSMenuItemValidation {
         for column in firstColumn...max(firstColumn, lastColumn) {
             fillRect(NSRect(x: sheet.left(of: column + 1) - 1, y: area.minY, width: 1, height: area.height), GridColors.line)
         }
+        if let drop = sheet.dropLine {
+            if drop.kind == .rows {
+                fillRect(NSRect(x: area.minX, y: max(CGFloat(drop.index) * height - 2, 0), width: area.width, height: 3), .controlAccentColor)
+            } else {
+                fillRect(NSRect(x: max(sheet.left(of: drop.index) - 2, 0), y: area.minY, width: 3, height: area.height), .controlAccentColor)
+            }
+        }
     }
 
     private func position(of event: NSEvent) -> GridPosition {
@@ -206,6 +213,9 @@ final class ColumnHeaderView: NSView {
             fillRect(NSRect(x: 0, y: CGFloat(row) * height - 1, width: bounds.width, height: 1), GridColors.line)
         }
         fillRect(NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1), GridColors.line)
+        if let drop = sheet.dropLine, drop.kind == .columns {
+            fillRect(NSRect(x: max(sheet.left(of: drop.index) - offset - 2, 0), y: 0, width: 3, height: bounds.height), .controlAccentColor)
+        }
     }
 
     /// The data column whose right edge is under the pointer.
@@ -239,6 +249,9 @@ final class ColumnHeaderView: NSView {
                 if event.clickCount == 2 { sheet.fitColumn(divided) } else { resize(divided, from: event) }
                 window?.invalidateCursorRects(for: self)
             } else {
+                // A press on a selected column starts moving the selection; without movement it is a click.
+                if !extend, sheet.selection.kind == .columns, sheet.selectedColumnRange.contains(column),
+                   column < sheet.dataColumns, sheet.trackMove(of: .columns, from: event) { return }
                 sheet.select(GridPosition(row: 0, column: column), kind: .columns, extend: extend)
             }
         } else if event.clickCount == 2 {
@@ -293,6 +306,9 @@ final class RowHeaderView: NSView {
             fillRect(NSRect(x: 0, y: rect.maxY - 1, width: bounds.width, height: 1), GridColors.line)
         }
         fillRect(NSRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
+        if let drop = sheet.dropLine, drop.kind == .rows {
+            fillRect(NSRect(x: 0, y: max(CGFloat(drop.index) * height - offset - 2, 0), width: bounds.width, height: 3), .controlAccentColor)
+        }
     }
 
     private func row(of event: NSEvent) -> Int {
@@ -302,8 +318,10 @@ final class RowHeaderView: NSView {
     override func mouseDown(with event: NSEvent) {
         sheet.commitEditing()
         window?.makeFirstResponder(sheet.cellsView)
-        sheet.select(GridPosition(row: row(of: event), column: 0), kind: .rows,
-                     extend: event.modifierFlags.contains(.shift))
+        let row = row(of: event), extend = event.modifierFlags.contains(.shift)
+        if !extend, sheet.selection.kind == .rows, sheet.selectedRowRange.contains(row), row < sheet.dataRows,
+           sheet.trackMove(of: .rows, from: event) { return }
+        sheet.select(GridPosition(row: row, column: 0), kind: .rows, extend: extend)
     }
 
     override func mouseDragged(with event: NSEvent) {
