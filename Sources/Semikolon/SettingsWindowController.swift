@@ -19,6 +19,8 @@ final class SettingsWindowController: NSWindowController {
     private let standard = NSButton(radioButtonWithTitle: String(localized: "Standard"), target: nil, action: nil)
     private let compact = NSButton(radioButtonWithTitle: String(localized: "Kompakt"), target: nil, action: nil)
 
+    private let fonts = NSPopUpButton(frame: .zero, pullsDown: false)
+
     init() {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
         window.title = String(localized: "Einstellungen")
@@ -29,6 +31,19 @@ final class SettingsWindowController: NSWindowController {
             button.target = self
             button.action = #selector(chooseStyle(_:))
         }
+        // The system font first, then every installed family; hidden system families are left out.
+        fonts.addItem(withTitle: String(localized: "Systemschrift"))
+        fonts.menu?.addItem(.separator())
+        for family in NSFontManager.shared.availableFontFamilies where !family.hasPrefix(".") {
+            let entry = NSMenuItem(title: NSFontManager.shared.localizedName(forFamily: family, face: nil),
+                                   action: nil, keyEquivalent: "")
+            entry.representedObject = family
+            fonts.menu?.addItem(entry)
+        }
+        fonts.target = self
+        fonts.action = #selector(chooseFont(_:))
+        fonts.widthAnchor.constraint(equalToConstant: 220).isActive = true
+
         let note = NSTextField(wrappingLabelWithString:
             String(localized: "Im Menü Darstellung lässt sich der Stil für ein einzelnes Fenster ändern."))
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -39,9 +54,11 @@ final class SettingsWindowController: NSWindowController {
             [NSTextField(labelWithString: String(localized: "Tabellenstil:")), standard],
             [NSGridCell.emptyContentView, compact],
             [NSGridCell.emptyContentView, note],
+            [NSTextField(labelWithString: String(localized: "Schrift:")), fonts],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
+        grid.row(at: 3).topPadding = 12
         grid.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(grid)
@@ -60,7 +77,13 @@ final class SettingsWindowController: NSWindowController {
 
     override func showWindow(_ sender: Any?) {
         (TableStyle.preferred == .standard ? standard : compact).state = .on
+        let index = fonts.indexOfItem(withRepresentedObject: TableStyle.preferredFamily)
+        fonts.selectItem(at: TableStyle.preferredFamily != nil && index >= 0 ? index : 0)
         super.showWindow(sender)
+    }
+
+    @objc private func chooseFont(_ sender: NSPopUpButton) {
+        TableStyle.preferredFamily = sender.selectedItem?.representedObject as? String
     }
 
     @objc private func chooseStyle(_ sender: NSButton) {

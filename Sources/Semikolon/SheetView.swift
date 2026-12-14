@@ -50,7 +50,7 @@ struct GridSelection {
 final class SheetView: NSView, NSTextFieldDelegate {
     static let fillerWidth: CGFloat = 80
 
-    private(set) var style: TableStyle
+    private(set) var style: TableLook
     private weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
 
@@ -69,7 +69,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     override var isFlipped: Bool { true }
 
-    init(document: CSVDocument, style: TableStyle) {
+    init(document: CSVDocument, style: TableLook) {
         self.document = document
         self.style = style
         super.init(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
@@ -197,14 +197,14 @@ final class SheetView: NSView, NSTextFieldDelegate {
     func fitColumn(_ column: Int) { setWidth(fittingWidth(column), of: column) }
 
     /// Widths follow the size of the type, also those set by hand, and the top row stays in place.
-    func setStyle(_ new: TableStyle) {
+    func setStyle(_ new: TableLook) {
         guard new != style else { return }
         commitEditing()
         let old = style
         let clip = scrollView.contentView
         let topRow = clip.bounds.minY / old.rowHeight
         style = new
-        let ratio = new.font.pointSize / old.font.pointSize
+        let ratio = new.sampleWidth / old.sampleWidth
         widths = widths.map { max(24, round(($0 - old.fitExtra) * ratio + new.fitExtra)) }
         updateEdges()
         needsLayout = true

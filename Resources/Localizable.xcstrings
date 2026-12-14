@@ -540,6 +540,26 @@
           }
         }
       }
+    },
+    "Systemschrift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Font"
+          }
+        }
+      }
+    },
+    "Schrift:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

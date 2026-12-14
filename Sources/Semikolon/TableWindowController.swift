@@ -22,6 +22,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var chosenStyle: TableStyle?
 
     private var style: TableStyle { chosenStyle ?? .preferred }
+    private var look: TableLook { TableLook(style: style, family: TableStyle.preferredFamily) }
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
 
@@ -42,7 +43,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private func makeSheet(for document: CSVDocument) -> SheetView {
-        let sheet = SheetView(document: document, style: style)
+        let sheet = SheetView(document: document, style: look)
         let content = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 640))
         sheet.frame = NSRect(x: 0, y: StatusBar.height, width: 1000, height: 640 - StatusBar.height)
         sheet.autoresizingMask = [.width, .height]
@@ -82,7 +83,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     // MARK: Style
 
-    @objc private func applyStyle() { sheet?.setStyle(style) }
+    @objc private func applyStyle() { sheet?.setStyle(look) }
 
     @objc func useStandardStyle(_ sender: Any?) {
         chosenStyle = .standard

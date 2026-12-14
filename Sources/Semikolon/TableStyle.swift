@@ -30,12 +30,54 @@ enum TableStyle: String {
         }
     }
 
-    var rowHeight: CGFloat { self == .standard ? 24 : 19 }
+    /// The font family chosen for the cells; nil is the system font.
+    static var preferredFamily: String? {
+        get { UserDefaults.standard.string(forKey: fontKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: fontKey)
+            NotificationCenter.default.post(name: preferenceDidChange, object: nil)
+        }
+    }
+
+    private static let fontKey = "TableFont"
+}
+
+/// What the grid is drawn with: a style in a font family. The fonts are made once, not per cell.
+struct TableLook: Equatable {
+    let style: TableStyle
+    let family: String?
+    let font: NSFont
+    let headerFont: NSFont
+    let numberFont: NSFont
+    let rowHeight: CGFloat
+
+    init(style: TableStyle, family: String?) {
+        self.style = style
+        let size: CGFloat = style == .standard ? 13 : 12
+        func member(bold: Bool, size: CGFloat) -> NSFont? {
+            family.flatMap { NSFontManager.shared.font(withFamily: $0, traits: bold ? .boldFontMask : [],
+                                                       weight: bold ? 9 : 5, size: size) }
+        }
+        let chosen = member(bold: false, size: size)
+        self.family = chosen == nil ? nil : family
+        font = chosen ?? .systemFont(ofSize: size)
+        headerFont = member(bold: true, size: size) ?? .boldSystemFont(ofSize: size)
+        numberFont = member(bold: false, size: size - 1) ?? .monospacedDigitSystemFont(ofSize: size - 1, weight: .regular)
+        // Some families are taller than the system font; their lines must still fit.
+        rowHeight = max(style == .standard ? 24 : 19, ceil(font.ascender - font.descender) + 4)
+    }
+
     /// Space left and right of the text in a cell.
-    var padding: CGFloat { self == .standard ? 7 : 4 }
+    var padding: CGFloat { style == .standard ? 7 : 4 }
     /// What a column fitted to its content has beyond the width of the text.
     var fitExtra: CGFloat { 2 * padding + 6 }
-    var font: NSFont { .systemFont(ofSize: self == .standard ? 13 : 12) }
-    var headerFont: NSFont { .boldSystemFont(ofSize: self == .standard ? 13 : 12) }
-    var numberFont: NSFont { .monospacedDigitSystemFont(ofSize: self == .standard ? 12 : 11, weight: .regular) }
+
+    /// How wide a typical piece of text comes out, for scaling column widths from one look to another.
+    var sampleWidth: CGFloat {
+        ("Name 0123456789 charsheet.level" as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    static func == (first: TableLook, second: TableLook) -> Bool {
+        first.style == second.style && first.family == second.family
+    }
 }
