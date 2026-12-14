@@ -38,6 +38,7 @@ enum MainMenu {
         file.addItem(item(String(localized: "Schließen"), #selector(NSWindow.performClose(_:)), "w"))
         file.addItem(item(String(localized: "Sichern"), #selector(NSDocument.save(_:)), "s"))
         file.addItem(item(String(localized: "Sichern unter …"), #selector(NSDocument.saveAs(_:)), "s", [.command, .shift]))
+        file.addItem(item(String(localized: "Sichtbares exportieren …"), #selector(TableWindowController.exportVisible(_:)), "e", [.command, .shift]))
         file.addItem(item(String(localized: "Zurück zur gesicherten Version"), #selector(NSDocument.revertToSaved(_:))))
 
         let edit = submenu(of: menu, title: String(localized: "Bearbeiten"))
@@ -90,6 +91,9 @@ enum MainMenu {
         table.addItem(item(String(localized: "Filter entfernen"), #selector(TableWindowController.removeFilter(_:))))
         table.addItem(item(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:))))
         table.addItem(item(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:))))
+        table.addItem(.separator())
+        table.addItem(item(String(localized: "Spalten ausblenden"), #selector(TableWindowController.hideColumns(_:))))
+        table.addItem(item(String(localized: "Alle Spalten einblenden"), #selector(TableWindowController.showAllColumns(_:))))
         table.addItem(.separator())
         table.addItem(item(String(localized: "Spalte teilen …"), #selector(TableWindowController.splitSelectedColumn(_:))))
         table.addItem(item(String(localized: "Spalten verbinden …"), #selector(TableWindowController.joinSelectedColumns(_:))))

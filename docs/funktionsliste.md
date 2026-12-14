@@ -17,14 +17,14 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Kontextmenü an Zeilen- und Spaltenköpfen (Build 15)
 - [x] Trennzeichen beim Kopieren in den Einstellungen: Tabulator, Semikolon, Komma, wie im Dokument (Build 15)
 
-## 2. Suchen, Sortieren, Filtern — in Besprechung
+## 2. Suchen, Sortieren, Filtern — gebaut (Builds 17–20)
 
-- [ ] Suchen mit Hervorhebung beim Tippen, reguläre Ausdrücke
-- [ ] Ersetzen mit Vorschau
-- [ ] Sortieren (Doppelklick auf die Spalte)
-- [ ] Filtern
-- [ ] Zeilen und Spalten ausblenden
-- [ ] Ergebnis von Filter oder Sortierung als eigene Datei sichern
+- [x] Suchen mit Hervorhebung beim Tippen, reguläre Ausdrücke
+- [x] Ersetzen mit Vorschau
+- [x] Sortieren (Doppelklick auf die Spalte): die Daten werden wirklich umsortiert
+- [x] Filtern: alle oder eine Bedingung; Text, Zahl, Datum, leer, mehrfach, RegEx. Noch offen: verschachtelte Gruppen
+- [x] Zeilen und Spalten ausblenden: nur Spalten; Zeilen über den Filter
+- [x] Ergebnis von Filter oder Sortierung als eigene Datei sichern: Ablage → Sichtbares exportieren
 
 ## 3. Große Dateien — offen
 

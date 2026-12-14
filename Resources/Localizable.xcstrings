@@ -1260,6 +1260,56 @@
           }
         }
       }
+    },
+    "Spalten ausblenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Columns"
+          }
+        }
+      }
+    },
+    "Alle Spalten einblenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All Columns"
+          }
+        }
+      }
+    },
+    "(%lld ausgeblendet)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld hidden)"
+          }
+        }
+      }
+    },
+    "Sichtbares exportieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Visible…"
+          }
+        }
+      }
+    },
+    "%@ (Auszug)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Extract)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

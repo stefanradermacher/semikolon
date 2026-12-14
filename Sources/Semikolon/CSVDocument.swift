@@ -94,7 +94,17 @@ final class CSVDocument: NSDocument {
         if UTType(typeName)?.conforms(to: .tabSeparatedText) == true, delimiter == CSV.comma {
             delimiter = CSV.tab
         }
-        let text = CSV.serialize(rows, delimiter: delimiter, lineEnding: lineEnding, endsWithNewline: endsWithNewline)
+        return try encoded(rows, delimiter: delimiter)
+    }
+
+    /// Only these records and columns, written like the document itself.
+    func data(records: [Int], columns: [Int], tabSeparated: Bool) throws -> Data {
+        let part = records.filter { $0 < rows.count }.map { record in columns.map { cell(row: record, column: $0) } }
+        return try encoded(part, delimiter: tabSeparated ? CSV.tab : delimiter)
+    }
+
+    private func encoded(_ table: [[String]], delimiter: UInt8) throws -> Data {
+        let text = CSV.serialize(table, delimiter: delimiter, lineEnding: lineEnding, endsWithNewline: endsWithNewline)
         guard var data = text.data(using: encoding) else {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }

@@ -16,6 +16,10 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Schrift** der Tabelle: in den Einstellungen wählbar, voreingestellt die Systemschrift; die Größe folgt dem Tabellenstil, die Spaltenbreiten wachsen mit.
 - **Spaltentitel:** Zahlen ab 0 oder Buchstaben wie in Excel (A … Z, AA, AB). Voreinstellung in den Einstellungen (anfangs Zahlen), je Fenster unter Darstellung → Spaltentitel.
 - **Bearbeiten:** Kopieren, Ausschneiden und Einsetzen (auch mit Numbers und Excel); Zeilen und Spalten verschieben (⌃⌘-Pfeile oder am Kopf ziehen), duplizieren (⌘D), mit ⌘-Klick mehrere wählen; Spalten teilen und verbinden. Die Befehle stehen auch im Kontextmenü der Zeilen- und Spaltenköpfe; welches Trennzeichen beim Kopieren verwendet wird, steht in den Einstellungen.
+- **Suchen und Ersetzen** (⌘F, ⌥⌘F): Treffer werden beim Tippen markiert, auch mit regulären Ausdrücken.
+- **Sortieren:** Doppelklick auf die Spaltennummer; Zahlen, auch mit Dezimalkomma, und Datumsangaben werden erkannt. Die Zeilen werden wirklich umgestellt.
+- **Filtern** (⇧⌘F): mehrere Bedingungen je Spalte für Text, Zahlen und Datum, leer, mehrfach, RegEx. Die Datei bleibt unverändert.
+- **Spalten ausblenden** und **Sichtbares exportieren** (⇧⌘E) als eigene Datei.
 - **Statusleiste:** Zeilen und Spalten, Größe der Auswahl, Zellenlänge, Trennzeichen, Kodierung, Zeilenende.
 - **Zeilen und Spalten** (Menü Tabelle): einfügen darüber/darunter und links/rechts, so viele wie ausgewählt sind, und die ausgewählten löschen (⌘⌫ für Zeilen, ⌥⌘⌫ für Spalten).
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.

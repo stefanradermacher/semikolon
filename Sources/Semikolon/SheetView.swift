@@ -104,6 +104,39 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     // MARK: Geometry
 
+    // MARK: Hidden columns
+
+    private(set) var hiddenColumns = IndexSet()
+
+    func isHidden(_ column: Int) -> Bool { hiddenColumns.contains(column) }
+
+    /// Hides the selected columns; at least one stays.
+    func hideSelectedColumns() {
+        commitEditing()
+        let hidden = hiddenColumns.union(selectedColumns)
+        guard hidden.count < dataColumns else { return NSSound.beep() }
+        setHidden(hidden)
+    }
+
+    func showAllColumns() { setHidden([]) }
+
+    private func setHidden(_ hidden: IndexSet) {
+        hiddenColumns = hidden
+        updateEdges()
+        var column = 0
+        while isHidden(column) { column += 1 }
+        selection = GridSelection(kind: .cells, anchor: GridPosition(row: 0, column: column),
+                                  focus: GridPosition(row: 0, column: column))
+        sizeCells()
+        window?.invalidateCursorRects(for: columnHeader)
+        selectionChanged?()
+        contentChanged?()
+    }
+
+    /// What can be seen, as records and columns of the document, the header row included.
+    var visibleRecords: [Int] { Array(0..<headerOffset) + (shown ?? Array(headerOffset..<headerOffset + totalRows)) }
+    var visibleColumns: [Int] { (0..<dataColumns).filter { !isHidden($0) } }
+
     // MARK: Filter
 
     private(set) var filter: RowFilter?
@@ -157,7 +190,9 @@ final class SheetView: NSView, NSTextFieldDelegate {
         document?.cell(row: record(ofRow: position.row), column: position.column) ?? ""
     }
 
-    func width(of column: Int) -> CGFloat { column < widths.count ? widths[column] : Self.fillerWidth }
+    func width(of column: Int) -> CGFloat {
+        column < widths.count ? isHidden(column) ? 0 : widths[column] : Self.fillerWidth
+    }
 
     func left(of column: Int) -> CGFloat {
         column < edges.count ? edges[column] : edges[edges.count - 1] + CGFloat(column - widths.count) * Self.fillerWidth
@@ -237,7 +272,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     private func updateEdges() {
         edges = [0]
-        for width in widths { edges.append(edges[edges.count - 1] + width) }
+        for column in widths.indices { edges.append(edges[edges.count - 1] + width(of: column)) }
     }
 
     func setWidth(_ width: CGFloat, of column: Int) {
@@ -275,6 +310,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     func reload() {
         cancelEditing()
         shown = document.flatMap { filter?.records(of: $0.rows, from: headerOffset) }
+        hiddenColumns = []
         widths = (0..<dataColumns).map(fittingWidth)
         updateEdges()
         selection = GridSelection()
@@ -298,13 +334,14 @@ final class SheetView: NSView, NSTextFieldDelegate {
             for index in removed.reversed() where index < widths.count { widths.remove(at: index) }
             for index in inserted where index <= widths.count { widths.insert(Self.fillerWidth, at: index) }
         case .reordered(let order):
-            widths = order.map { width(of: $0) }
+            widths = order.map { $0 < widths.count ? widths[$0] : Self.fillerWidth }
         }
         while widths.count < dataColumns { widths.append(Self.fillerWidth) }
         if widths.count > dataColumns { widths.removeLast(widths.count - dataColumns) }
         if case .replaced(_, let inserted) = columns {
             for index in inserted where index < widths.count { widths[index] = fittingWidth(index) }
         }
+        hiddenColumns = columns.apply(to: hiddenColumns, addingNew: false)
         updateEdges()
         switch select {
         case .rows(let records)?:
@@ -379,7 +416,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         let range = selectedColumnRange
         var columns = IndexSet(integersIn: range.lowerBound...range.upperBound)
         if selection.kind == .columns { columns.formUnion(selection.others) }
-        return columns
+        return columns.subtracting(hiddenColumns)
     }
 
     var selectedCellCount: Int {
@@ -446,7 +483,11 @@ final class SheetView: NSView, NSTextFieldDelegate {
 
     func move(rows: Int, columns: Int, extend: Bool = false) {
         let from = selection.focus
-        select(GridPosition(row: from.row + rows, column: from.column + columns), extend: extend)
+        var column = from.column + columns
+        // Past the hidden ones; to the left there may be none further.
+        while column >= 0, isHidden(column) { column += columns < 0 ? -1 : 1 }
+        if column < 0 { column = from.column }
+        select(GridPosition(row: from.row + rows, column: column), extend: extend)
     }
 
     func clearSelection() {
@@ -544,7 +585,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     func isMatch(_ position: GridPosition) -> Bool {
-        guard let search, position.row >= 0, position.row < dataRows, position.column < dataColumns,
+        guard let search, position.row >= 0, position.row < dataRows, position.column < dataColumns, !isHidden(position.column),
               searchColumns?.contains(position.column) != false else { return false }
         return search.matches(text(at: position))
     }
@@ -588,7 +629,13 @@ final class SheetView: NSView, NSTextFieldDelegate {
             // From the top left of the selection on, down the rows as they are shown.
             let top = selectedRowRange.lowerBound, left = selectionColumns.first ?? 0
             let width = block.map(\.count).max() ?? 0
-            document?.paste(block, records: block.indices.map { record(ofRow: top + $0) }, columns: Array(left..<left + width))
+            var columns: [Int] = []
+            var column = left
+            while columns.count < width {
+                if !isHidden(column) { columns.append(column) }
+                column += 1
+            }
+            document?.paste(block, records: block.indices.map { record(ofRow: top + $0) }, columns: columns)
         }
     }
 

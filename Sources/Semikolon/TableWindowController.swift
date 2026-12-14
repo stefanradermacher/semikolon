@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import AppKit
+import UniformTypeIdentifiers
 
 /// The window of one document: the grid with the status bar below it.
 final class TableWindowController: NSWindowController, NSMenuItemValidation {
@@ -220,6 +221,29 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         window?.makeFirstResponder(sheet?.cellsView)
     }
 
+    /// Writes what can be seen, filtered and without the hidden columns, into a file of its own.
+    @objc func exportVisible(_ sender: Any?) {
+        guard let window, let sheet, let document = csvDocument else { return }
+        sheet.commitEditing()
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText]
+        let name = (document.displayName as NSString).deletingPathExtension
+        panel.nameFieldStringValue = String(localized: "\(name) (Auszug)") + ".csv"
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                let tabs = UTType(filenameExtension: url.pathExtension)?.conforms(to: .tabSeparatedText) == true
+                try document.data(records: sheet.visibleRecords, columns: sheet.visibleColumns, tabSeparated: tabs)
+                    .write(to: url, options: .atomic)
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
+    }
+
+    @objc func hideColumns(_ sender: Any?) { sheet?.hideSelectedColumns() }
+    @objc func showAllColumns(_ sender: Any?) { sheet?.showAllColumns() }
+
     @objc func showFilterBar(_ sender: Any?) { showFilter(column: nil) }
     @objc func removeFilter(_ sender: Any?) { closeFilter() }
     @objc func filterByColumn(_ sender: Any?) { showFilter(column: sheet?.selectedColumns.first) }
@@ -386,6 +410,10 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && !$0.selectedRecords.isEmpty } ?? false
         case #selector(deleteSelectedColumns(_:)):
             return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(hideColumns(_:)):
+            return sheet.map { !$0.isEditing && !$0.selectedColumns.isEmpty } ?? false
+        case #selector(showAllColumns(_:)):
+            return sheet?.hiddenColumns.isEmpty == false
         case #selector(removeFilter(_:)):
             return filterBar.superview != nil
         case #selector(moveRowsUp(_:)):

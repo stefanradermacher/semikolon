@@ -58,6 +58,8 @@ private func headerMenu(columns: Bool, cells: CellsView) -> NSMenu {
         add(String(localized: "Spalte links einfügen"), #selector(TableWindowController.insertColumnLeft(_:)))
         add(String(localized: "Spalte rechts einfügen"), #selector(TableWindowController.insertColumnRight(_:)))
         add(String(localized: "Spalten duplizieren"), #selector(TableWindowController.duplicateSelection(_:)))
+        add(String(localized: "Spalten ausblenden"), #selector(TableWindowController.hideColumns(_:)))
+        add(String(localized: "Alle Spalten einblenden"), #selector(TableWindowController.showAllColumns(_:)))
         add(String(localized: "Ausgewählte Spalten löschen"), #selector(TableWindowController.deleteSelectedColumns(_:)))
         menu.addItem(.separator())
         add(String(localized: "Spalten nach links verschieben"), #selector(TableWindowController.moveColumnsLeft(_:)))
@@ -101,7 +103,7 @@ final class CellsView: NSView, NSMenuItemValidation {
         let firstColumn = sheet.column(at: max(0, area.minX)), lastColumn = sheet.column(at: area.maxX)
 
         for row in firstRow...max(firstRow, lastRow) {
-            for column in firstColumn...max(firstColumn, lastColumn) {
+            for column in firstColumn...max(firstColumn, lastColumn) where !sheet.isHidden(column) {
                 let position = GridPosition(row: row, column: column)
                 let rect = sheet.rect(of: position)
                 let isSelected = sheet.isRowSelected(row) && sheet.isColumnSelected(column)
@@ -236,6 +238,11 @@ final class ColumnHeaderView: NSView {
         }
         for column in first...max(first, last) {
             let x = sheet.left(of: column) - offset, width = sheet.width(of: column)
+            if sheet.isHidden(column) {
+                // A stronger line shows that columns are missing here.
+                fillRect(NSRect(x: x - 2, y: 0, width: 3, height: height), .controlAccentColor)
+                continue
+            }
             let number = NSRect(x: x, y: 0, width: width, height: height)
             if sheet.isColumnSelected(column) { fillRect(number, GridColors.headerSelected) }
             drawText(sheet.columnLabels.title(of: column), in: number, padding: sheet.style.padding, font: sheet.style.numberFont, color: .secondaryLabelColor, alignment: .center)
@@ -263,7 +270,9 @@ final class ColumnHeaderView: NSView {
     private func divider(at x: CGFloat) -> Int? {
         let inCells = x + offset
         let column = sheet.column(at: max(0, inCells))
-        for candidate in [column - 1, column] where candidate >= 0 && candidate < sheet.dataColumns {
+        var before = column - 1
+        while before >= 0, sheet.isHidden(before) { before -= 1 }
+        for candidate in [before, column] where candidate >= 0 && candidate < sheet.dataColumns {
             if abs(sheet.left(of: candidate + 1) - inCells) <= 4 { return candidate }
         }
         return nil
