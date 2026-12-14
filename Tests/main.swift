@@ -1,0 +1,181 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Semikolon promises to leave files as they are. These checks read difficult files the way the app
+// does, write them again and compare byte for byte, also after a change. Run with scripts/test.sh.
+
+import AppKit
+
+var checks = 0
+var failures = 0
+
+@MainActor
+func check(_ ok: Bool, _ name: String, _ detail: @autoclosure () -> String = "") {
+    checks += 1
+    guard !ok else { return }
+    failures += 1
+    print("FEHLER  \(name)  \(detail())")
+}
+
+let csv = "public.comma-separated-values-text"
+
+@MainActor
+func open(_ data: Data, type: String = csv) -> CSVDocument {
+    let document = CSVDocument()
+    document.undoManager?.groupsByEvent = false
+    try! document.read(from: data, ofType: type)
+    return document
+}
+
+@MainActor
+func written(_ document: CSVDocument) -> Data { try! document.data(ofType: csv) }
+
+@MainActor
+func change(_ document: CSVDocument, _ body: () -> Void) {
+    document.undoManager?.beginUndoGrouping()
+    body()
+    document.undoManager?.endUndoGrouping()
+}
+
+func shown(_ data: Data) -> String {
+    String(data: data, encoding: .utf8).map { $0.debugDescription } ?? data.map { String(format: "%02x", $0) }.joined(separator: " ")
+}
+
+@MainActor
+func same(_ data: Data, _ name: String, type: String = csv) {
+    let out = written(open(data, type: type))
+    check(out == data, "\(name): unverändert gesichert", "\n        erwartet \(shown(data))\n        bekommen \(shown(out))")
+}
+
+@MainActor
+func same(_ text: String, _ name: String) { same(Data(text.utf8), name) }
+
+/// Changes one cell and expects exactly the given file.
+@MainActor
+func edited(_ text: String, row: Int, column: Int, to value: String, gives expected: String, _ name: String) {
+    let document = open(Data(text.utf8))
+    change(document) { document.setCell(row: row, column: column, to: value) }
+    let out = written(document)
+    check(out == Data(expected.utf8), "\(name): nach einer Änderung", "\n        erwartet \(expected.debugDescription)\n        bekommen \(shown(out))")
+}
+
+@MainActor
+func checkFiles() {
+// MARK: Unchanged files
+
+same("a,b,c\n1,2,3\n", "Komma")
+same("a;b;c\n1;2;3\n", "Semikolon")
+same("a\tb\n1\t2\n", "Tabulator")
+same("a|b\n1|2\n", "senkrechter Strich")
+same("a,b\r\n1,2\r\n", "CRLF")
+same("a,b\r1,2\r", "CR")
+same("a,b\n1,2", "ohne Zeilenende am Schluss")
+same("a,b\r\n1,2\n3,4\r\n", "gemischte Zeilenenden")
+same("\u{FEFF}a,b\n1,2\n", "UTF-8 mit BOM")
+same("\"a\",\"b\"\n\"1\",\"2\"\n", "alles in Anführungszeichen")
+same("a,b\n\"1\",2\n3,\"4\"\n", "einzelne unnötige Anführungszeichen")
+same("\"a\",\"b\"\n1,\"x\"\n2,\"y\"\n", "nur Textspalte in Anführungszeichen")
+same("a,b\n\"1,5\",\"sagt \"\"ja\"\"\"\n", "Trennzeichen und Anführungszeichen in der Zelle")
+same("a,b\n\"erste\nzweite\",2\n", "mehrzeilige Zelle")
+same("a,b\r\n\"erste\r\nzweite\",2\r\n", "mehrzeilige Zelle mit CRLF")
+same("a,b\n5\" Rohr,2\n", "Anführungszeichen mitten im Text")
+same("a,b\n\"1\"x,2\n", "Text hinter dem Anführungszeichen")
+same("a,b\n1,\"offen\n", "offenes Anführungszeichen")
+same("a,b\n1,2\n\n3,4\n", "Leerzeile in der Mitte")
+same("a,b\n1,2\n\n", "Leerzeile am Ende")
+same("a,b\n1,2\n\"\"\n", "leeres Feld als Zeile")
+same("a,b,\n1,2,\n", "Trennzeichen am Zeilenende")
+same("a,b,c\n1\n2,3\n4,5,6,7\n", "ungleich lange Zeilen")
+same(" a , b \n 1 , 2 \n", "Leerzeichen")
+same("Nr,PLZ\n007,01067\n", "führende Nullen")
+same("a,b\n1,\"\"\n", "leeres Feld in Anführungszeichen")
+same("", "leere Datei")
+same("\n", "nur ein Zeilenende")
+same("eine Spalte\nzwei\n", "eine Spalte")
+same("sep=;\na;b\n1;2\n", "sep=-Zeile")
+same("sep=,\r\na,b\r\n1,2\r\n", "sep=-Zeile mit CRLF")
+same("\"sep=;\"\na;b\n", "sep=-Zeile in Anführungszeichen")
+same(Data([0xFF, 0xFE]) + "a,b\n1,ü\n".data(using: .utf16LittleEndian)!, "UTF-16 LE")
+same(Data([0xFE, 0xFF]) + "a,b\n1,ü\n".data(using: .utf16BigEndian)!, "UTF-16 BE")
+same("a;b\nMüller;5 €\n".data(using: .windowsCP1252)!, "Windows-1252")
+
+// MARK: After a change
+
+edited("a,b\n1,2\n3,4\n", row: 1, column: 0, to: "9", gives: "a,b\n9,2\n3,4\n", "einfach")
+edited("a,b\n\"1\",2\n3,\"4\"\n", row: 1, column: 1, to: "9", gives: "a,b\n1,9\n3,\"4\"\n", "andere Zeilen bleiben")
+edited("\"a\",\"b\"\n\"1\",\"2\"\n\"3\",\"4\"\n", row: 1, column: 0, to: "9",
+       gives: "\"a\",\"b\"\n\"9\",\"2\"\n\"3\",\"4\"\n", "alles in Anführungszeichen")
+edited("\"a\",\"b\"\n1,\"x\"\n2,\"y\"\n", row: 1, column: 0, to: "9",
+       gives: "\"a\",\"b\"\n9,\"x\"\n2,\"y\"\n", "Textspalte in Anführungszeichen")
+edited("a,b\r\n1,2\n3,4\r\n", row: 2, column: 0, to: "9", gives: "a,b\r\n1,2\n9,4\r\n", "gemischte Zeilenenden")
+edited("a,b\n1,2\n\n3,4\n", row: 1, column: 0, to: "9", gives: "a,b\n9,2\n\n3,4\n", "Leerzeile bleibt")
+edited("a,b\n1,2", row: 1, column: 0, to: "9", gives: "a,b\n9,2", "ohne Zeilenende am Schluss")
+edited("sep=;\na;b\n1;2\n", row: 1, column: 0, to: "9", gives: "sep=;\na;b\n9;2\n", "sep=-Zeile")
+edited("a,b\n1,2\n", row: 1, column: 0, to: "x,y", gives: "a,b\n\"x,y\",2\n", "Trennzeichen eingegeben")
+
+// Rows that read alike but were written differently keep their own spelling.
+same("a,b\n1,2\n\"1\",2\n1,2\n", "gleiche Zeilen, verschieden geschrieben")
+edited("a,b\n1,2\n3,4\n", row: 3, column: 0, to: "5", gives: "a,b\n1,2\n3,4\n5,\n", "neue Zeile")
+
+// MARK: The sep= line
+
+do {
+    let document = open(Data("sep=;\na;b\n1,5;2\n".utf8))
+    check(document.rows == [["a", "b"], ["1,5", "2"]], "sep=-Zeile ist keine Tabellenzeile", "\(document.rows)")
+    check(document.delimiter == CSV.semicolon, "sep= legt das Trennzeichen fest")
+    change(document) { document.setSaveFormat(delimiter: CSV.tab) }
+    let out = written(document)
+    check(out == Data("sep=\t\na\tb\n1,5\t2\n".utf8), "sep=-Zeile folgt dem neuen Trennzeichen", shown(out))
+}
+
+// MARK: Rows that move, and another format
+
+do {
+    let document = open(Data("a,b\n\"2\",x\n1,y".utf8))
+    change(document) { document.sort(by: 0, ascending: true) }
+    let out = written(document)
+    check(out == Data("a,b\n1,y\n\"2\",x".utf8), "Sortieren behält die Schreibweise der Zeilen", shown(out))
+}
+do {
+    let document = open(Data("a,b\r\n\"1\",2\r\n".utf8))
+    change(document) { document.setSaveFormat(delimiter: CSV.semicolon, lineEnding: "\n") }
+    let out = written(document)
+    check(out == Data("a;b\n\"1\";2\n".utf8), "anderes Trennzeichen schreibt neu, Anführungszeichen bleiben", shown(out))
+}
+do {
+    let document = open(Data("a,b\n\"1\",2\n".utf8))
+    change(document) { document.setCell(row: 1, column: 0, to: "9") }
+    document.undoManager?.undo()
+    let out = written(document)
+    check(out == Data("a,b\n\"1\",2\n".utf8), "Widerrufen stellt auch die Schreibweise her", shown(out))
+}
+
+}
+
+MainActor.assumeIsolated {
+checkFiles()
+// A large file with quotes everywhere, to see that it does not take for ever.
+do {
+    var text = "\"Nr\",\"Text\"\n"
+    for number in 0..<200_000 { text += "\"\(number)\",\"Zeile \(number)\"\n" }
+    let start = Date.now
+    same(text, "große Datei in Anführungszeichen")
+    let mixed = text.replacingOccurrences(of: "\"Zeile 1", with: "Zeile 1")
+    same(mixed, "große Datei, gemischt geschrieben")
+    print(String(format: "Große Dateien: %.1f s", Date.now.timeIntervalSince(start)))
+}
+
+print(failures == 0 ? "Alle \(checks) Prüfungen bestanden." : "\(failures) von \(checks) Prüfungen fehlgeschlagen.")
+exit(failures == 0 ? 0 : 1)
+}

@@ -61,4 +61,24 @@ struct FileIssue {
 final class ParseNotes {
     var strayQuotes = FileIssue(kind: .strayQuote)
     var unclosedQuote = FileIssue(kind: .unclosedQuote)
+    /// Where each record ends and the next begins, and whether there is a quote in it.
+    var records: [(end: Int, next: Int, quoted: Bool)] = []
+    /// Per column below the first record: how many cells there are and how many were quoted.
+    var cells: [Int] = []
+    var quotedCells: [Int] = []
+    /// Which cells of the first record were quoted.
+    var headerQuoted: [Bool] = []
+
+    func cell(column: Int, quoted: Bool, header: Bool) {
+        if header {
+            headerQuoted.append(quoted)
+            return
+        }
+        if column >= cells.count {
+            cells += Array(repeating: 0, count: column + 1 - cells.count)
+            quotedCells += Array(repeating: 0, count: column + 1 - quotedCells.count)
+        }
+        cells[column] += 1
+        if quoted { quotedCells[column] += 1 }
+    }
 }

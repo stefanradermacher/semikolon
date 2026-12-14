@@ -35,12 +35,16 @@ enum CSV {
         var inQuotes = false
         /// The field was quoted and the quote is closed again.
         var closed = false
+        var quotedField = false
+        var quotedRecord = false
         /// The record in which the open quote stands.
         var opened = 0
         var i = 0
         let count = bytes.count
 
         func endField() {
+            notes?.cell(column: row.count, quoted: quotedField, header: rows.isEmpty)
+            quotedField = false
             row.append(String(decoding: field, as: UTF8.self))
             field.removeAll(keepingCapacity: true)
             closed = false
@@ -67,16 +71,24 @@ enum CSV {
                 }
             } else if byte == quote, field.isEmpty, !closed {
                 inQuotes = true
+                quotedField = true
+                quotedRecord = true
                 opened = rows.count
             } else if byte == delimiter {
                 endField()
             } else if byte == lf || byte == cr {
+                let end = i
                 if byte == cr, i + 1 < count, bytes[i + 1] == lf { i += 1 }
                 endField()
+                notes?.records.append((end, i + 1, quotedRecord))
+                quotedRecord = false
                 rows.append(row)
                 row = []
             } else {
-                if closed || byte == quote { notes?.strayQuotes.add(record: rows.count, column: row.count) }
+                if closed || byte == quote {
+                    quotedRecord = true
+                    notes?.strayQuotes.add(record: rows.count, column: row.count)
+                }
                 field.append(byte)
             }
             i += 1
@@ -84,6 +96,7 @@ enum CSV {
         if inQuotes { notes?.unclosedQuote.add(record: opened, column: row.count) }
         if !field.isEmpty || !row.isEmpty || inQuotes || closed {
             endField()
+            notes?.records.append((count, count, quotedRecord))
             rows.append(row)
         }
         return rows
@@ -116,19 +129,44 @@ enum CSV {
         return index + 1 < bytes.count && bytes[index + 1] == lf ? "\r\n" : "\r"
     }
 
-    static func serialize(_ rows: [[String]], delimiter: UInt8, lineEnding: String, endsWithNewline: Bool) -> String {
-        if rows == [[""]] { return "" }  // an empty table is an empty file
-        let separator = String(UnicodeScalar(delimiter))
-        let lines = rows.map { row -> String in
-            if row.count == 1, row[0].isEmpty { return "\"\"" }  // else the record would read back as nothing
-            return row.map { escape($0, delimiter: delimiter) }.joined(separator: separator)
+    /// With the spelling of a file, records that were not changed come out as they were read.
+    static func serialize(_ rows: [[String]], delimiter: UInt8, lineEnding: String, endsWithNewline: Bool,
+                          spelling: Spelling = Spelling()) -> String {
+        if rows == [[""]], spelling.records[[""]] == nil { return "" }  // an empty table is an empty file
+        // The text of a record only counts while the separator is still the one it was read with.
+        let records = spelling.delimiter == delimiter ? spelling.records : [:]
+        var used: [[String]: Int] = [:]
+        var text = ""
+        for (index, row) in rows.enumerated() {
+            let isLast = index == rows.count - 1
+            var end = lineEnding
+            if !records.isEmpty, let kept = records[row], case let turn = used[row, default: 0],
+               case let record = kept[min(turn, kept.count - 1)], !record.open || isLast {
+                used[row] = turn + 1
+                text += record.text
+                if lineEnding == spelling.lineEnding, let own = record.end { end = own }
+            } else {
+                text += line(row, delimiter: delimiter, quoted: spelling.quoted(header: index == 0))
+            }
+            if !isLast || endsWithNewline { text += end }
         }
-        let text = lines.joined(separator: lineEnding)
-        return endsWithNewline && !rows.isEmpty ? text + lineEnding : text
+        return text
     }
 
-    private static func escape(_ field: String, delimiter: UInt8) -> String {
-        let needsQuotes = field.utf8.contains { $0 == delimiter || $0 == quote || $0 == lf || $0 == cr }
+    /// A record as Semikolon writes it: quotes where they are needed, and in the columns named.
+    static func line(_ row: [String], delimiter: UInt8, quoted: [Bool]) -> String {
+        // A single empty cell without quotes would read back as nothing.
+        if row == [""] { return "\"\"" }
+        var text = ""
+        for (column, field) in row.enumerated() {
+            if column > 0 { text.unicodeScalars.append(UnicodeScalar(delimiter)) }
+            text += escape(field, delimiter: delimiter, always: column < quoted.count && quoted[column])
+        }
+        return text
+    }
+
+    private static func escape(_ field: String, delimiter: UInt8, always: Bool) -> String {
+        let needsQuotes = always || field.utf8.contains { $0 == delimiter || $0 == quote || $0 == lf || $0 == cr }
         guard needsQuotes else { return field }
         return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }

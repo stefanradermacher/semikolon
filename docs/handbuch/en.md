@@ -34,6 +34,8 @@ Open files with “File → Open…” (⌘O), by double-clicking them in the Fi
 
 Semikolon reads text files whose columns are separated by commas, semicolons, tabs, or vertical bars, such as `.csv` and `.tsv`. Files with other extensions such as `.txt`, `.tab`, `.psv`, or `.dsv` can be opened, too, and are saved under their own name. Semikolon does not read Excel workbooks.
 
+If a file starts with Excel’s line `sep=;`, Semikolon takes the delimiter from it; the line does not show in the table and is kept when saving.
+
 ## Default App
 
 To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before.
@@ -43,6 +45,8 @@ To have a double-click on a CSV or TSV file open Semikolon, choose that in the s
 “File → Open in Text Editor” shows the file as it really is, in the app that opens plain text on your Mac. With unsaved changes, Semikolon first asks whether to save.
 
 ## Saving and Outside Changes
+
+Semikolon writes back what it read: rows you do not change stay the same, character for character, with their quotes and line endings, even when you move or sort them. In changed rows, Semikolon puts quotes where they are needed and in columns that had them throughout.
 
 ⌘S saves, “Save As…” (⇧⌘S) creates a new file, “Duplicate” a copy, and “Rename…” gives the file another name. If another program changes the open file, Semikolon reloads it. If you have unsaved changes of your own, a bar asks whether to reload or to keep your version.
 

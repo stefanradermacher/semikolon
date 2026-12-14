@@ -25,6 +25,9 @@ final class CSVDocument: NSDocument {
     private var encoding = String.Encoding.utf8
     private var hasByteOrderMark = false
     private var endsWithNewline = true
+    private var spelling = Spelling()
+    private var separatorLine: SeparatorLine?
+    private var isBigEndian = false
 
     /// Whether the first record is shown as a frozen header row. A matter of display, not of the file:
     /// it is not an edit, and the app remembers per file path where it was switched off.
@@ -70,6 +73,7 @@ final class CSVDocument: NSDocument {
         self.delimiter = delimiter ?? self.delimiter
         self.encoding = encoding ?? self.encoding
         hasByteOrderMark = byteOrderMark ?? hasByteOrderMark
+        if encoding != nil { isBigEndian = false }
         self.lineEnding = lineEnding ?? self.lineEnding
         undoManager?.registerUndo(withTarget: self) {
             $0.setSaveFormat(delimiter: old.0, encoding: old.1, byteOrderMark: old.2, lineEnding: old.3)
@@ -127,11 +131,16 @@ final class CSVDocument: NSDocument {
         encoding = decoded.encoding
         hasByteOrderMark = decoded.byteOrderMark
 
-        let bytes = Array(text.utf8)
+        isBigEndian = encoding == .utf16 && data.starts(with: [0xFE, 0xFF])
+
+        var bytes = Array(text.utf8)
+        // Excel's line naming the separator is not a row of the table.
+        separatorLine = SeparatorLine(bytes)
+        bytes.removeFirst(separatorLine?.length ?? 0)
         let isTabSeparated = UTType(typeName)?.conforms(to: .tabSeparatedText) == true
         // Where the name of the file says what separates, that counts, if the text bears it out.
         let named = isTabSeparated || fileExtension == "tab" ? CSV.tab : fileExtension == "psv" ? CSV.pipe : nil
-        delimiter = chosen.delimiter ?? named.flatMap { bytes.contains($0) ? $0 : nil } ?? CSV.detectDelimiter(bytes)
+        delimiter = chosen.delimiter ?? separatorLine?.delimiter ?? named.flatMap { bytes.contains($0) ? $0 : nil } ?? CSV.detectDelimiter(bytes)
         lineEnding = CSV.detectLineEnding(bytes)
         endsWithNewline = bytes.last == UInt8(ascii: "\n") || bytes.last == UInt8(ascii: "\r")
         let panel = progress
@@ -142,6 +151,9 @@ final class CSVDocument: NSDocument {
         // U+FFFD in UTF-8.
         let replacements = bytes.indices.dropLast(2).contains { bytes[$0] == 0xEF && bytes[$0 + 1] == 0xBF && bytes[$0 + 2] == 0xBD }
         issues = FileIssue.find(in: rows, parsed: notes, replacements: replacements)
+        // What is inside an open quote belongs to it, the last line ending too.
+        if notes.unclosedQuote.count > 0 { endsWithNewline = false }
+        spelling = Spelling(bytes: bytes, rows: rows, notes: notes, delimiter: delimiter, lineEnding: lineEnding)
         if rows.isEmpty { rows = [[""]] }
         columnCount = rows.map(\.count).max() ?? 1
     }
@@ -154,23 +166,32 @@ final class CSVDocument: NSDocument {
         if UTType(typeName)?.conforms(to: .tabSeparatedText) == true, delimiter == CSV.comma, typeName != fileType {
             delimiter = CSV.tab
         }
-        let table = rows, delimiter = delimiter
+        let table = rows, delimiter = delimiter, spelling = spelling
         // From here on the table may be edited again; `table` keeps what is being saved.
         unblockUserInteraction()
-        return try encoded(table, delimiter: delimiter)
+        return try encoded(table, delimiter: delimiter, spelling: spelling)
     }
 
     /// Only these records and columns, written like the document itself.
     func data(records: [Int], columns: [Int], tabSeparated: Bool) throws -> Data {
         let part = records.filter { $0 < rows.count }.map { record in columns.map { cell(row: record, column: $0) } }
-        return try encoded(part, delimiter: tabSeparated ? CSV.tab : delimiter)
+        return try encoded(part, delimiter: tabSeparated ? CSV.tab : delimiter, spelling: spelling.picking(columns))
     }
 
-    private func encoded(_ table: [[String]], delimiter: UInt8) throws -> Data {
-        let text = CSV.serialize(table, delimiter: delimiter, lineEnding: lineEnding, endsWithNewline: endsWithNewline)
-        guard var data = text.data(using: encoding) else {
+    private func encoded(_ table: [[String]], delimiter: UInt8, spelling: Spelling) throws -> Data {
+        var text = CSV.serialize(table, delimiter: delimiter, lineEnding: lineEnding, endsWithNewline: endsWithNewline,
+                                 spelling: spelling)
+        if let separatorLine {
+            // It names what now separates; where nothing was changed, it stays as it was.
+            let named = delimiter == spelling.delimiter ? separatorLine.delimiter : delimiter
+            let end = separatorLine.end.isEmpty && !text.isEmpty ? lineEnding : separatorLine.end
+            text = "sep=" + String(UnicodeScalar(named)) + end + text
+        }
+        let bigEndian = encoding == .utf16 && isBigEndian
+        guard var data = text.data(using: bigEndian ? .utf16BigEndian : encoding) else {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }
+        if bigEndian { data = Data([0xFE, 0xFF]) + data }
         if hasByteOrderMark { data = Data([0xEF, 0xBB, 0xBF]) + data }
         return data
     }
@@ -623,8 +644,10 @@ final class CSVDocument: NSDocument {
         guard let decoded = FileFormat.decode(data, as: chosen?.encoding.map(String.Encoding.init(rawValue:))) else {
             throw CocoaError(.fileReadInapplicableStringEncoding)
         }
-        let bytes = Array(decoded.text.utf8)
-        return CSV.parse(bytes, delimiter: chosen?.delimiter ?? CSV.detectDelimiter(bytes))
+        var bytes = Array(decoded.text.utf8)
+        let line = SeparatorLine(bytes)
+        bytes.removeFirst(line?.length ?? 0)
+        return CSV.parse(bytes, delimiter: chosen?.delimiter ?? line?.delimiter ?? CSV.detectDelimiter(bytes))
     }
 
     func append(_ files: [[[String]]]) {
@@ -648,6 +671,9 @@ final class CSVDocument: NSDocument {
         copy.hasByteOrderMark = hasByteOrderMark
         copy.lineEnding = lineEnding
         copy.endsWithNewline = endsWithNewline
+        copy.spelling = spelling
+        copy.separatorLine = separatorLine
+        copy.isBigEndian = isBigEndian
         copy.hasHeaderRow = hasHeaderRow
         copy.fileType = fileType
         let name = (displayName as NSString).deletingPathExtension

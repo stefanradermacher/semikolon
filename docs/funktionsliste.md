@@ -80,6 +80,11 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Transponieren
 - [ ] Groß- und Kleinschreibung ändern
 
+## Vor den ersten Tests (Build 47)
+
+- [x] Unveränderte Zeilen werden so gesichert, wie sie gelesen wurden; geprüft mit `./scripts/test.sh`
+- [x] Excels Zeile `sep=;` wird erkannt und behalten
+
 ## Aus den Einstellungen von Modern CSV — gebaut (Build 46)
 
 - [x] Schriftgröße: ⌘+, ⌘−, ⌘0 und Einstellung, für alle Fenster

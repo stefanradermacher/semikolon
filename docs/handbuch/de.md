@@ -43,7 +43,7 @@ Dateien öffnest du mit „Ablage → Öffnen …“ (⌘O), per Doppelklick im 
 
 ## Welche Dateien
 
-Semikolon liest Textdateien, deren Spalten durch Komma, Semikolon, Tabulator oder senkrechten Strich getrennt sind, also `.csv` und `.tsv`. Auch Dateien mit anderen Endungen wie `.txt`, `.tab`, `.psv` oder `.dsv` lassen sich öffnen und werden unter ihrem eigenen Namen gesichert. Excel-Arbeitsmappen liest Semikolon nicht.
+Semikolon liest Textdateien, deren Spalten durch Komma, Semikolon, Tabulator oder senkrechten Strich getrennt sind, also `.csv` und `.tsv`. Auch Dateien mit anderen Endungen wie `.txt`, `.tab`, `.psv` oder `.dsv` lassen sich öffnen und werden unter ihrem eigenen Namen gesichert. Excel-Arbeitsmappen liest Semikolon nicht. Beginnt eine Datei mit Excels Zeile `sep=;`, nimmt Semikolon das Trennzeichen daraus; die Zeile erscheint nicht in der Tabelle und bleibt beim Sichern erhalten.
 
 ## Standard-App
 
@@ -54,6 +54,8 @@ Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du d
 „Ablage → Im Texteditor öffnen“ zeigt die Datei, wie sie wirklich aussieht, in der App, die auf deinem Mac reinen Text öffnet. Bei ungesicherten Änderungen fragt Semikolon vorher, ob es sichern soll.
 
 ## Sichern und Änderungen von außen
+
+Semikolon schreibt zurück, was es gelesen hat: Zeilen, die du nicht änderst, bleiben Zeichen für Zeichen gleich, mit ihren Anführungszeichen und Zeilenenden, auch wenn du sie verschiebst oder sortierst. In geänderten Zeilen setzt Semikolon Anführungszeichen dort, wo sie nötig sind, und in Spalten, die durchgehend welche hatten.
 
 ⌘S sichert, „Sichern unter …“ (⇧⌘S) legt eine neue Datei an, „Duplizieren“ eine Kopie und „Umbenennen …“ gibt der Datei einen anderen Namen. Ändert ein anderes Programm die offene Datei, lädt Semikolon sie neu. Hast du selbst ungesicherte Änderungen, fragt ein Balken, ob du neu laden oder deine Fassung behalten willst.
 
