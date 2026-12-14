@@ -14,7 +14,8 @@
 
 import AppKit
 
-/// The colours of the grid, each for light and dark appearance.
+/// The colours of the grid, each for light and dark appearance. Header row and selection are shades of the
+/// accent colour, frog green.
 enum GridColors {
     private static func dynamic(_ light: Int, _ dark: Int) -> NSColor {
         NSColor(name: nil) { appearance in
@@ -27,9 +28,9 @@ enum GridColors {
     static let line = dynamic(0xCDCDCD, 0x3D3D3F)
     static let header = dynamic(0xEBEBEB, 0x2C2C2E)
     static let headerSelected = dynamic(0xD2D2D2, 0x47474A)
-    static let headerRow = dynamic(0xAFF7CD, 0x1F4D37)
-    static let focus = dynamic(0x22C3E0, 0x11788D)
-    static let range = dynamic(0xC3EDF6, 0x17434D)
+    static let headerRow = dynamic(0xD6EFAE, 0x35501A)
+    static let focus = dynamic(0xA5D65C, 0x598A1E)
+    static let range = dynamic(0xE8F5D2, 0x2C3B1C)
 }
 
 /// A position in the grid. Row 0 is the first row below the header row; the header row itself is -1.

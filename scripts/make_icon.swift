@@ -26,9 +26,9 @@ func noShadow() { ctx.setShadow(offset: .zero, blur: 0, color: nil) }
 
 // MARK: colours
 
-let greenTop = c(0x3FAE86), greenBottom = c(0x16694F)     // spring green background
+let greenTop = c(0x8CCB2F), greenBottom = c(0x3F7A0A)     // frog green background
 let gridInk = c(0x2B2F3A, 0.55)                           // lines and text bars on the document icon
-let headerFill = c(0xD3EBE1)                              // header row of the document icon
+let headerFill = c(0xD6EFAE)                              // header row of the document icon
 let accent = c(0xE8702E)                                  // the semicolon on the document icon
 
 // MARK: parts
@@ -79,7 +79,7 @@ func drawSemicolon(x: CGFloat, y: CGFloat, r: CGFloat, fill: NSColor, outline: N
 
 // MARK: icons
 
-/// The app icon: a big white semicolon on a spring green square with the grid of a table behind it.
+/// The app icon: a big white semicolon on a frog green square with the grid of a table behind it.
 func drawIcon() {
     background()
     shadow(30, -16, 0.35)
@@ -117,7 +117,7 @@ func drawDocumentIcon() {
             let w = (cellW - 44) * widths[n % widths.count]; n += 1
             let x = table.minX + CGFloat(col) * cellW + 22
             let y = table.maxY - CGFloat(row + 1) * cellH + cellH / 2 - 11
-            (row == 0 ? c(0x16694F, 0.8) : c(0x2B2F3A, 0.45)).setFill()
+            (row == 0 ? c(0x3F7A0A, 0.8) : c(0x2B2F3A, 0.45)).setFill()
             rr(NSRect(x: x, y: y, width: w, height: 22), 11).fill()
         }
     }

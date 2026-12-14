@@ -23,3 +23,7 @@ Ein CSV-Leser und -Editor für den Mac, ohne Abo. Vorbild ist Modern CSV (dessen
 
 - Bedienungshilfen (VoiceOver) für das selbst gezeichnete Gitter.
 - Handbuch, App-Store-Texte, Datenschutzerklärung. (App- und Dokumentsymbol gibt es seit Build 4.)
+
+## Farben
+
+Akzentfarbe Froschgrün: `#4C8C0A` hell, `#8CCB2F` dunkel. Kopfzeile, gewählte Zelle und Auswahlbereich sind Töne davon (`GridColors`), das Symbol nutzt denselben Ton. Eigene Farben statt derer von Modern CSV.
