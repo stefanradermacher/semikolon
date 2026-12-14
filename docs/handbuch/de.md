@@ -1,0 +1,182 @@
+<!--
+Texte des Handbuchs. Daraus erzeugt `swift scripts/make_manual.swift` das PDF
+(mit „en“ die englische Fassung).
+
+Oben stehen die Angaben für Titelseite und Dokumentinformationen, danach der Inhalt:
+  # Kapitel             beginnt eine neue Seite und einen Eintrag in der Gliederung
+  ## Überschrift        Zwischenüberschrift
+  Text                  Absatz; Zeilenumbrüche sind egal, eine Leerzeile trennt Absätze
+                        (das gilt auch für die Angaben oben)
+  - Punkt               Aufzählungspunkt
+  > Hinweis             Text im farbigen Kasten
+  ![Text](Pfad)         Bildschirmfoto über die ganze Breite, darunter der Text;
+                        fehlt die Datei, wird es ausgelassen
+  | Befehl | Kürzel |   Zeile der Tastaturkürzel-Tabelle
+-->
+
+Dokumenttitel: Semikolon – Handbuch
+Thema: CSV-Editor für macOS
+Untertitel: Handbuch zum CSV-Editor für macOS
+Leitsatz: Deine Daten, wie sie sind.
+Einleitung: Tabellen aus Text öffnen, durchsuchen, filtern und bearbeiten, ohne dass die Datei umgedeutet wird.
+Kostenlos, werbefrei und ohne Datensammlung.
+
+# Über dieses Handbuch
+
+Semikolon ist ein Editor für CSV-Dateien und verwandte Formate. Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwinden, aus Nummern werden Datumsangaben, aus langen Ziffernfolgen Potenzzahlen. Semikolon behandelt jede Zelle als den Text, der in der Datei steht.
+
+## Was Semikolon ausmacht
+
+- Ein Gitter, das auch mit über einer Million Zeilen flüssig bleibt
+- Suchen und Ersetzen mit Treffern beim Tippen, auch mit regulären Ausdrücken
+- Filtern mit mehreren Bedingungen, ohne die Datei zu ändern
+- Trennzeichen, Kodierung und Zeilenende werden erkannt und beim Sichern beibehalten
+- Teilen, anhängen, drucken und als Markdown oder HTML kopieren
+- Kostenlos und quelloffen unter der Apache-Lizenz 2.0, ohne Werbung und ohne Datensammlung
+- Deutsch und Englisch
+
+> Semikolon schreibt eine Datei nur, wenn du sie sicherst. Felder bekommen dabei Anführungszeichen, wo sie nötig sind; überflüssige Anführungszeichen aus der Vorlage fallen weg.
+
+# Dateien und Fenster
+
+Dateien öffnest du mit „Ablage → Öffnen …“ (⌘O), per Doppelklick im Finder oder indem du sie auf ein Fenster von Semikolon ziehst. Weitere Dateien erscheinen als Tabs im selben Fenster. Ein neues Dokument legst du mit ⌘N an. Beim Start öffnet Semikolon nur, was du öffnest, nicht die Dateien vom letzten Mal.
+
+## Welche Dateien
+
+Semikolon liest Textdateien, deren Spalten durch Komma, Semikolon, Tabulator oder senkrechten Strich getrennt sind, also `.csv` und `.tsv`. Auch Dateien mit anderen Endungen wie `.txt`, `.tab`, `.psv` oder `.dsv` lassen sich öffnen und werden unter ihrem eigenen Namen gesichert. Excel-Arbeitsmappen liest Semikolon nicht.
+
+## Standard-App
+
+Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du das in den Einstellungen unter „Standard-App“ fest. Semikolon bietet es nach einigen Tagen auch selbst an, höchstens zweimal. „Zurücksetzen“ gibt beide Dateiarten wieder an die Apps zurück, die sie vorher hatten.
+
+## Sichern und Änderungen von außen
+
+⌘S sichert, „Sichern unter …“ (⇧⌘S) legt eine neue Datei an, „Duplizieren“ eine Kopie und „Umbenennen …“ gibt der Datei einen anderen Namen. Ändert ein anderes Programm die offene Datei, lädt Semikolon sie neu. Hast du selbst ungesicherte Änderungen, fragt ein Balken, ob du neu laden oder deine Fassung behalten willst.
+
+# Die Tabelle
+
+![Eine Bestellliste in Semikolon](docs/screenshots/1-tabelle.png)
+
+Zeilen und Spalten sind ab 0 nummeriert. Die erste Zeile gilt als Kopfzeile und bleibt beim Scrollen oben stehen; „Tabelle → Erste Zeile als Kopfzeile“ (⇧⌘H) schaltet das ab. Statt Zahlen zeigt „Darstellung → Spaltentitel“ auch Buchstaben wie in Excel.
+
+## Auswählen
+
+- Klick wählt eine Zelle, Ziehen oder ⇧-Klick ein Rechteck
+- Ein Klick auf eine Zeilen- oder Spaltennummer wählt die ganze Zeile oder Spalte
+- Mit ⌘-Klick auf die Nummern wählst du mehrere einzelne Zeilen oder Spalten
+- Die Statusleiste zeigt Größe der Tabelle, Umfang der Auswahl und Länge der Zelle
+
+## Bearbeiten
+
+Wer lostippt, ersetzt den Inhalt der Zelle. ↩ oder ein Doppelklick bearbeitet den vorhandenen Inhalt, ↩ und ⇥ gehen zur nächsten Zelle, Esc verwirft, ⌫ leert die Auswahl. Beim Tippen schlägt Semikolon Werte vor, die in der Spalte schon vorkommen; das lässt sich in den Einstellungen abschalten. Jede Änderung lässt sich mit ⌘Z widerrufen.
+
+Wer außerhalb der Daten in eine leere Zelle schreibt, vergrößert die Tabelle.
+
+## Kopieren und Einsetzen
+
+Kopieren, Ausschneiden und Einsetzen arbeiten auch mit Numbers und Excel zusammen. Ein einzelner eingesetzter Wert füllt die ganze Auswahl. Welches Trennzeichen beim Kopieren verwendet wird, legst du in den Einstellungen fest. „Als Markdown kopieren“ und „Als HTML kopieren“ legen die Auswahl als fertige Tabelle in die Zwischenablage; solche Tabellen lassen sich auch wieder einsetzen.
+
+# Zeilen und Spalten
+
+Die Befehle stehen im Menü „Tabelle“ und im Kontextmenü der Zeilen- und Spaltennummern. Eingefügt werden so viele Zeilen oder Spalten, wie ausgewählt sind. Ausgewählte Zeilen und Spalten lassen sich auch am Kopf an eine andere Stelle ziehen.
+
+## Breite, Fixieren, Ausblenden
+
+Die Breite einer Spalte änderst du an der Trennlinie neben ihrer Nummer; ein Doppelklick passt sie an den Inhalt an. „Bis hier fixieren“ lässt Spalten oder Zeilen beim Scrollen stehen. „Spalten ausblenden“ nimmt Spalten aus der Ansicht, die Datei behält sie.
+
+## Teilen und Verbinden
+
+„Spalte teilen …“ zerlegt eine Spalte an einem Trennzeichen in mehrere, „Spalten verbinden …“ fügt die ausgewählten zu einer zusammen.
+
+## Ansicht je Datei
+
+Semikolon merkt sich für jede Datei Spaltenbreiten, ausgeblendete und fixierte Spalten und Zeilen, Stil und Spaltentitel. Die Datei selbst bleibt davon unberührt.
+
+# Suchen und Ersetzen
+
+![Treffer werden beim Tippen markiert](docs/screenshots/2-suchen.png)
+
+⌘F öffnet die Suche, ⌥⌘F zusätzlich das Ersetzen. Treffer werden schon beim Tippen markiert. Die Suche beachtet auf Wunsch Groß- und Kleinschreibung, verlangt die ganze Zelle, versteht reguläre Ausdrücke oder beschränkt sich auf die gewählten Spalten. ⌘G und ⇧⌘G springen weiter und zurück. Vor „Alle ersetzen“ zeigt die Leiste, wie viele Treffer es sind und was aus ihnen wird.
+
+# Sortieren und Filtern
+
+## Sortieren
+
+Ein Doppelklick auf die Spaltennummer sortiert nach dieser Spalte, ein weiterer in die andere Richtung. Zahlen, auch mit Dezimalkomma, und Datumsangaben werden als solche verglichen. Sortieren stellt die Zeilen wirklich um; ⌘Z nimmt es zurück.
+
+## Filtern
+
+![Nur die Zeilen mit dem Ort Bonn](docs/screenshots/3-filter.png)
+
+⇧⌘F öffnet die Filterleiste. Jede Bedingung gilt für eine Spalte: Text, Zahlen, Datum, leer, mehrfach vorkommend oder ein regulärer Ausdruck. Mit „ist einer von“ gibst du mehrere Werte an und bekommst dabei Vorschläge aus der Spalte. Mehrere Bedingungen müssen entweder alle zutreffen oder mindestens eine. Die Datei bleibt unverändert.
+
+## Spaltenwerkzeuge
+
+Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos wie Anzahl, leere und verschiedene Werte, Minimum, Maximum, Summe und Mittelwert, und eine Liste aller Werte, aus der du zum Filtern auswählst.
+
+## Nur das Sichtbare sichern
+
+„Ablage → Sichtbares exportieren …“ (⇧⌘E) schreibt das Ergebnis von Filter und ausgeblendeten Spalten in eine neue Datei.
+
+# Format und große Dateien
+
+## Trennzeichen, Kodierung, Zeilenende
+
+Semikolon erkennt beim Öffnen, wie eine Datei aufgebaut ist, und sichert sie genauso. Die Statusleiste zeigt Trennzeichen, Kodierung und Zeilenende; ein Klick darauf liest die Datei anders ein oder legt fest, wie sie gesichert wird. Dasselbe steht im Menü „Ablage“ unter „Neu einlesen mit“ und „Sichern mit“. Erscheinen Umlaute falsch, hilft eine andere Kodierung.
+
+## Hinweise zur Datei
+
+Haben Zeilen unterschiedlich viele Spalten, sind Anführungszeichen falsch gesetzt oder Zeichen nicht lesbar, nennt ein Balken über der Tabelle das Problem; „Zeigen“ springt zur Stelle.
+
+## Teilen und Anhängen
+
+„Datei teilen …“ verteilt die sichtbaren Zeilen auf mehrere Dateien, nach Zeilenzahl oder nach den Werten einer Spalte, auf Wunsch jede mit Kopfzeile. „Dateien anhängen …“ hängt die Zeilen anderer Dateien an; haben sie eine Kopfzeile, werden die Spalten nach den Namen zugeordnet.
+
+## Große Dateien
+
+Auch Dateien mit über einer Million Zeilen lassen sich bearbeiten. Beim Öffnen und Sortieren zeigt ein Balken den Fortschritt, gesichert wird im Hintergrund. Semikolon braucht dabei rund das Fünffache der Dateigröße an Arbeitsspeicher.
+
+# Drucken und Einstellungen
+
+## Drucken und PDF
+
+⌘P druckt die Tabelle mit der Kopfzeile auf jeder Seite, wahlweise auf die Seitenbreite angepasst. Über den Druckdialog lässt sie sich auch als PDF sichern.
+
+## Einstellungen
+
+Unter ⌘, stellst du Tabellenstil (Standard oder Kompakt), Spaltentitel, Schrift, das Trennzeichen beim Kopieren, das Verhalten der Rollbalken, die Eingabevorschläge und die Standard-App ein.
+
+## Datenschutz
+
+Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst keine Verbindungen ins Internet auf; nur ein freiwilliges Trinkgeld läuft über den App Store. Deine Dateien und Einstellungen bleiben auf deinem Mac.
+
+# Tastaturkürzel
+
+## Dateien
+
+| Neu | ⌘N |
+| Öffnen | ⌘O |
+| Sichern | ⌘S |
+| Sichern unter | ⇧⌘S |
+| Sichtbares exportieren | ⇧⌘E |
+| Drucken | ⌘P |
+| Einstellungen | ⌘, |
+
+## Bearbeiten
+
+| Widerrufen, Wiederholen | ⌘Z, ⇧⌘Z |
+| Zeile darüber, darunter einfügen | ⌥⌘↑, ⌥⌘↓ |
+| Spalte links, rechts einfügen | ⌥⌘←, ⌥⌘→ |
+| Zeilen oder Spalten verschieben | ⌃⌘ Pfeile |
+| Duplizieren | ⌘D |
+| Zeilen löschen | ⌘⌫ |
+| Spalten löschen | ⌥⌘⌫ |
+
+## Suchen und Ansicht
+
+| Suchen | ⌘F |
+| Suchen und Ersetzen | ⌥⌘F |
+| Weitersuchen, rückwärts | ⌘G, ⇧⌘G |
+| Filtern | ⇧⌘F |
+| Erste Zeile als Kopfzeile | ⇧⌘H |
+| Hilfe | ⌘? |

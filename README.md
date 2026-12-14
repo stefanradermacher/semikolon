@@ -40,6 +40,10 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Die Texte liegen im String-Kat
 - **Kopfzeile** (Tabelle → Erste Zeile als Kopfzeile, ⇧⌘H): voreingestellt eingeschaltet. Das betrifft nur die Anzeige; wo sie ausgeschaltet wurde, merkt sich die App pro Dateipfad.
 - Gesichert wird nur mit ⌘S, mit Trennzeichen, Kodierung, Zeilenende und Zeilenumbruch am Ende wie in der Datei. Felder bekommen nur Anführungszeichen, wenn nötig.
 
+## Handbuch
+
+Die Texte liegen in `docs/handbuch/de.md` und `en.md`, die Bildschirmfotos in `docs/screenshots`. `swift scripts/make_manual.swift` (mit `en` die englische Fassung) erzeugt das PDF in `docs/` und legt eine Kopie in `Resources/`, von wo „Hilfe → Semikolon-Handbuch“ es öffnet.
+
 ## Bauen
 
 ```sh

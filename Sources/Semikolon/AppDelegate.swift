@@ -30,10 +30,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showSettings(_ sender: Any?) { settings.showWindow(sender) }
 
+    @objc func showAbout(_ sender: Any?) { InfoWindowController.about.showWindow(sender) }
+    @objc func showSupport(_ sender: Any?) { InfoWindowController.support.showWindow(sender) }
+    @objc func openHelp(_ sender: Any?) { NSWorkspace.shared.open(AppLinks.help) }
+    @objc func openManual(_ sender: Any?) { AppLinks.openManual() }
+    @objc func openProductPage(_ sender: Any?) { NSWorkspace.shared.open(AppLinks.productPage) }
+    @objc func openSourceCode(_ sender: Any?) { NSWorkspace.shared.open(AppLinks.sourceCode) }
+    @objc func sendFeedback(_ sender: Any?) { NSWorkspace.shared.open(AppLinks.reportIssue) }
+
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 
     /// Started without a file: the Open dialog is the useful start for a CSV editor.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        TipJar.shared.startListening()
         // Files that started the app arrive about now; the dialog would block them.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if NSDocumentController.shared.documents.isEmpty, NSApp.windows.allSatisfy({ !$0.isVisible }) {

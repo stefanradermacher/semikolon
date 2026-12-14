@@ -1,0 +1,97 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "de",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "7A1D2C64",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6830000001",
+      "localizations" : [
+        {
+          "description" : "Kleines Trinkgeld für Semikolon.",
+          "displayName" : "Ein Kaffee",
+          "locale" : "de"
+        },
+        {
+          "description" : "A small tip for Semikolon.",
+          "displayName" : "Coffee",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.stefanradermacher.semikolon.tip.coffee",
+      "referenceName" : "Trinkgeld Kaffee",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6830000002",
+      "localizations" : [
+        {
+          "description" : "Mittleres Trinkgeld für Semikolon.",
+          "displayName" : "Ein Frühstück",
+          "locale" : "de"
+        },
+        {
+          "description" : "A medium tip for Semikolon.",
+          "displayName" : "Breakfast",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.stefanradermacher.semikolon.tip.breakfast",
+      "referenceName" : "Trinkgeld Frühstück",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6830000003",
+      "localizations" : [
+        {
+          "description" : "Großes Trinkgeld für Semikolon.",
+          "displayName" : "Ein Abendessen",
+          "locale" : "de"
+        },
+        {
+          "description" : "A generous tip for Semikolon.",
+          "displayName" : "Dinner",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.stefanradermacher.semikolon.tip.dinner",
+      "referenceName" : "Trinkgeld Abendessen",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6830000000",
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_developerTeamID" : "",
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "de",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "DEU",
+    "_storeKitErrors" : [],
+    "_timeRate" : 0
+  },
+  "subscriptionBundleGroups" : [],
+  "subscriptionGroups" : [],
+  "subscriptionSuiteGroups" : [],
+  "version" : {
+    "major" : 6,
+    "minor" : 3
+  }
+}

@@ -1,0 +1,171 @@
+<!--
+Texts of the manual; `swift scripts/make_manual.swift en` makes the PDF from them.
+The format is described at the top of de.md.
+-->
+
+Dokumenttitel: Semikolon – Manual
+Thema: CSV editor for macOS
+Untertitel: Manual of the CSV editor for macOS
+Leitsatz: Your data, just as it is.
+Einleitung: Open, search, filter, and edit tables made of text, without your data being reinterpreted.
+Free, without ads, and without data collection.
+
+# About This Manual
+
+Semikolon is an editor for CSV files and related formats. A spreadsheet likes to reinterpret data on opening: leading zeros vanish, numbers turn into dates, and long digit strings into powers of ten. Semikolon treats every cell as the text that is in the file.
+
+## What Semikolon Is About
+
+- A grid that stays fluid even with more than a million rows
+- Find and replace with matches marked as you type, also with regular expressions
+- Filtering with several conditions, without changing the file
+- Delimiter, encoding, and line ending are detected and kept when saving
+- Split, append, print, and copy as Markdown or HTML
+- Free and open source under the Apache License 2.0, without ads and without data collection
+- German and English
+
+> Semikolon writes a file only when you save it. Fields get quotation marks where they are needed; unnecessary ones from the original are dropped.
+
+# Files and Windows
+
+Open files with “File → Open…” (⌘O), by double-clicking them in the Finder, or by dragging them onto a Semikolon window. Further files appear as tabs in the same window. ⌘N starts a new document. At launch, Semikolon opens only what you open, not the files from last time.
+
+## Which Files
+
+Semikolon reads text files whose columns are separated by commas, semicolons, tabs, or vertical bars, such as `.csv` and `.tsv`. Files with other extensions such as `.txt`, `.tab`, `.psv`, or `.dsv` can be opened, too, and are saved under their own name. Semikolon does not read Excel workbooks.
+
+## Default App
+
+To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before.
+
+## Saving and Outside Changes
+
+⌘S saves, “Save As…” (⇧⌘S) creates a new file, “Duplicate” a copy, and “Rename…” gives the file another name. If another program changes the open file, Semikolon reloads it. If you have unsaved changes of your own, a bar asks whether to reload or to keep your version.
+
+# The Table
+
+![A list of orders in Semikolon](docs/screenshots/en/1-tabelle.png)
+
+Rows and columns are numbered from 0. The first row counts as the header and stays at the top while scrolling; “Table → First Row as Header” (⇧⌘H) turns that off. Instead of numbers, “View → Column Titles” can show letters as in Excel.
+
+## Selecting
+
+- A click selects a cell, dragging or ⇧-click a rectangle
+- A click on a row or column number selects the whole row or column
+- ⌘-click on the numbers selects several separate rows or columns
+- The status bar shows the size of the table, the extent of the selection, and the length of the cell
+
+## Editing
+
+Just start typing to replace the content of a cell. ↩ or a double-click edits what is there, ↩ and ⇥ move on, Esc discards, and ⌫ empties the selection. While you type, Semikolon suggests values that already occur in the column; you can turn that off in the settings. ⌘Z undoes any change.
+
+Writing into an empty cell outside the data makes the table larger.
+
+## Copy and Paste
+
+Copy, cut, and paste also work together with Numbers and Excel. A single pasted value fills the whole selection. Which delimiter is used for copying is set in the settings. “Copy as Markdown” and “Copy as HTML” put the selection on the clipboard as a finished table; such tables can be pasted again, too.
+
+# Rows and Columns
+
+The commands are in the “Table” menu and in the context menu of the row and column numbers. As many rows or columns are inserted as are selected. Selected rows and columns can also be dragged by their header to another place.
+
+## Width, Freezing, Hiding
+
+Change the width of a column at the line next to its number; a double-click fits it to the content. “Freeze up to Here” keeps columns or rows in place while scrolling. “Hide Columns” takes columns out of the view; the file keeps them.
+
+## Splitting and Joining
+
+“Split Column…” breaks a column into several at a delimiter, and “Join Columns…” puts the selected ones together.
+
+## A View per File
+
+For every file, Semikolon remembers column widths, hidden and frozen columns and rows, style, and column titles. The file itself is not touched.
+
+# Find and Replace
+
+![Matches are marked as you type](docs/screenshots/en/2-suchen.png)
+
+⌘F opens the search, ⌥⌘F adds replacing. Matches are marked while you type. On request, the search matches case, requires the whole cell, understands regular expressions, or keeps to the selected columns. ⌘G and ⇧⌘G go to the next and previous match. Before “Replace All”, the bar shows how many matches there are and what becomes of them.
+
+# Sorting and Filtering
+
+## Sorting
+
+A double-click on the column number sorts by that column, another one in the other direction. Numbers, also with a decimal comma, and dates are compared as such. Sorting really rearranges the rows; ⌘Z takes it back.
+
+## Filtering
+
+![Only the rows with the city Bonn](docs/screenshots/en/3-filter.png)
+
+⇧⌘F opens the filter bar. Every condition applies to one column: text, numbers, dates, empty, occurring more than once, or a regular expression. With “is one of”, you enter several values and get suggestions from the column. With several conditions, either all of them or at least one must hold. The file stays unchanged.
+
+## Column Tools
+
+The symbol in the column header opens the tools of the column: sorting, quick facts such as count, empty and distinct values, minimum, maximum, sum, and mean, and a list of all values to choose from for filtering.
+
+## Saving Only What Is Visible
+
+“File → Export Visible…” (⇧⌘E) writes the result of filter and hidden columns to a new file.
+
+# Format and Large Files
+
+## Delimiter, Encoding, Line Ending
+
+On opening, Semikolon detects how a file is made up and saves it the same way. The status bar shows delimiter, encoding, and line ending; a click on them reads the file differently or sets how it is saved. The same is in the “File” menu under “Reread With” and “Save With”. If accented letters look wrong, another encoding helps.
+
+## Notes on the File
+
+If rows have different numbers of columns, quotation marks are misplaced, or characters cannot be read, a bar above the table names the problem; “Show” jumps to the place.
+
+## Splitting and Appending
+
+“Split File…” spreads the visible rows over several files, by number of rows or by the values of a column, each with the header row if you like. “Append Files…” appends the rows of other files; if they have a header row, the columns are matched by name.
+
+## Large Files
+
+Files with more than a million rows can be edited, too. A bar shows the progress when opening and sorting, and saving runs in the background. Semikolon needs about five times the size of the file in memory for this.
+
+# Printing and Settings
+
+## Printing and PDF
+
+⌘P prints the table with the header row on every page, fitted to the page width if you like. The print dialog can also save it as a PDF.
+
+## Settings
+
+Under ⌘, you set table style (standard or compact), column titles, font, the delimiter used for copying, the behavior of the scroll bars, suggestions while typing, and the default app.
+
+## Privacy
+
+Semikolon has no tracking, no analytics, and no ads, and makes no internet connections of its own; only a voluntary tip goes through the App Store. Your files and settings stay on your Mac.
+
+# Keyboard Shortcuts
+
+## Files
+
+| New | ⌘N |
+| Open | ⌘O |
+| Save | ⌘S |
+| Save As | ⇧⌘S |
+| Export Visible | ⇧⌘E |
+| Print | ⌘P |
+| Settings | ⌘, |
+
+## Editing
+
+| Undo, Redo | ⌘Z, ⇧⌘Z |
+| Insert Row Above, Below | ⌥⌘↑, ⌥⌘↓ |
+| Insert Column Left, Right | ⌥⌘←, ⌥⌘→ |
+| Move Rows or Columns | ⌃⌘ arrows |
+| Duplicate | ⌘D |
+| Delete Rows | ⌘⌫ |
+| Delete Columns | ⌥⌘⌫ |
+
+## Search and View
+
+| Find | ⌘F |
+| Find and Replace | ⌥⌘F |
+| Find Next, Previous | ⌘G, ⇧⌘G |
+| Filter | ⇧⌘F |
+| First Row as Header | ⇧⌘H |
+| Help | ⌘? |

@@ -21,7 +21,7 @@ enum MainMenu {
         let menu = NSMenu()
 
         let app = submenu(of: menu, title: name)
-        app.addItem(item(String(localized: "Über \(name)"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(item(String(localized: "Über \(name)"), #selector(AppDelegate.showAbout(_:))))
         app.addItem(.separator())
         app.addItem(item(String(localized: "Einstellungen …"), #selector(AppDelegate.showSettings(_:)), ","))
         app.addItem(.separator())
@@ -130,6 +130,18 @@ enum MainMenu {
         window.addItem(.separator())
         window.addItem(item(String(localized: "Alle nach vorne bringen"), #selector(NSApplication.arrangeInFront(_:))))
         NSApp.windowsMenu = window
+
+        // AppKit adds the search field at the top.
+        let help = submenu(of: menu, title: String(localized: "Hilfe"))
+        help.addItem(item(String(localized: "\(name)-Hilfe"), #selector(AppDelegate.openHelp(_:)), "?"))
+        help.addItem(item(String(localized: "\(name)-Handbuch"), #selector(AppDelegate.openManual(_:))))
+        help.addItem(item(String(localized: "\(name) im Web"), #selector(AppDelegate.openProductPage(_:))))
+        help.addItem(.separator())
+        help.addItem(item(String(localized: "\(name) auf GitHub"), #selector(AppDelegate.openSourceCode(_:))))
+        help.addItem(item(String(localized: "Fehler melden oder Idee vorschlagen …"), #selector(AppDelegate.sendFeedback(_:))))
+        help.addItem(.separator())
+        help.addItem(item(String(localized: "\(name) unterstützen …"), #selector(AppDelegate.showSupport(_:))))
+        NSApp.helpMenu = help
 
         return menu
     }
