@@ -2907,16 +2907,6 @@
         }
       }
     },
-    "Beispiel: SELECT Stadt, count(*) FROM data GROUP BY Stadt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Example: SELECT City, count(*) FROM data GROUP BY City"
-          }
-        }
-      }
-    },
     "Stopp": {
       "localizations": {
         "en": {
@@ -3113,6 +3103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Another table already has this name."
+          }
+        }
+      }
+    },
+    "SQL-Abfrage eingeben …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an SQL query…"
           }
         }
       }

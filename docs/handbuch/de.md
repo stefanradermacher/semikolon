@@ -134,7 +134,7 @@ Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos
 
 ## Fragen an die Tabelle
 
-⌃⌘S öffnet rechts die SQL-Seitenleiste („Darstellung → SQL-Seitenleiste einblenden“). Oben stehen die offenen Tabellen mit ihren Spalten; ein Doppelklick auf einen Namen setzt ihn in die Abfrage. Darunter tippst du die Abfrage, ⌘↩ führt sie aus. Schlüsselwörter, Funktionen, Namen, Zeichenketten, Zahlen und Kommentare werden eingefärbt. Der Trenner zwischen Liste und Abfrage lässt sich ziehen. Das Ergebnis öffnet sich als neue, ungesicherte Tabelle, die du sortieren, filtern oder als CSV sichern kannst.
+⌥⌘S öffnet rechts die SQL-Seitenleiste („Darstellung → SQL-Seitenleiste einblenden“). Oben stehen die offenen Tabellen mit ihren Spalten; ein Doppelklick auf einen Namen setzt ihn in die Abfrage. Darunter tippst du die Abfrage, ⌘↩ führt sie aus. Schlüsselwörter, Funktionen, Namen, Zeichenketten, Zahlen und Kommentare werden eingefärbt. Der Trenner zwischen Liste und Abfrage lässt sich ziehen. Das Ergebnis öffnet sich als neue, ungesicherte Tabelle, die du sortieren, filtern oder als CSV sichern kannst.
 
 Semikolon nutzt dafür SQLite, du hast also `count()`, `min()`, `max()`, `sum()`, `avg()`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `JOIN` und Unterabfragen. In dieser Version sind nur Abfragen (`SELECT`) möglich; die Tabelle selbst wird dadurch nie verändert.
 
@@ -199,7 +199,7 @@ Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst kei
 | Duplizieren | ⌘D |
 | Zeilen löschen | ⌘⌫ |
 | Nächste, vorherige Änderung | ⌥⌘G, ⇧⌥⌘G |
-| SQL-Seitenleiste ein-, ausblenden | ⌃⌘S |
+| SQL-Seitenleiste ein-, ausblenden | ⌥⌘S |
 | SQL-Abfrage ausführen | ⌘↩ |
 | Spalten löschen | ⌥⌘⌫ |
 

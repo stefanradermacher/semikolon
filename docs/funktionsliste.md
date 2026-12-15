@@ -83,7 +83,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 ## SQL-Abfragen (Build 49, Phase 1: lesen)
 
 - [x] SQLite im Speicher; nur SELECT (Sperre über den Authorizer), Aggregate, GROUP BY, ORDER BY, JOIN
-- [x] Rechte Seitenleiste (⌃⌘S): Tabellen und Spalten, Abfragefeld, ⌘↩; Ergebnis als neues ungesichertes Dokument
+- [x] Rechte Seitenleiste (⌥⌘S): Tabellen und Spalten, Abfragefeld, ⌘↩; Ergebnis als neues ungesichertes Dokument
 - [x] Namen: aktuelle Tabelle `data`, andere Dateien nach Dateiname oder Alias, Spalten bereinigt, `column1` ab 1
 - [x] Spaltentypen nur bei sauberen Zahlen (Dezimalkomma erkannt), führende Nullen bleiben Text
 - [x] Syntaxfarben (Build 50): Schlüsselwörter, Funktionen, bekannte Namen, Zeichenketten, Zahlen, Kommentare; Trenner zwischen Liste und Abfrage ziehbar, Rollbalken wie in der Tabelle

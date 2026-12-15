@@ -35,7 +35,7 @@ final class SQLEntry {
 }
 
 /// The right side of a window: the tables and their columns as SQL knows them, and a field to ask a question.
-final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSTextViewDelegate {
+final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSTextViewDelegate, NSSplitViewDelegate {
     static let minimumWidth: CGFloat = 260
 
     var run: ((String) -> Void)?
@@ -46,7 +46,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     private var entries: [SQLEntry] = []
     private let outline = NSOutlineView()
-    private let editor = NSTextView()
+    private let editor = QueryTextView()
     private let runButton = NSButton(title: "", target: nil, action: nil)
     private let message = NSTextField(wrappingLabelWithString: "")
     private let spinner = NSProgressIndicator()
@@ -54,6 +54,8 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     private var expanded = Set<String>()
     private var isFirstList = true
     private var scrollViews: [NSScrollView] = []
+    private var split: NSSplitView?
+    private var needsInitialSplit = false
     /// The names of the tables and columns, for coloring.
     private var knownNames = Set<String>()
 
@@ -180,7 +182,6 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         message.textColor = .secondaryLabelColor
         message.maximumNumberOfLines = 0
         message.isSelectable = true
-        message.stringValue = String(localized: "Beispiel: SELECT Stadt, count(*) FROM data GROUP BY Stadt")
 
         let lower = NSView()
         let hint = NSTextField(labelWithString: "⌘↩")
@@ -216,7 +217,10 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         split.addArrangedSubview(lower)
         split.setHoldingPriority(NSLayoutConstraint.Priority(250), forSubviewAt: 0)
         split.setHoldingPriority(NSLayoutConstraint.Priority(251), forSubviewAt: 1)
-        split.autosaveName = "SQLSidebarSplit"
+        // At first the list takes two thirds, the query one; after that the query keeps the height it was given.
+        needsInitialSplit = true
+        split.delegate = self
+        self.split = split
 
         let line = NSBox()
         line.boxType = .separator
@@ -244,6 +248,32 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             split.trailingAnchor.constraint(equalTo: trailingAnchor),
             split.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+    }
+
+    /// Once the sidebar has its place in the window: the query gets the height it had, or a third at first.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, needsInitialSplit else { return }
+        DispatchQueue.main.async { [weak self] in self?.placeDivider() }
+    }
+
+    private func placeDivider() {
+        guard needsInitialSplit, let split else { return }
+        split.layoutSubtreeIfNeeded()
+        guard split.bounds.height > 200 else { return }
+        needsInitialSplit = false
+        let stored = UserDefaults.standard.double(forKey: Self.queryHeightKey)
+        let query = stored >= 120 ? min(stored, split.bounds.height - 90) : split.bounds.height / 3
+        split.setPosition((split.bounds.height - query).rounded(), ofDividerAt: 0)
+    }
+
+    private static let queryHeightKey = "SQLQueryHeightDragged"
+
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        // Only what the user drags counts, not what the layout does.
+        guard !needsInitialSplit, NSApp.currentEvent?.type == .leftMouseDragged, let split, split.subviews.count == 2,
+              split.subviews[1].frame.height >= 120 else { return }
+        UserDefaults.standard.set(split.subviews[1].frame.height, forKey: Self.queryHeightKey)
     }
 
     @objc private func closePressed() { close?() }
@@ -376,5 +406,22 @@ private final class SidebarGrip: NSView {
         guard let content = superview?.superview else { return }
         let point = content.convert(event.locationInWindow, from: nil)
         resize?(content.bounds.width - point.x)
+    }
+}
+
+/// The field for the query; while it is empty, it says what it is for.
+private final class QueryTextView: NSTextView {
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard string.isEmpty, !hasMarkedText() else { return }
+        let hint = NSAttributedString(string: String(localized: "SQL-Abfrage eingeben …"), attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular), .foregroundColor: NSColor.placeholderTextColor,
+        ])
+        hint.draw(at: NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0), y: textContainerInset.height))
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        needsDisplay = true
     }
 }

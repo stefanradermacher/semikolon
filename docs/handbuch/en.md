@@ -125,7 +125,7 @@ The symbol in the column header opens the tools of the column: sorting, quick fa
 
 ## Asking Questions of the Table
 
-⌃⌘S opens the SQL sidebar on the right (“View → Show SQL Sidebar”). At the top you see the open tables with their columns; double-click a name to put it into the query. Type the query below it and press ⌘↩ to run it. Keywords, functions, names, strings, numbers, and comments are colored. You can drag the divider between the list and the query. The result opens as a new, unsaved table that you can sort, filter, or save as CSV.
+⌥⌘S opens the SQL sidebar on the right (“View → Show SQL Sidebar”). At the top you see the open tables with their columns; double-click a name to put it into the query. Type the query below it and press ⌘↩ to run it. Keywords, functions, names, strings, numbers, and comments are colored. You can drag the divider between the list and the query. The result opens as a new, unsaved table that you can sort, filter, or save as CSV.
 
 Semikolon uses SQLite for this, so you have `count()`, `min()`, `max()`, `sum()`, `avg()`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `JOIN`, and subqueries. This version only supports queries (`SELECT`); the table itself is never changed by them.
 
@@ -190,7 +190,7 @@ Semikolon has no tracking, no analytics, and no ads, and makes no internet conne
 | Duplicate | ⌘D |
 | Delete Rows | ⌘⌫ |
 | Next, Previous Change | ⌥⌘G, ⇧⌥⌘G |
-| Show, Hide SQL Sidebar | ⌃⌘S |
+| Show, Hide SQL Sidebar | ⌥⌘S |
 | Run SQL Query | ⌘↩ |
 | Delete Columns | ⌥⌘⌫ |
 
