@@ -61,6 +61,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     private let queryUndo = UndoManager()
     private let clearButton = NSButton()
     private let pasteButton = NSButton()
+    private let historyButton = NSButton()
     /// Columns by table name, for completion.
     private var columnsOf: [String: [String]] = [:]
     private var needsInitialSplit = false
@@ -229,6 +230,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         for (button, symbol, tip, action) in [
             (clearButton, "xmark.circle", String(localized: "Eingabefeld leeren"), #selector(clearPressed)),
             (pasteButton, "doc.on.clipboard", String(localized: "Aus der Zwischenablage einfügen"), #selector(pastePressed)),
+            (historyButton, "clock.arrow.circlepath", String(localized: "Frühere Abfragen"), #selector(historyPressed)),
         ] {
             button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
             button.imageScaling = .scaleProportionallyDown
@@ -240,7 +242,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         }
         clearButton.isEnabled = false
         message.lineBreakMode = .byTruncatingTail
-        for view in [editorScroll, runButton, spinner, hint, message, clearButton, pasteButton] {
+        for view in [editorScroll, runButton, spinner, hint, message, clearButton, pasteButton, historyButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
             lower.addSubview(view)
         }
@@ -262,7 +264,11 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             pasteButton.widthAnchor.constraint(equalToConstant: 20),
             pasteButton.heightAnchor.constraint(equalToConstant: 20),
             spinner.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
-            spinner.leadingAnchor.constraint(equalTo: pasteButton.trailingAnchor, constant: 8),
+            historyButton.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
+            historyButton.leadingAnchor.constraint(equalTo: pasteButton.trailingAnchor, constant: 4),
+            historyButton.widthAnchor.constraint(equalToConstant: 20),
+            historyButton.heightAnchor.constraint(equalToConstant: 20),
+            spinner.leadingAnchor.constraint(equalTo: historyButton.trailingAnchor, constant: 8),
             message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8),
             message.heightAnchor.constraint(equalToConstant: 28),
             message.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
@@ -352,12 +358,64 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         editor.paste(nil)
     }
 
+    // MARK: History
+
+    private static let historyKey = "SQLHistory"
+    private static let historyLimit = 50
+
+    static var history: [String] { UserDefaults.standard.stringArray(forKey: historyKey) ?? [] }
+
+    /// Puts a query at the top of the list of earlier ones; the same query is kept once.
+    static func remember(_ query: String) {
+        var list = history.filter { $0 != query }
+        list.insert(query, at: 0)
+        UserDefaults.standard.set(Array(list.prefix(historyLimit)), forKey: historyKey)
+    }
+
+    @objc private func historyPressed() {
+        let menu = NSMenu()
+        let list = Self.history
+        if list.isEmpty {
+            let item = NSMenuItem(title: String(localized: "Noch keine Abfragen"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        for query in list {
+            let line = query.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+            let item = NSMenuItem(title: line.count > 60 ? String(line.prefix(60)) + "…" : line, action: #selector(historyChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = query
+            item.toolTip = query
+            menu.addItem(item)
+        }
+        if !list.isEmpty {
+            menu.addItem(.separator())
+            let clear = NSMenuItem(title: String(localized: "Verlauf löschen"), action: #selector(historyCleared), keyEquivalent: "")
+            clear.target = self
+            menu.addItem(clear)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: historyButton.bounds.height + 4), in: historyButton)
+    }
+
+    @objc private func historyChosen(_ item: NSMenuItem) {
+        guard let query = item.representedObject as? String else { return }
+        let whole = NSRange(location: 0, length: (editor.string as NSString).length)
+        window?.makeFirstResponder(editor)
+        if editor.shouldChangeText(in: whole, replacementString: query) {
+            editor.replaceCharacters(in: whole, with: query)
+            editor.didChangeText()
+        }
+    }
+
+    @objc private func historyCleared() { UserDefaults.standard.removeObject(forKey: Self.historyKey) }
+
     @objc private func closePressed() { close?() }
 
     @objc private func runPressed() {
         if isRunning { return stop?() ?? () }
         let text = editor.string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return show(String(localized: "Gib eine Abfrage ein."), isError: true) }
+        Self.remember(text)
         run?(text)
     }
 

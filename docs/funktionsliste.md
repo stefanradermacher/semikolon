@@ -94,7 +94,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Symbole Leeren/Einfügen, fester Meldungsplatz, übersetzte SQLite-Fehler, kein database nach data (Build 54)
 - [x] Einstellung: unveränderte Abfrageergebnisse ohne Rückfrage schließen (Build 55)
 - [x] Englisches Original der Fehlermeldung nur im Tooltip (Build 56)
-- [ ] Phase 3: Verlauf, deutsche Sortierung
+- [x] Phase 3: Verlauf (50 Abfragen), deutsche Sortierung (GERMAN als Standard für Textspalten, NATSORT) (Build 59)
 
 ## Änderungen sichtbar machen (Build 48)
 

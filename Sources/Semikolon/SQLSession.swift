@@ -204,7 +204,32 @@ final class SQLSession {
     private func open() {
         guard database == nil else { return }
         sqlite3_open_v2(":memory:", &database, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX, nil)
+        // German order for text: umlauts next to their letters, upper and lower case next to each other.
+        // NATSORT also ignores the case and puts numbers in text in their order (2 before 10).
+        for (name, options) in [("GERMAN", String.CompareOptions()), ("NATSORT", [.caseInsensitive, .numeric])] {
+            let box = Unmanaged.passRetained(Collation(options: options)).toOpaque()
+            sqlite3_create_collation_v2(database, name, SQLITE_UTF8, box, { context, lengthA, bytesA, lengthB, bytesB in
+                guard let context, let bytesA, let bytesB else { return 0 }
+                let collation = Unmanaged<Collation>.fromOpaque(context).takeUnretainedValue()
+                let a = String(decoding: UnsafeRawBufferPointer(start: bytesA, count: Int(lengthA)), as: UTF8.self)
+                let b = String(decoding: UnsafeRawBufferPointer(start: bytesB, count: Int(lengthB)), as: UTF8.self)
+                switch a.compare(b, options: collation.options, range: nil, locale: SQLSession.german) {
+                case .orderedAscending: return -1
+                case .orderedDescending: return 1
+                case .orderedSame: return 0
+                }
+            }, { context in
+                if let context { Unmanaged<Collation>.fromOpaque(context).release() }
+            })
+        }
     }
+
+    private final class Collation {
+        let options: String.CompareOptions
+        init(options: String.CompareOptions) { self.options = options }
+    }
+
+    static let german = Locale(identifier: "de_DE")
 
     private func execute(_ sql: String, sources: [Source]) -> Outcome {
         open()
@@ -265,7 +290,7 @@ final class SQLSession {
         let names = SQLNames.columns(header: source.hasHeader ? source.rows.first ?? [] : [], count: source.columnCount)
         let kinds = Self.kinds(of: body, count: source.columnCount)
         let columns = zip(names, kinds).map { Column(name: $0.name, original: $0.original, kind: $1.kind) }
-        let definition = zip(names, kinds).map { "\(quoted($0.name)) \($1.kind == .integer ? "INTEGER" : $1.kind == .real ? "REAL" : "TEXT")" }
+        let definition = zip(names, kinds).map { "\(quoted($0.name)) \($1.kind == .integer ? "INTEGER" : $1.kind == .real ? "REAL" : "TEXT COLLATE GERMAN")" }
         sqlite3_exec(database, "CREATE TABLE \(quoted(source.name)) (\(definition.joined(separator: ", ")))", nil, nil, nil)
         let marks = (1...max(1, source.columnCount)).map { "?\($0)" }.joined(separator: ",")
         var statement: OpaquePointer?

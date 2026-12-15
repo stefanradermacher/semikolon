@@ -338,6 +338,16 @@ func checkSQL() {
     o = writer.runAndWait("DELETE FROM Bestellungen", sources: [other])
     check(text(o).contains("nur die Tabelle dieses Fensters"), "Fremde Tabelle nicht änderbar", text(o))
     win.isWritable = true
+    // German order.
+    let sorting = open(Data("Name\nZimmer\nähnlich\nApfel\nbirne\nÖl\nzebra\nx10\nx2\n".utf8))
+    let sortSource = SQLSession.Source(id: ObjectIdentifier(sorting), name: "Sort", file: "s.csv", rows: sorting.rows, columnCount: 1,
+                                       hasHeader: true, revision: 1)
+    o = writer.runAndWait("SELECT Name FROM Sort ORDER BY Name", sources: [sortSource])
+    check(rows(o)?.map { $0[0] } == ["ähnlich", "Apfel", "birne", "Öl", "x10", "x2", "zebra", "Zimmer"], "ORDER BY deutsch: Umlaute bei ihrem Buchstaben", "\(rows(o))")
+    o = writer.runAndWait("SELECT Name FROM Sort WHERE Name LIKE 'x%' ORDER BY Name COLLATE NATSORT", sources: [sortSource])
+    check(rows(o)?.map { $0[0] } == ["x2", "x10"], "COLLATE NATSORT: Zahlen im Text der Reihe nach", "\(o)")
+    o = writer.runAndWait("SELECT count(*) FROM Sort WHERE Name = 'apfel'", sources: [sortSource])
+    check(rows(o) == [["0"]], "Gleichheit bleibt genau", "\(rows(o))")
     // The document does what was found out, and can be told so again.
     if let found = edit(writer.runAndWait("UPDATE data SET Menge = Menge + 1", sources: [win])) {
         change(doc) { doc.write(found.cells, actionName: "SQL: UPDATE") }
@@ -460,6 +470,14 @@ do {
     let mixed = text.replacingOccurrences(of: "\"Zeile 1", with: "Zeile 1")
     same(mixed, "große Datei, gemischt geschrieben")
     print(String(format: "Große Dateien: %.1f s", Date.now.timeIntervalSince(start)))
+    // Sorting 200,000 lines in German order.
+    let big = open(Data(text.utf8))
+    let bigSource = SQLSession.Source(id: ObjectIdentifier(big), name: "Gross", file: "g.csv", rows: big.rows, columnCount: 2, hasHeader: true, revision: 1)
+    let sorter = SQLSession()
+    _ = sorter.runAndWait("SELECT count(*) FROM Gross", sources: [bigSource])
+    let sortStart = Date.now
+    let sorted = sorter.runAndWait("SELECT Text FROM Gross ORDER BY Text", sources: [bigSource])
+    print(String(format: "Sortieren (200.000 Zeilen): %.1f s", Date.now.timeIntervalSince(sortStart)), "\(sorted)".prefix(0))
 }
 
 print(failures == 0 ? "Alle \(checks) Prüfungen bestanden." : "\(failures) von \(checks) Prüfungen fehlgeschlagen.")
