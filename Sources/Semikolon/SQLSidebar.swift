@@ -53,6 +53,9 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     private var isRunning = false
     private var expanded = Set<String>()
     private var isFirstList = true
+    private var scrollViews: [NSScrollView] = []
+    /// The names of the tables and columns, for coloring.
+    private var knownNames = Set<String>()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -63,7 +66,45 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     var query: String {
         get { editor.string }
-        set { editor.string = newValue }
+        set {
+            editor.string = newValue
+            colorQuery()
+        }
+    }
+
+    /// The scroll bars follow the preference of the table.
+    @objc private func applyScrollBars() {
+        let style = ScrollBars.preferred.scrollerStyle
+        for view in scrollViews where view.scrollerStyle != style { view.scrollerStyle = style }
+    }
+
+    @objc private func systemScrollersChanged() {
+        DispatchQueue.main.async { [weak self] in self?.applyScrollBars() }
+    }
+
+    // MARK: Colors
+
+    func textDidChange(_ notification: Notification) { colorQuery() }
+
+    private func colorQuery() {
+        guard !editor.hasMarkedText(), let storage = editor.textStorage else { return }
+        let whole = NSRange(location: 0, length: storage.length)
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        storage.beginEditing()
+        storage.setAttributes([.font: font, .foregroundColor: NSColor.labelColor], range: whole)
+        for span in SQLHighlighter.spans(in: storage.string, known: knownNames) {
+            switch span.kind {
+            case .keyword:
+                storage.addAttributes([.foregroundColor: NSColor.systemPink, .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)], range: span.range)
+            case .function: storage.addAttribute(.foregroundColor, value: NSColor.systemPurple, range: span.range)
+            case .name: storage.addAttribute(.foregroundColor, value: NSColor.systemTeal, range: span.range)
+            case .string: storage.addAttribute(.foregroundColor, value: NSColor.systemRed, range: span.range)
+            case .number: storage.addAttribute(.foregroundColor, value: NSColor.systemBlue, range: span.range)
+            case .comment: storage.addAttribute(.foregroundColor, value: NSColor.systemGray, range: span.range)
+            }
+        }
+        storage.endEditing()
+        editor.typingAttributes = [.font: font, .foregroundColor: NSColor.labelColor]
     }
 
     func focusEditor() { window?.makeFirstResponder(editor) }
@@ -96,7 +137,9 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         list.documentView = outline
         list.hasVerticalScroller = true
         list.drawsBackground = false
-        list.autohidesScrollers = true
+        list.autohidesScrollers = false
+        list.heightAnchor.constraint(greaterThanOrEqualToConstant: 70).isActive = true
+        scrollViews = [list]
 
         editor.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         editor.isRichText = false
@@ -118,6 +161,11 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         editorScroll.hasVerticalScroller = true
         editorScroll.autohidesScrollers = true
         editorScroll.borderType = .bezelBorder
+        scrollViews.append(editorScroll)
+        applyScrollBars()
+        NotificationCenter.default.addObserver(self, selector: #selector(applyScrollBars), name: TableStyle.preferenceDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(systemScrollersChanged),
+                                               name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
 
         runButton.target = self
         runButton.action = #selector(runPressed)
@@ -146,8 +194,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             editorScroll.topAnchor.constraint(equalTo: lower.topAnchor, constant: 6),
             editorScroll.leadingAnchor.constraint(equalTo: lower.leadingAnchor, constant: 12),
             editorScroll.trailingAnchor.constraint(equalTo: lower.trailingAnchor, constant: -12),
-            editorScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 90),
-            lower.heightAnchor.constraint(greaterThanOrEqualToConstant: 190),
+            editorScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 60),
             runButton.topAnchor.constraint(equalTo: editorScroll.bottomAnchor, constant: 8),
             runButton.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
             hint.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
@@ -157,16 +204,18 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8),
             message.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
             message.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
-            message.bottomAnchor.constraint(lessThanOrEqualTo: lower.bottomAnchor, constant: -10),
+            message.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -10),
         ])
 
         let split = NSSplitView()
         split.isVertical = false
         split.dividerStyle = .thin
+        list.translatesAutoresizingMaskIntoConstraints = false
+        lower.translatesAutoresizingMaskIntoConstraints = false
         split.addArrangedSubview(list)
         split.addArrangedSubview(lower)
-        split.setHoldingPriority(.defaultLow, forSubviewAt: 0)
-        split.setHoldingPriority(.defaultHigh, forSubviewAt: 1)
+        split.setHoldingPriority(NSLayoutConstraint.Priority(250), forSubviewAt: 0)
+        split.setHoldingPriority(NSLayoutConstraint.Priority(251), forSubviewAt: 1)
         split.autosaveName = "SQLSidebarSplit"
 
         let line = NSBox()
@@ -244,6 +293,8 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             expanded.insert(entry.title)
         }
         entries = new
+        knownNames = Set(new.flatMap { [$0] + $0.children }.map { SQLNames.fold($0.title) })
+        colorQuery()
         outline.reloadData()
         for entry in new where (isFirstList && entry === new.first) || expanded.contains(entry.title) { outline.expandItem(entry) }
         isFirstList = false

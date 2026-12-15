@@ -274,10 +274,27 @@ func checkSQL() {
     check(header(out) == ["_1", "x"], "Kopfzeile mit Zahl als Name", "\(out)")
 }
 
+@MainActor
+func checkHighlighter() {
+    let text = "SELECT count(*), 'a''b' -- hi\nFROM data WHERE n > 12.5 AND key = \"Artikel_Nr\""
+    let spans = SQLHighlighter.spans(in: text, known: ["data", "n", "key", "artikel_nr"])
+    let ns = text as NSString
+    func parts(_ kind: SQLHighlighter.Kind) -> [String] { spans.filter { $0.kind == kind }.map { ns.substring(with: $0.range) } }
+    check(parts(.keyword) == ["SELECT", "FROM", "WHERE", "AND"], "Schlüsselwörter", "\(parts(.keyword))")
+    check(parts(.function) == ["count"], "Funktionen", "\(parts(.function))")
+    check(parts(.string) == ["'a''b'"], "Zeichenkette mit doppeltem Hochkomma", "\(parts(.string))")
+    check(parts(.comment) == ["-- hi"], "Kommentar", "\(parts(.comment))")
+    check(parts(.number) == ["12.5"], "Zahl", "\(parts(.number))")
+    check(parts(.name) == ["data", "n", "key", "\"Artikel_Nr\""], "Bekannte Namen vor Schlüsselwörtern", "\(parts(.name))")
+    check(SQLHighlighter.spans(in: "/* a\nb */ x", known: []).map(\.kind) == [.comment], "Blockkommentar")
+    check(SQLHighlighter.spans(in: "SELECT 'offen", known: []).count == 2, "Offene Zeichenkette bis zum Ende")
+}
+
 MainActor.assumeIsolated {
 checkFiles()
 checkChanges()
 checkSQL()
+checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {
     var text = "\"Nr\",\"Text\"\n"

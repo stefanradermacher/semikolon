@@ -86,8 +86,9 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Rechte Seitenleiste (⌃⌘S): Tabellen und Spalten, Abfragefeld, ⌘↩; Ergebnis als neues ungesichertes Dokument
 - [x] Namen: aktuelle Tabelle `data`, andere Dateien nach Dateiname oder Alias, Spalten bereinigt, `column1` ab 1
 - [x] Spaltentypen nur bei sauberen Zahlen (Dezimalkomma erkannt), führende Nullen bleiben Text
+- [x] Syntaxfarben (Build 50): Schlüsselwörter, Funktionen, bekannte Namen, Zeichenketten, Zahlen, Kommentare; Trenner zwischen Liste und Abfrage ziehbar, Rollbalken wie in der Tabelle
 - [ ] Phase 2: UPDATE, DELETE, INSERT mit Undo und Änderungsanzeige
-- [ ] Phase 3: Verlauf, Vervollständigung, Syntaxfarben, deutsche Sortierung
+- [ ] Phase 3: Verlauf, Vervollständigung, deutsche Sortierung
 
 ## Änderungen sichtbar machen (Build 48)
 
