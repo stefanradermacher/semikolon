@@ -55,3 +55,7 @@ Die Texte liegen in `docs/handbuch/de.md` und `en.md`, die Bildschirmfotos in `d
 ```
 
 Zum Signieren mit Entwicklerkonto `Config/Local.xcconfig.example` als `Config/Local.xcconfig` kopieren und die Team-ID eintragen. Vor jedem Neubau nach Änderungen `./scripts/bump-build.sh` ausführen und die Nummer mitcommitten. Das Archiv für den App Store baut `./scripts/archive.sh`: im Organizer von Xcode („Semikolon ‹Version› (‹Build›)“), mit einer Prüfung von Version, Architekturen, Team und Berechtigungen. Gebaute Kopien (aus `build.sh` und dem Archiv) melden die Skripte bei macOS wieder ab, damit sie nicht neben der installierten App in „Öffnen mit“ stehen.
+
+## Vorschaubild für GitHub
+
+`./scripts/make_social_preview.sh` erzeugt `docs/social-preview.png` (1280 × 640 Pixel) aus dem App-Symbol, dem Namen, dem Claim, dem Monogramm und einem englischen Screenshot. Nötig sind `rsvg-convert` und ImageMagick (`brew install librsvg imagemagick`). Hochgeladen wird das Bild von Hand unter Settings → General → Social preview des Repositories. Ändern sich Claim oder Screenshot, die Werte oben im Skript anpassen, neu erzeugen und neu hochladen.
