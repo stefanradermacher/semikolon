@@ -23,6 +23,12 @@ final class StatusBar: NSView {
     private let delimiter = StatusBar.button()
     private let encoding = StatusBar.button()
     private let lineEnding = StatusBar.button()
+    private let sql = NSButton(title: "", target: nil, action: #selector(TableWindowController.toggleSQLSidebar(_:)))
+
+    /// Whether the SQL sidebar is open; the symbol is then colored.
+    var sqlShown = false {
+        didSet { sql.contentTintColor = sqlShown ? .controlAccentColor : .secondaryLabelColor }
+    }
 
     private static func button() -> NSButton {
         let button = NSButton(title: "", target: nil, action: nil)
@@ -41,7 +47,12 @@ final class StatusBar: NSView {
     init() {
         super.init(frame: .zero)
         let left = NSStackView(views: [size, selected, length])
-        let right = NSStackView(views: [delimiter, encoding, lineEnding])
+        sql.image = NSImage(systemSymbolName: "cylinder.split.1x2", accessibilityDescription: String(localized: "SQL-Seitenleiste"))
+        sql.imageScaling = .scaleProportionallyDown
+        sql.isBordered = false
+        sql.contentTintColor = .secondaryLabelColor
+        sql.toolTip = String(localized: "SQL-Seitenleiste ein- oder ausblenden (⌥⌘S)")
+        let right = NSStackView(views: [delimiter, encoding, lineEnding, sql])
         for button in [delimiter, encoding, lineEnding] {
             button.target = self
             button.action = #selector(choose(_:))

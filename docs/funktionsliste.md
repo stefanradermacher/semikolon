@@ -88,7 +88,8 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Spaltentypen nur bei sauberen Zahlen (Dezimalkomma erkannt), führende Nullen bleiben Text
 - [x] Syntaxfarben (Build 50): Schlüsselwörter, Funktionen, bekannte Namen, Zeichenketten, Zahlen, Kommentare; Trenner zwischen Liste und Abfrage ziehbar, Rollbalken wie in der Tabelle
 - [ ] Phase 2: UPDATE, DELETE, INSERT mit Undo und Änderungsanzeige
-- [ ] Phase 3: Verlauf, Vervollständigung, deutsche Sortierung
+- [x] Vervollständigung (Namen, Funktionen, Schlüsselwörter; Build 52), SQL-Symbol in der Statusleiste
+- [ ] Phase 3: Verlauf, deutsche Sortierung
 
 ## Änderungen sichtbar machen (Build 48)
 

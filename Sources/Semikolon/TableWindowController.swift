@@ -874,6 +874,7 @@ extension TableWindowController {
         sidebar.resize = { [weak content] width in content?.sidebarWidth = width }
         sidebar.aliasRequested = { [weak self] id in self?.askForAlias(of: id) }
         sqlSidebar = sidebar
+        statusBar.sqlShown = true
         content.setSidebar(sidebar)
         refreshSQLEntries()
         // What the columns hold is found out in the background.
@@ -888,6 +889,7 @@ extension TableWindowController {
         sqlDraft = sqlSidebar?.query ?? sqlDraft
         content?.setSidebar(nil)
         sqlSidebar = nil
+        statusBar.sqlShown = false
         window?.makeFirstResponder(sheet?.cellsView)
     }
 

@@ -275,6 +275,19 @@ func checkSQL() {
 }
 
 @MainActor
+func checkCompletion() {
+    let cols = ["data": ["Kunde", "Stadt", "Artikel_Nr"], "kunden": ["Name", "Stadt"]]
+    func c(_ p: String, _ t: String? = nil) -> [String] { SQLCompletion.candidates(partial: p, afterTable: t, tables: ["data", "Kunden"], columnsOf: cols) }
+    check(c("Art") == ["Artikel_Nr"], "Spalte ergänzen", "\(c("Art"))")
+    check(c("da").first == "data", "Tabelle zuerst", "\(c("da"))")
+    check(c("co").contains("count(") && c("co").contains("coalesce("), "Funktionen mit Klammer", "\(c("co"))")
+    check(c("sel") == ["select"], "Schlüsselwort klein", "\(c("sel"))")
+    check(c("SEL") == ["SELECT"], "Schlüsselwort groß", "\(c("SEL"))")
+    check(c("St", "kunden") == ["Stadt"], "Nach Tabelle. nur deren Spalten", "\(c("St", "kunden"))")
+    check(c("zzz").isEmpty, "Nichts passt")
+}
+
+@MainActor
 func checkHighlighter() {
     let text = "SELECT count(*), 'a''b' -- hi\nFROM data WHERE n > 12.5 AND key = \"Artikel_Nr\""
     let spans = SQLHighlighter.spans(in: text, known: ["data", "n", "key", "artikel_nr"])
@@ -294,6 +307,7 @@ MainActor.assumeIsolated {
 checkFiles()
 checkChanges()
 checkSQL()
+checkCompletion()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

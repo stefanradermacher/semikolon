@@ -55,6 +55,11 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     private var isFirstList = true
     private var scrollViews: [NSScrollView] = []
     private var split: NSSplitView?
+    private let queryUndo = UndoManager()
+    private var buttonAtBottom = NSLayoutConstraint()
+    private var messageBelowButton = NSLayoutConstraint()
+    /// Columns by table name, for completion.
+    private var columnsOf: [String: [String]] = [:]
     private var needsInitialSplit = false
     /// The names of the tables and columns, for coloring.
     private var knownNames = Set<String>()
@@ -86,7 +91,37 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     // MARK: Colors
 
-    func textDidChange(_ notification: Notification) { colorQuery() }
+    func textDidChange(_ notification: Notification) {
+        colorQuery()
+        offerCompletion()
+    }
+
+    // MARK: Completion
+
+    /// While typing a word of two letters or more, the names that fit are offered.
+    private func offerCompletion() {
+        guard NSApp.currentEvent?.type == .keyDown, !editor.hasMarkedText() else { return }
+        let range = editor.rangeForUserCompletion
+        guard range.location != NSNotFound, range.length >= 2 else { return }
+        DispatchQueue.main.async { [weak editor] in editor?.complete(nil) }
+    }
+
+    func textView(_ textView: NSTextView, completions words: [String], forPartialWordRange charRange: NSRange,
+                  indexOfSelectedItem index: UnsafeMutablePointer<Int>?) -> [String] {
+        let text = textView.string as NSString
+        var table: String?
+        if charRange.location > 0, text.character(at: charRange.location - 1) == 46 {
+            var start = charRange.location - 1
+            while start > 0, SQLQueryText.isWordPart(text.character(at: start - 1)) { start -= 1 }
+            table = text.substring(with: NSRange(location: start, length: charRange.location - 1 - start))
+        }
+        index?.pointee = -1
+        return SQLCompletion.candidates(partial: text.substring(with: charRange), afterTable: table,
+                                        tables: entries.map(\.title), columnsOf: columnsOf)
+    }
+
+    /// The query has its own undo, so that typing in it does not make the document "edited".
+    func undoManager(for view: NSTextView) -> UndoManager? { queryUndo }
 
     private func colorQuery() {
         guard !editor.hasMarkedText(), let storage = editor.textStorage else { return }
@@ -193,8 +228,8 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         }
         NSLayoutConstraint.activate([
             editorScroll.topAnchor.constraint(equalTo: lower.topAnchor, constant: 6),
-            editorScroll.leadingAnchor.constraint(equalTo: lower.leadingAnchor, constant: 12),
-            editorScroll.trailingAnchor.constraint(equalTo: lower.trailingAnchor, constant: -12),
+            editorScroll.leadingAnchor.constraint(equalTo: lower.leadingAnchor, constant: 6),
+            editorScroll.trailingAnchor.constraint(equalTo: lower.trailingAnchor, constant: -6),
             editorScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 60),
             runButton.topAnchor.constraint(equalTo: editorScroll.bottomAnchor, constant: 8),
             runButton.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
@@ -202,11 +237,16 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             hint.trailingAnchor.constraint(equalTo: runButton.leadingAnchor, constant: -8),
             spinner.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
             spinner.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
-            message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8),
             message.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
             message.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
-            message.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -10),
+            message.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -6),
         ])
+        // Without a message the button sits as far from the bottom as the field from the top.
+        buttonAtBottom = runButton.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -6)
+        buttonAtBottom.isActive = true
+        messageBelowButton = message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8)
+        messageBelowButton.isActive = false
+        message.isHidden = true
 
         let split = NSSplitView()
         split.isVertical = false
@@ -306,6 +346,9 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     func show(_ text: String, isError: Bool) {
         message.stringValue = text
+        message.isHidden = text.isEmpty
+        buttonAtBottom.isActive = text.isEmpty
+        messageBelowButton.isActive = !text.isEmpty
         message.textColor = isError ? .systemRed : .secondaryLabelColor
     }
 
@@ -324,6 +367,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         }
         entries = new
         knownNames = Set(new.flatMap { [$0] + $0.children }.map { SQLNames.fold($0.title) })
+        columnsOf = Dictionary(new.map { (SQLNames.fold($0.title), $0.children.map(\.title)) }, uniquingKeysWith: { first, _ in first })
         colorQuery()
         outline.reloadData()
         for entry in new where (isFirstList && entry === new.first) || expanded.contains(entry.title) { outline.expandItem(entry) }
@@ -411,6 +455,16 @@ private final class SidebarGrip: NSView {
 
 /// The field for the query; while it is empty, it says what it is for.
 private final class QueryTextView: NSTextView {
+    /// The word before the cursor, with underscores and digits; names such as `Artikel_Nr` stay whole.
+    override var rangeForUserCompletion: NSRange {
+        let text = string as NSString
+        let end = selectedRange().location
+        guard selectedRange().length == 0, end <= text.length else { return NSRange(location: NSNotFound, length: 0) }
+        var start = end
+        while start > 0, SQLQueryText.isWordPart(text.character(at: start - 1)) { start -= 1 }
+        return NSRange(location: start, length: end - start)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard string.isEmpty, !hasMarkedText() else { return }
@@ -423,5 +477,11 @@ private final class QueryTextView: NSTextView {
     override func didChangeText() {
         super.didChangeText()
         needsDisplay = true
+    }
+}
+
+enum SQLQueryText {
+    static func isWordPart(_ c: unichar) -> Bool {
+        (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128
     }
 }

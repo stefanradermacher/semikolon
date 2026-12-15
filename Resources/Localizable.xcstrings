@@ -3116,6 +3116,26 @@
           }
         }
       }
+    },
+    "SQL-Seitenleiste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL sidebar"
+          }
+        }
+      }
+    },
+    "SQL-Seitenleiste ein- oder ausblenden (⌥⌘S)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide the SQL sidebar (⌥⌘S)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
