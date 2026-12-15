@@ -265,6 +265,26 @@ func checkSQL() {
     out = session.runAndWait("SELECT count(*) FROM data", sources: [edited, kunden])
     check(rows(out) == [["5"]], "Geänderte Tabelle wird neu geladen", "\(out)")
 
+    // The table of the window by its own name and as `data`.
+    var own = source("Bestellungen", "Kunde,Menge\nMeier,2\nSchulz,5\n")
+    own.alsoCalled = "data"
+    let two = SQLSession()
+    out = two.runAndWait("SELECT sum(Menge) FROM Bestellungen", sources: [own])
+    check(rows(out) == [["7"]], "Eigener Name", "\(out)")
+    out = two.runAndWait("SELECT sum(Menge) FROM data", sources: [own])
+    check(rows(out) == [["7"]], "data als zweiter Name", "\(out)")
+    out = two.runAndWait("SELECT b.Kunde, d.rowid FROM Bestellungen b JOIN data d ON d.rowid = b.rowid ORDER BY b.Kunde", sources: [own])
+    check(rows(out) == [["Meier", "1"], ["Schulz", "2"]], "Beide Namen im Verbund, rowid gleich", "\(out)")
+    out = two.runAndWait("SELECT * FROM data", sources: [own])
+    check(header(out) == ["Kunde", "Menge"], "data zeigt keine Zusatzspalte", "\(out)")
+    var changed = SQLSession.Source(id: own.id, name: "Bestellungen", file: own.file, rows: own.rows + [["Weber", "1"]], columnCount: 2,
+                                    hasHeader: true, revision: 2)
+    changed.alsoCalled = "data"
+    out = two.runAndWait("SELECT count(*) FROM data", sources: [changed])
+    check(rows(out) == [["3"]], "Zweiter Name nach Änderung neu", "\(out)")
+    out = two.runAndWait("SELECT count(*) FROM Bestellungen", sources: [changed])
+    check(rows(out) == [["3"]], "Eigener Name nach Änderung neu", "\(out)")
+
     let plain = source("data", "1,x\n2,y\n3,y\n")
     out = session.runAndWait("SELECT column2, sum(column1) FROM data GROUP BY column2 ORDER BY column2", sources: [SQLSession.Source(
         id: plain.id, name: "data", file: "d.csv", rows: plain.rows, columnCount: 2, hasHeader: false, revision: 1)])
@@ -272,6 +292,28 @@ func checkSQL() {
     out = SQLSession().runAndWait("SELECT * FROM data", sources: [SQLSession.Source(
         id: plain.id, name: "data", file: "d.csv", rows: plain.rows, columnCount: 2, hasHeader: true, revision: 1)])
     check(header(out) == ["_1", "x"], "Kopfzeile mit Zahl als Name", "\(out)")
+}
+
+@MainActor
+func checkInsertion() {
+    func sep(_ text: String, column: Bool = true) -> String {
+        let (b, a) = SQLQueryText.separators(in: text, replacing: NSRange(location: (text as NSString).length, length: 0), isColumn: column)
+        return "[\(b)|\(a)]"
+    }
+    check(sep("") == "[|]", "Leeres Feld: nichts davor", sep(""))
+    check(sep("select ") == "[|]", "Nach Leerzeichen nichts", sep("select "))
+    check(sep("select") == "[ |]", "Nach Schlüsselwort ein Leerzeichen", sep("select"))
+    check(sep("select Kunde") == "[, |]", "Spaltenliste: Komma", sep("select Kunde"))
+    check(sep("select count(*)") == "[, |]", "Nach Klammer in der Spaltenliste Komma", sep("select count(*)"))
+    check(sep("select Kunde from data order by Stadt") == "[, |]", "ORDER BY: Komma", sep("select Kunde from data order by Stadt"))
+    check(sep("select * from data where Stadt") == "[ |]", "WHERE: Leerzeichen", sep("select * from data where Stadt"))
+    check(sep("select * from data", column: false) == "[ |]", "Tabelle: Leerzeichen", sep("select * from data", column: false))
+    check(sep("select Kunde,") == "[ |]", "Nach Komma ein Leerzeichen", sep("select Kunde,"))
+    check(sep("select a.") == "[|]", "Nach Punkt nichts", sep("select a."))
+    let (b, a) = SQLQueryText.separators(in: "select  from data", replacing: NSRange(location: 7, length: 0), isColumn: true)
+    check(b == "" && a == "", "Zwischen Leerzeichen nichts", "\(b)|\(a)")
+    let (b2, a2) = SQLQueryText.separators(in: "selectfrom", replacing: NSRange(location: 6, length: 0), isColumn: true)
+    check(b2 == " " && a2 == " ", "Mitten im Text beidseitig", "\(b2)|\(a2)")
 }
 
 @MainActor
@@ -308,6 +350,7 @@ checkFiles()
 checkChanges()
 checkSQL()
 checkCompletion()
+checkInsertion()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

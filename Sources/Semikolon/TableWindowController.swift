@@ -878,7 +878,7 @@ extension TableWindowController {
         content.setSidebar(sidebar)
         refreshSQLEntries()
         // What the columns hold is found out in the background.
-        sqlSession.load([document.sqlSource(named: "data")]) { [weak self] tables in
+        sqlSession.load(Array(sqlSources().prefix(1))) { [weak self] tables in
             self?.sqlTables = tables
             self?.refreshSQLEntries()
         }
@@ -897,8 +897,12 @@ extension TableWindowController {
     private func sqlSources() -> [SQLSession.Source] {
         guard let current = csvDocument else { return [] }
         let others = NSDocumentController.shared.documents.compactMap { $0 as? CSVDocument }.filter { $0 !== current }
-        let names = SQLNames.unique(["data"] + others.map(\.sqlName)).dropFirst()
-        return [current.sqlSource(named: "data")] + zip(others, names).map { $0.sqlSource(named: $1) }
+        // This table by its own name and as `data`; the others take what is left, with a number if need be.
+        let own = current.sqlName
+        let ownIsData = SQLNames.fold(own) == "data"
+        let reserved = ownIsData ? [own] : [own, "data"]
+        let names = SQLNames.unique(reserved + others.map(\.sqlName)).dropFirst(reserved.count)
+        return [current.sqlSource(named: own, alsoCalled: ownIsData ? nil : "data")] + zip(others, names).map { $0.sqlSource(named: $1) }
     }
 
     func scheduleSQLRefresh() {
@@ -916,7 +920,10 @@ extension TableWindowController {
             let names = SQLNames.columns(header: source.hasHeader ? source.rows.first ?? [] : [], count: source.columnCount)
             let known = sqlTables.first { SQLNames.fold($0.name) == SQLNames.fold(source.name) }
             let kinds = known?.columns.count == names.count ? known?.columns.map(\.kind) : nil
-            let entry = SQLEntry(title: source.name, detail: source.file, insert: source.name, tooltip: source.file, documentID: source.id)
+            let entry = SQLEntry(title: source.name, detail: source.alsoCalled ?? source.file, insert: source.name,
+                                 tooltip: source.alsoCalled.map { String(localized: "\(source.file) – heißt in SQL auch „\($0)“") } ?? source.file,
+                                 documentID: source.id)
+            entry.alternative = source.alsoCalled
             entry.children = names.enumerated().map { index, column in
                 let label = kinds.map { kind -> String in
                     switch kind[index] {
@@ -926,7 +933,9 @@ extension TableWindowController {
                     }
                 } ?? ""
                 let original = column.original.isEmpty || column.original == column.name ? nil : column.original
-                return SQLEntry(title: column.name, detail: label, insert: column.name, tooltip: original)
+                let child = SQLEntry(title: column.name, detail: label, insert: column.name, tooltip: original)
+                child.isColumn = true
+                return child
             }
             return entry
         }

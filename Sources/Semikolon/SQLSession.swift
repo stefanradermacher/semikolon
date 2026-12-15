@@ -80,9 +80,9 @@ extension CSVDocument {
         return name.isEmpty ? "table1" : name
     }
 
-    func sqlSource(named name: String) -> SQLSession.Source {
+    func sqlSource(named name: String, alsoCalled: String? = nil) -> SQLSession.Source {
         SQLSession.Source(id: ObjectIdentifier(self), name: name, file: displayName, rows: rows, columnCount: columnCount,
-                          hasHeader: hasHeaderRow, revision: revision)
+                          hasHeader: hasHeaderRow, revision: revision, alsoCalled: alsoCalled)
     }
 }
 
@@ -114,6 +114,8 @@ final class SQLSession {
         let columnCount: Int
         let hasHeader: Bool
         let revision: Int
+        /// A second name for the same table (`data` for the table of the window); it is made when a question uses it.
+        var alsoCalled: String? = nil
     }
 
     enum Outcome {
@@ -126,6 +128,9 @@ final class SQLSession {
         let revision: Int
         let hasHeader: Bool
         let table: Table
+        /// What the table was made of, to make the copy under its second name.
+        let definition: [String]
+        var copyName: String?
     }
 
     private let queue = DispatchQueue(label: "semikolon.sql", qos: .userInitiated)
@@ -190,10 +195,14 @@ final class SQLSession {
                 return outcome
             case .missing(let name):
                 attempts += 1
-                guard attempts <= 32, let source = sources.first(where: { SQLNames.fold($0.name) == SQLNames.fold(name) }) else {
+                let wanted = SQLNames.fold(name)
+                let byName = sources.first { SQLNames.fold($0.name) == wanted }
+                let byAlternative = sources.first { $0.alsoCalled.map(SQLNames.fold) == wanted }
+                guard attempts <= 32, let source = byName ?? byAlternative else {
                     return .failure(String(localized: "Es gibt keine Tabelle „\(name)“."))
                 }
                 load(source)
+                if byName == nil { copy(source) }
             }
         }
     }
@@ -203,9 +212,25 @@ final class SQLSession {
         for (key, entry) in loaded {
             let current = sources.first { SQLNames.fold($0.name) == key }
             if let current, current.id == entry.id, current.revision == entry.revision, current.hasHeader == entry.hasHeader { continue }
-            sqlite3_exec(database, "DROP TABLE IF EXISTS \(quoted(entry.table.name))", nil, nil, nil)
+            dropTables(of: entry)
             loaded[key] = nil
         }
+    }
+
+    private func dropTables(of entry: Loaded) {
+        sqlite3_exec(database, "DROP TABLE IF EXISTS \(quoted(entry.table.name))", nil, nil, nil)
+        if let copy = entry.copyName { sqlite3_exec(database, "DROP TABLE IF EXISTS \(quoted(copy))", nil, nil, nil) }
+    }
+
+    /// The table once more under its second name, with the same row numbers; made only when a question asks for it.
+    private func copy(_ source: Source) {
+        let key = SQLNames.fold(source.name)
+        guard let alias = source.alsoCalled, var entry = loaded[key], entry.copyName == nil else { return }
+        let names = entry.table.columns.map { quoted($0.name) }.joined(separator: ", ")
+        sqlite3_exec(database, "CREATE TABLE \(quoted(alias)) (\(entry.definition.joined(separator: ", ")))", nil, nil, nil)
+        sqlite3_exec(database, "INSERT INTO \(quoted(alias)) (rowid, \(names)) SELECT rowid, \(names) FROM \(quoted(source.name))", nil, nil, nil)
+        entry.copyName = alias
+        loaded[key] = entry
     }
 
     private func quoted(_ name: String) -> String { "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
@@ -213,9 +238,7 @@ final class SQLSession {
     private func load(_ source: Source) {
         let key = SQLNames.fold(source.name)
         if let entry = loaded[key], entry.id == source.id, entry.revision == source.revision, entry.hasHeader == source.hasHeader { return }
-        if loaded[key] != nil {
-            sqlite3_exec(database, "DROP TABLE IF EXISTS \(quoted(source.name))", nil, nil, nil)
-        }
+        if let old = loaded[key] { dropTables(of: old) }
         let body = source.rows.dropFirst(source.hasHeader ? 1 : 0)
         let names = SQLNames.columns(header: source.hasHeader ? source.rows.first ?? [] : [], count: source.columnCount)
         let kinds = Self.kinds(of: body, count: source.columnCount)
@@ -249,7 +272,7 @@ final class SQLSession {
         sqlite3_exec(database, "COMMIT", nil, nil, nil)
         let table = Table(name: source.name, file: source.file, columns: columns, rows: body.count,
                           decimalComma: kinds.contains { $0.comma })
-        loaded[key] = Loaded(id: source.id, revision: source.revision, hasHeader: source.hasHeader, table: table)
+        loaded[key] = Loaded(id: source.id, revision: source.revision, hasHeader: source.hasHeader, table: table, definition: definition)
     }
 
     // MARK: Types of columns

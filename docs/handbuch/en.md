@@ -125,13 +125,13 @@ The symbol in the column header opens the tools of the column: sorting, quick fa
 
 ## Asking Questions of the Table
 
-⌥⌘S opens the SQL sidebar on the right (“View → Show SQL Sidebar”). At the top you see the open tables with their columns; double-click a name to put it into the query. Type the query below it and press ⌘↩ to run it. Keywords, functions, names, strings, numbers, and comments are colored. You can drag the divider between the list and the query. While you type, Semikolon suggests matching names, functions, and keywords (Esc or F5 opens the list by hand); after `table.` only that table’s columns appear. The symbol at the right of the status bar shows and hides the sidebar. The result opens as a new, unsaved table that you can sort, filter, or save as CSV.
+⌥⌘S opens the SQL sidebar on the right (“View → Show SQL Sidebar”). At the top you see the open tables with their columns; double-click a name to put it into the query, with a space where needed, or in a list of columns (after SELECT, GROUP BY, ORDER BY) with a comma and a space. Type the query below it and press ⌘↩ to run it. Keywords, functions, names, strings, numbers, and comments are colored. You can drag the divider between the list and the query. While you type, Semikolon suggests matching names, functions, and keywords (Esc or F5 opens the list by hand); after `table.` only that table’s columns appear. The symbol at the right of the status bar shows and hides the sidebar. The result opens as a new, unsaved table that you can sort, filter, or save as CSV.
 
 Semikolon uses SQLite for this, so you have `count()`, `min()`, `max()`, `sum()`, `avg()`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `JOIN`, and subqueries. This version only supports queries (`SELECT`); the table itself is never changed by them.
 
 ## Names
 
-- The table of the window is always called `data`. Other open files are called like their file, cleaned up, or by their alias; that way you can join several files.
+- The table of the window is at the top of the list, under the name of its file (cleaned up) or its alias, and is always also called `data`. Both names are equal and can be used in the same join. Other open files are called like their file or by their alias; that way you can join several files.
 - Columns are called like the header, with spaces and special characters turned into `_` (“Item No” becomes `Item_No`). Without a header or with empty names they are called `column1`, `column2`, and so on. `rowid` is the row number.
 - To give a table an alias, right-click it in the list (“Set Alias…”). It belongs to the file, also the next time you open it.
 - A column counts as numbers when all its values are numbers (also with a decimal comma like `0,04`); empty values are then NULL. Values like `01067` stay text, so no leading zero is lost.

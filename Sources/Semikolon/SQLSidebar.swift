@@ -24,6 +24,9 @@ final class SQLEntry {
     /// For tables: the document it is, so that a short name can be given to it.
     let documentID: ObjectIdentifier?
     var children: [SQLEntry] = []
+    /// A second name of a table (`data`).
+    var alternative: String?
+    var isColumn = false
 
     init(title: String, detail: String, insert: String, tooltip: String? = nil, documentID: ObjectIdentifier? = nil) {
         self.title = title
@@ -117,7 +120,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         }
         index?.pointee = -1
         return SQLCompletion.candidates(partial: text.substring(with: charRange), afterTable: table,
-                                        tables: entries.map(\.title), columnsOf: columnsOf)
+                                        tables: entries.flatMap { [$0.title] + [$0.alternative].compactMap { $0 } }, columnsOf: columnsOf)
     }
 
     /// The query has its own undo, so that typing in it does not make the document "edited".
@@ -353,9 +356,11 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     }
 
     /// Puts text into the question where the cursor is.
-    func insertText(_ text: String) {
+    func insertText(_ text: String, isColumn: Bool = false) {
         window?.makeFirstResponder(editor)
-        editor.insertText(text, replacementRange: editor.selectedRange())
+        let range = editor.selectedRange()
+        let (before, after) = SQLQueryText.separators(in: editor.string, replacing: range, isColumn: isColumn)
+        editor.insertText(before + text + after, replacementRange: range)
     }
 
     // MARK: List
@@ -366,8 +371,9 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             expanded.insert(entry.title)
         }
         entries = new
-        knownNames = Set(new.flatMap { [$0] + $0.children }.map { SQLNames.fold($0.title) })
-        columnsOf = Dictionary(new.map { (SQLNames.fold($0.title), $0.children.map(\.title)) }, uniquingKeysWith: { first, _ in first })
+        knownNames = Set(new.flatMap { [$0] + $0.children }.flatMap { [$0.title] + [$0.alternative].compactMap { $0 } }.map(SQLNames.fold))
+        columnsOf = Dictionary(new.flatMap { entry in ([entry.title] + [entry.alternative].compactMap { $0 }).map { (SQLNames.fold($0), entry.children.map(\.title)) } },
+                               uniquingKeysWith: { first, _ in first })
         colorQuery()
         outline.reloadData()
         for entry in new where (isFirstList && entry === new.first) || expanded.contains(entry.title) { outline.expandItem(entry) }
@@ -419,7 +425,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     @objc private func insertEntry() {
         guard let entry = outline.item(atRow: outline.clickedRow) as? SQLEntry else { return }
-        insertText(entry.insert)
+        insertText(entry.insert, isColumn: entry.isColumn)
     }
 
     // MARK: Menu
@@ -481,6 +487,46 @@ private final class QueryTextView: NSTextView {
 }
 
 enum SQLQueryText {
+    /// What belongs around a name that is put into the query at the cursor: a blank, or in a list of columns
+    /// (after SELECT, GROUP BY, ORDER BY) a comma and a blank; a blank after it too when a word follows.
+    static func separators(in text: String, replacing range: NSRange, isColumn: Bool) -> (before: String, after: String) {
+        let source = text as NSString
+        let start = min(range.location, source.length)
+        let head = source.substring(to: start)
+        var before = ""
+        if let last = head.unicodeScalars.last {
+            let c = last.value
+            let wordLike = (c < 65536 && isWordPart(unichar(c))) || c == 34 || c == 41 || c == 39 || c == 96
+            if wordLike {
+                before = isColumn && inColumnList(head) ? ", " : " "
+            } else if c == 44 || c == 61 || c == 60 || c == 62 || c == 43 || c == 45 || c == 42 || c == 47 {
+                before = " "
+            }
+        }
+        let tailStart = min(source.length, range.location + range.length)
+        let after = tailStart < source.length && isWordPart(source.character(at: tailStart)) ? " " : ""
+        return (before, after)
+    }
+
+    /// Whether the cursor is in a list of columns, and the word before it is a name, not a keyword.
+    private static func inColumnList(_ head: String) -> Bool {
+        let words = head.split { !(($0.isLetter || $0.isNumber || $0 == "_")) }.map { $0.lowercased() }
+        guard let last = words.last, !SQLNames.isKeyword(last) || last == "key" else {
+            return head.last == ")" && lastClauseIsList(words)
+        }
+        return lastClauseIsList(words)
+    }
+
+    private static func lastClauseIsList(_ words: [String]) -> Bool {
+        let marks: Set = ["select", "from", "where", "group", "order", "having", "join", "on", "limit", "set", "by"]
+        guard let index = words.lastIndex(where: { marks.contains($0) }) else { return false }
+        switch words[index] {
+        case "select": return true
+        case "by": return index > 0 && (words[index - 1] == "group" || words[index - 1] == "order")
+        default: return false
+        }
+    }
+
     static func isWordPart(_ c: unichar) -> Bool {
         (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128
     }

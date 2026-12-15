@@ -3136,6 +3136,16 @@
           }
         }
       }
+    },
+    "%@ – heißt in SQL auch „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – also called “%@” in SQL"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
