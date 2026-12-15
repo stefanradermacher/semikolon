@@ -961,7 +961,8 @@ extension TableWindowController {
                 NSDocumentController.shared.addDocument(result)
                 result.makeWindowControllers()
                 result.showWindows()
-                result.updateChangeCount(.changeDone)
+                // Unless the setting says otherwise, a result counts as unsaved, so that closing it asks first.
+                if !SQLResults.closesWithoutAsking { result.updateChangeCount(.changeDone) }
                 let time = seconds.formatted(.number.precision(.fractionLength(2)))
                 self.sqlSidebar?.show(rows.count == 1 ? String(localized: "1 Zeile · \(time) s") : String(localized: "\(rows.count) Zeilen · \(time) s"),
                                       isError: false)

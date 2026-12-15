@@ -465,3 +465,14 @@ enum SQLErrors {
         return nil
     }
 }
+
+enum SQLResults {
+    /// Whether a result that was not changed since it opened closes without the question to save it.
+    /// On unless it was switched off; the question comes as soon as the result was edited.
+    static var closesWithoutAsking: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    private static let key = "CloseUnchangedResults"
+}

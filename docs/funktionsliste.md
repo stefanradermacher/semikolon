@@ -91,6 +91,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Vervollständigung (Namen, Funktionen, Schlüsselwörter; Build 52), SQL-Symbol in der Statusleiste
 - [x] Eigene Tabelle unter ihrem Dateinamen und als data, Einfügen mit Leerzeichen oder Komma (Build 53)
 - [x] Symbole Leeren/Einfügen, fester Meldungsplatz, übersetzte SQLite-Fehler, kein database nach data (Build 54)
+- [x] Einstellung: unveränderte Abfrageergebnisse ohne Rückfrage schließen (Build 55)
 - [ ] Phase 3: Verlauf, deutsche Sortierung
 
 ## Änderungen sichtbar machen (Build 48)

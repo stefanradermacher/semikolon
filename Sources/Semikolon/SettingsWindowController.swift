@@ -77,6 +77,7 @@ private struct SettingsFooter: View {
 private struct GeneralSettings: View {
     @State private var delimiter = CopyDelimiter.preferred
     @State private var completion = CellCompletion.isOn
+    @State private var closesResults = SQLResults.closesWithoutAsking
 
     var body: some View {
         SettingsTab {
@@ -97,6 +98,8 @@ private struct GeneralSettings: View {
                 .onChange(of: delimiter) { _, value in CopyDelimiter.preferred = value }
                 Toggle("Beim Tippen Eingaben aus der Spalte ergänzen", isOn: $completion)
                     .onChange(of: completion) { _, value in CellCompletion.isOn = value }
+                Toggle("Unveränderte Abfrageergebnisse ohne Rückfrage schließen", isOn: $closesResults)
+                    .onChange(of: closesResults) { _, value in SQLResults.closesWithoutAsking = value }
             }
         }
     }
