@@ -32,7 +32,8 @@ final class CSVDocument: NSDocument {
     /// What differs from the file as it was opened or saved.
     private(set) var changes = Changes()
     private(set) var summary = Changes.Summary()
-    private var revision = 0
+    /// Counts every change of the table, so that a copy made of it can tell that it is out of date.
+    private(set) var revision = 0
     private var summaryWork: DispatchWorkItem?
 
     /// Whether the first record is shown as a frozen header row. A matter of display, not of the file:
@@ -329,7 +330,8 @@ final class CSVDocument: NSDocument {
 
     /// The line under the window title: that the table was edited, and how.
     var changeDescription: String {
-        guard isDocumentEdited else { return "" }
+        // A table that has no file yet, like the answer to a question, is not one that was edited.
+        guard isDocumentEdited, fileURL != nil || !summary.isEmpty else { return "" }
         var parts: [String] = []
         let s = summary
         if s.edited > 0 { parts.append(s.edited == 1 ? String(localized: "1 Zelle geändert") : String(localized: "\(s.edited) Zellen geändert")) }
@@ -800,6 +802,22 @@ final class CSVDocument: NSDocument {
         copy.updateChangeCount(.changeDone)
     }
 
+    // MARK: Result of a question
+
+    /// A table of its own for what an SQL question found; unsaved, so closing it asks.
+    static func result(header: [String], rows: [[String]], title: String, like source: CSVDocument) -> CSVDocument {
+        let document = CSVDocument()
+        document.rows = [header] + rows
+        document.columnCount = max(1, header.count)
+        document.delimiter = source.delimiter
+        document.encoding = .utf8
+        document.lineEnding = source.lineEnding
+        document.fileType = source.fileType
+        document.changes = Changes(rows: document.rows, columnCount: document.columnCount)
+        document.displayName = title
+        return document
+    }
+
     // MARK: Renaming
 
     /// What is kept about a file by its path goes along.
@@ -811,6 +829,7 @@ final class CSVDocument: NSDocument {
             if error == nil, let self, let old, let new = self.fileURL {
                 FileMemory.remember(format, of: new)
                 if let view = FileMemory.view(of: old) { FileMemory.remember(view, of: new) }
+                if let alias = FileMemory.alias(of: old) { FileMemory.setAlias(alias, of: new) }
                 if !self.hasHeaderRow { self.setHeaderRow(false) }
             }
             completionHandler?(error)

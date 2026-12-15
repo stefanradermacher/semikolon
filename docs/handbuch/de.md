@@ -130,6 +130,21 @@ Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos
 
 „Ablage → Sichtbares exportieren …“ (⇧⌘E) schreibt das Ergebnis von Filter und ausgeblendeten Spalten in eine neue Datei.
 
+# SQL-Abfragen
+
+## Fragen an die Tabelle
+
+⌃⌘S öffnet rechts die SQL-Seitenleiste („Darstellung → SQL-Seitenleiste einblenden“). Oben stehen die offenen Tabellen mit ihren Spalten; ein Doppelklick auf einen Namen setzt ihn in die Abfrage. Darunter tippst du die Abfrage, ⌘↩ führt sie aus. Das Ergebnis öffnet sich als neue, ungesicherte Tabelle, die du sortieren, filtern oder als CSV sichern kannst.
+
+Semikolon nutzt dafür SQLite, du hast also `count()`, `min()`, `max()`, `sum()`, `avg()`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `JOIN` und Unterabfragen. In dieser Version sind nur Abfragen (`SELECT`) möglich; die Tabelle selbst wird dadurch nie verändert.
+
+## Namen
+
+- Die Tabelle des Fensters heißt immer `data`. Andere offene Dateien heißen wie ihre Datei, bereinigt, oder wie ihr Alias; so lassen sich auch mehrere Dateien verbinden.
+- Spalten heißen wie in der Kopfzeile, wobei Leerzeichen und Sonderzeichen zu `_` werden („Artikel Nr“ wird `Artikel_Nr`). Ohne Kopfzeile oder bei leeren Namen heißen sie `column1`, `column2` und so weiter. `rowid` ist die Zeilennummer.
+- Einen Alias vergibst du per Rechtsklick auf die Tabelle in der Liste („Alias festlegen …“). Er gilt für die Datei, auch beim nächsten Öffnen.
+- Eine Spalte gilt als Zahl, wenn alle ihre Werte Zahlen sind (auch mit Dezimalkomma wie `0,04`); leere Werte sind dann NULL. Werte wie `01067` bleiben Text, so geht keine führende Null verloren.
+
 # Format und große Dateien
 
 ## Trennzeichen, Kodierung, Zeilenende
@@ -184,6 +199,8 @@ Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst kei
 | Duplizieren | ⌘D |
 | Zeilen löschen | ⌘⌫ |
 | Nächste, vorherige Änderung | ⌥⌘G, ⇧⌥⌘G |
+| SQL-Seitenleiste ein-, ausblenden | ⌃⌘S |
+| SQL-Abfrage ausführen | ⌘↩ |
 | Spalten löschen | ⌥⌘⌫ |
 
 ## Suchen und Ansicht

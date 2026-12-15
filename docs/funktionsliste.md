@@ -80,6 +80,15 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Transponieren
 - [ ] Groß- und Kleinschreibung ändern
 
+## SQL-Abfragen (Build 49, Phase 1: lesen)
+
+- [x] SQLite im Speicher; nur SELECT (Sperre über den Authorizer), Aggregate, GROUP BY, ORDER BY, JOIN
+- [x] Rechte Seitenleiste (⌃⌘S): Tabellen und Spalten, Abfragefeld, ⌘↩; Ergebnis als neues ungesichertes Dokument
+- [x] Namen: aktuelle Tabelle `data`, andere Dateien nach Dateiname oder Alias, Spalten bereinigt, `column1` ab 1
+- [x] Spaltentypen nur bei sauberen Zahlen (Dezimalkomma erkannt), führende Nullen bleiben Text
+- [ ] Phase 2: UPDATE, DELETE, INSERT mit Undo und Änderungsanzeige
+- [ ] Phase 3: Verlauf, Vervollständigung, Syntaxfarben, deutsche Sortierung
+
 ## Änderungen sichtbar machen (Build 48)
 
 - [x] Geänderte Zellen orange mit Ecke, neue Zeilen und Spalten blau (grün wäre die Auswahlfarbe); Bezugspunkt ist die Datei beim Öffnen oder letzten Sichern

@@ -121,6 +121,21 @@ The symbol in the column header opens the tools of the column: sorting, quick fa
 
 “File → Export Visible…” (⇧⌘E) writes the result of filter and hidden columns to a new file.
 
+# SQL Queries
+
+## Asking Questions of the Table
+
+⌃⌘S opens the SQL sidebar on the right (“View → Show SQL Sidebar”). At the top you see the open tables with their columns; double-click a name to put it into the query. Type the query below it and press ⌘↩ to run it. The result opens as a new, unsaved table that you can sort, filter, or save as CSV.
+
+Semikolon uses SQLite for this, so you have `count()`, `min()`, `max()`, `sum()`, `avg()`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `JOIN`, and subqueries. This version only supports queries (`SELECT`); the table itself is never changed by them.
+
+## Names
+
+- The table of the window is always called `data`. Other open files are called like their file, cleaned up, or by their alias; that way you can join several files.
+- Columns are called like the header, with spaces and special characters turned into `_` (“Item No” becomes `Item_No`). Without a header or with empty names they are called `column1`, `column2`, and so on. `rowid` is the row number.
+- To give a table an alias, right-click it in the list (“Set Alias…”). It belongs to the file, also the next time you open it.
+- A column counts as numbers when all its values are numbers (also with a decimal comma like `0,04`); empty values are then NULL. Values like `01067` stay text, so no leading zero is lost.
+
 # Format and Large Files
 
 ## Delimiter, Encoding, Line Ending
@@ -175,6 +190,8 @@ Semikolon has no tracking, no analytics, and no ads, and makes no internet conne
 | Duplicate | ⌘D |
 | Delete Rows | ⌘⌫ |
 | Next, Previous Change | ⌥⌘G, ⇧⌥⌘G |
+| Show, Hide SQL Sidebar | ⌃⌘S |
+| Run SQL Query | ⌘↩ |
 | Delete Columns | ⌥⌘⌫ |
 
 ## Search and View

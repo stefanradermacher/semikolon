@@ -28,6 +28,26 @@ final class TableContentView: NSView {
     /// From the top down.
     private var bars: [any TopBar] = []
 
+    /// The sidebar for SQL on the right, if it is open.
+    private(set) var sidebar: SQLSidebar?
+    private static let sidebarWidthKey = "SQLSidebarWidth"
+    var sidebarWidth: CGFloat = {
+        let width = UserDefaults.standard.double(forKey: sidebarWidthKey)
+        return width >= SQLSidebar.minimumWidth ? width : 320
+    }() {
+        didSet {
+            UserDefaults.standard.set(sidebarWidth, forKey: Self.sidebarWidthKey)
+            relayout()
+        }
+    }
+
+    func setSidebar(_ new: SQLSidebar?) {
+        sidebar?.removeFromSuperview()
+        sidebar = new
+        if let new { addSubview(new) }
+        relayout()
+    }
+
     func show(_ bar: any TopBar, atTop: Bool = false) {
         if bar.superview !== self {
             bars.insert(bar, at: atTop ? 0 : bars.count)
@@ -86,12 +106,16 @@ final class TableContentView: NSView {
     override func layout() {
         super.layout()
         var above: CGFloat = 0
+        // The sidebar takes what it needs, but leaves room for the table.
+        let side = sidebar == nil ? 0 : min(max(sidebarWidth, SQLSidebar.minimumWidth), max(SQLSidebar.minimumWidth, bounds.width - 320))
+        let width = bounds.width - side
         for bar in bars {
             above += bar.height
-            bar.frame = NSRect(x: 0, y: bounds.height - above, width: bounds.width, height: bar.height)
+            bar.frame = NSRect(x: 0, y: bounds.height - above, width: width, height: bar.height)
         }
         statusBar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: StatusBar.height)
-        sheet.frame = NSRect(x: 0, y: StatusBar.height, width: bounds.width, height: max(0, bounds.height - StatusBar.height - above))
+        sidebar?.frame = NSRect(x: width, y: StatusBar.height, width: side, height: max(0, bounds.height - StatusBar.height))
+        sheet.frame = NSRect(x: 0, y: StatusBar.height, width: width, height: max(0, bounds.height - StatusBar.height - above))
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {

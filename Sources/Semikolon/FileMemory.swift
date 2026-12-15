@@ -49,6 +49,19 @@ enum FileMemory {
         UserDefaults.standard.set(formats, forKey: formatKey)
     }
 
+    private static let aliasKey = "TableAliases"
+
+    /// The short name a table goes by in SQL, if the file was given one.
+    static func alias(of url: URL) -> String? {
+        (UserDefaults.standard.dictionary(forKey: aliasKey) as? [String: String])?[url.path]
+    }
+
+    static func setAlias(_ alias: String?, of url: URL) {
+        var aliases = UserDefaults.standard.dictionary(forKey: aliasKey) as? [String: String] ?? [:]
+        aliases[url.path] = alias?.isEmpty == false ? alias : nil
+        UserDefaults.standard.set(aliases, forKey: aliasKey)
+    }
+
     static func view(of url: URL) -> FileView? {
         all[url.path].flatMap { try? JSONDecoder().decode(FileView.self, from: $0) }
     }

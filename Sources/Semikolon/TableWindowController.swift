@@ -33,6 +33,14 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     private var csvDocument: CSVDocument? { document as? CSVDocument }
 
+    private let sqlSession = SQLSession()
+    private var sqlSidebar: SQLSidebar?
+    /// What was typed into the sidebar, for when it is opened again.
+    private var sqlDraft = ""
+    /// What SQL knows of the tables, as the last question left it.
+    private var sqlTables: [SQLSession.Table] = []
+    private var sqlRefresh: DispatchWorkItem?
+
     init() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1000, height: 640),
@@ -139,7 +147,10 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         window?.makeFirstResponder(sheet.cellsView)
     }
 
-    func cellChanged() { sheet?.cellChanged() }
+    func cellChanged() {
+        sheet?.cellChanged()
+        scheduleSQLRefresh()
+    }
 
     // MARK: Changes against the file
 
@@ -176,6 +187,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func structureChanged(columns: CSVDocument.IndexChange, records: CSVDocument.IndexChange, select: CSVDocument.Selection?) {
         sheet?.structureChanged(columns: columns, records: records, select: select)
+        scheduleSQLRefresh()
         // The places are those of the file as read.
         if case .none = records {} else { closeIssues() }
         if filterBar.superview != nil { filterBar.columnsChanged(columns) }
@@ -183,7 +195,10 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     func commitEditing() { sheet?.commitEditing() }
 
-    @objc private func windowBecameKey() { csvDocument?.checkForOutsideChanges() }
+    @objc private func windowBecameKey() {
+        csvDocument?.checkForOutsideChanges()
+        refreshSQLEntries()
+    }
 
     // MARK: Faults of the file
 
@@ -785,6 +800,9 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return TableStyle.preferredSize != nil
         case #selector(openInTextEditor(_:)):
             return csvDocument?.fileURL != nil
+        case #selector(toggleSQLSidebar(_:)):
+            item.title = sqlSidebar == nil ? String(localized: "SQL-Seitenleiste einblenden") : String(localized: "SQL-Seitenleiste ausblenden")
+            return true
         case #selector(goToNextChange(_:)), #selector(goToPreviousChange(_:)):
             return csvDocument?.summary.places.isEmpty == false
         case #selector(discardAllChanges(_:)):
@@ -834,6 +852,145 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return sheet.map { !$0.isEditing && $0.selectedColumns.count > 1 } ?? false
         default:
             return true
+        }
+    }
+}
+
+// MARK: SQL
+
+extension TableWindowController {
+    @objc func toggleSQLSidebar(_ sender: Any?) {
+        sqlSidebar == nil ? showSQLSidebar() : hideSQLSidebar()
+    }
+
+    private func showSQLSidebar() {
+        guard let content, let document = csvDocument else { return }
+        sheet?.commitEditing()
+        let sidebar = SQLSidebar()
+        sidebar.query = sqlDraft
+        sidebar.run = { [weak self] in self?.runSQL($0) }
+        sidebar.stop = { [weak self] in self?.sqlSession.interrupt() }
+        sidebar.close = { [weak self] in self?.hideSQLSidebar() }
+        sidebar.resize = { [weak content] width in content?.sidebarWidth = width }
+        sidebar.aliasRequested = { [weak self] id in self?.askForAlias(of: id) }
+        sqlSidebar = sidebar
+        content.setSidebar(sidebar)
+        refreshSQLEntries()
+        // What the columns hold is found out in the background.
+        sqlSession.load([document.sqlSource(named: "data")]) { [weak self] tables in
+            self?.sqlTables = tables
+            self?.refreshSQLEntries()
+        }
+        sidebar.focusEditor()
+    }
+
+    private func hideSQLSidebar() {
+        sqlDraft = sqlSidebar?.query ?? sqlDraft
+        content?.setSidebar(nil)
+        sqlSidebar = nil
+        window?.makeFirstResponder(sheet?.cellsView)
+    }
+
+    /// Every open table: this one as `data`, the others by their alias or the name of their file.
+    private func sqlSources() -> [SQLSession.Source] {
+        guard let current = csvDocument else { return [] }
+        let others = NSDocumentController.shared.documents.compactMap { $0 as? CSVDocument }.filter { $0 !== current }
+        let names = SQLNames.unique(["data"] + others.map(\.sqlName)).dropFirst()
+        return [current.sqlSource(named: "data")] + zip(others, names).map { $0.sqlSource(named: $1) }
+    }
+
+    func scheduleSQLRefresh() {
+        guard sqlSidebar != nil else { return }
+        sqlRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.refreshSQLEntries() }
+        sqlRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+
+    /// The list in the sidebar: the tables and their columns.
+    func refreshSQLEntries() {
+        guard let sidebar = sqlSidebar else { return }
+        let entries = sqlSources().map { source -> SQLEntry in
+            let names = SQLNames.columns(header: source.hasHeader ? source.rows.first ?? [] : [], count: source.columnCount)
+            let known = sqlTables.first { SQLNames.fold($0.name) == SQLNames.fold(source.name) }
+            let kinds = known?.columns.count == names.count ? known?.columns.map(\.kind) : nil
+            let entry = SQLEntry(title: source.name, detail: source.file, insert: source.name, tooltip: source.file, documentID: source.id)
+            entry.children = names.enumerated().map { index, column in
+                let label = kinds.map { kind -> String in
+                    switch kind[index] {
+                    case .integer: return String(localized: "Ganzzahl")
+                    case .real: return String(localized: "Dezimalzahl")
+                    case .text: return String(localized: "Text")
+                    }
+                } ?? ""
+                let original = column.original.isEmpty || column.original == column.name ? nil : column.original
+                return SQLEntry(title: column.name, detail: label, insert: column.name, tooltip: original)
+            }
+            return entry
+        }
+        sidebar.setEntries(entries)
+    }
+
+    private func runSQL(_ sql: String) {
+        guard let document = csvDocument else { return }
+        sheet?.commitEditing()
+        sqlDraft = sql
+        sqlSidebar?.setRunning(true)
+        sqlSession.run(sql, sources: sqlSources()) { [weak self] outcome, tables in
+            guard let self else { return }
+            self.sqlTables = tables
+            self.sqlSidebar?.setRunning(false)
+            self.refreshSQLEntries()
+            switch outcome {
+            case .failure(let text):
+                self.sqlSidebar?.show(text, isError: true)
+            case .table(let header, let rows, let seconds):
+                let name = (document.displayName as NSString).deletingPathExtension
+                let result = CSVDocument.result(header: header, rows: rows, title: String(localized: "Abfrage – \(name)"), like: document)
+                NSDocumentController.shared.addDocument(result)
+                result.makeWindowControllers()
+                result.showWindows()
+                result.updateChangeCount(.changeDone)
+                let time = seconds.formatted(.number.precision(.fractionLength(2)))
+                self.sqlSidebar?.show(rows.count == 1 ? String(localized: "1 Zeile · \(time) s") : String(localized: "\(rows.count) Zeilen · \(time) s"),
+                                      isError: false)
+            }
+        }
+    }
+
+    // MARK: Aliases
+
+    /// A short name for a table, kept for its file.
+    fileprivate func askForAlias(of id: ObjectIdentifier, problem: String? = nil) {
+        let documents = NSDocumentController.shared.documents.compactMap { $0 as? CSVDocument }
+        guard let target = documents.first(where: { ObjectIdentifier($0) == id }), let window else { return }
+        guard let url = target.fileURL else {
+            sqlSidebar?.show(String(localized: "Einen Alias können nur Tabellen bekommen, die als Datei gesichert sind."), isError: true)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Alias für „\(target.displayName)“")
+        alert.informativeText = problem ?? String(localized: "Unter diesem kurzen Namen sprechen andere Tabellen diese Tabelle in SQL an. Leer lassen, um den Alias zu entfernen.")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = FileMemory.alias(of: url) ?? ""
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Sichern"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.window.initialFirstResponder = field
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty {
+                let taken = documents.filter { $0 !== target }.map(\.sqlName) + ["data"]
+                if SQLNames.identifier(text) != text {
+                    return self.askForAlias(of: id, problem: String(localized: "Nur Buchstaben, Ziffern und _ sind erlaubt. Der Name darf nicht mit einer Ziffer beginnen und kein SQL-Wort sein."))
+                }
+                if taken.contains(where: { SQLNames.fold($0) == SQLNames.fold(text) }) {
+                    return self.askForAlias(of: id, problem: String(localized: "Diesen Namen hat schon eine andere Tabelle."))
+                }
+            }
+            FileMemory.setAlias(text, of: url)
+            for case let controller as TableWindowController in documents.flatMap(\.windowControllers) { controller.refreshSQLEntries() }
         }
     }
 }

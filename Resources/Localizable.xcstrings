@@ -2876,6 +2876,246 @@
           }
         }
       }
+    },
+    "SQL-Seitenleiste ausblenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide SQL Sidebar"
+          }
+        }
+      }
+    },
+    "SQL-Seitenleiste einblenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show SQL Sidebar"
+          }
+        }
+      }
+    },
+    "Gib eine Abfrage ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a query."
+          }
+        }
+      }
+    },
+    "Beispiel: SELECT Stadt, count(*) FROM data GROUP BY Stadt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example: SELECT City, count(*) FROM data GROUP BY City"
+          }
+        }
+      }
+    },
+    "Stopp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        }
+      }
+    },
+    "Alias festlegen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Alias…"
+          }
+        }
+      }
+    },
+    "Ganzzahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integer"
+          }
+        }
+      }
+    },
+    "Dezimalzahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decimal"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        }
+      }
+    },
+    "Die Datenbank im Speicher ließ sich nicht öffnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The in-memory database could not be opened."
+          }
+        }
+      }
+    },
+    "Es gibt keine Tabelle „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no table “%@”."
+          }
+        }
+      }
+    },
+    "Es ist nur eine Anweisung auf einmal möglich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one statement can run at a time."
+          }
+        }
+      }
+    },
+    "In dieser Version sind nur Abfragen (SELECT) möglich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version supports queries (SELECT) only."
+          }
+        }
+      }
+    },
+    "Das ist keine Abfrage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not a query."
+          }
+        }
+      }
+    },
+    "Die Abfrage wurde abgebrochen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The query was canceled."
+          }
+        }
+      }
+    },
+    "Abfrage – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Query – %@"
+          }
+        }
+      }
+    },
+    "1 Zeile · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld rows · %2$@ s"
+          }
+        }
+      }
+    },
+    "Einen Alias können nur Tabellen bekommen, die als Datei gesichert sind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only tables saved as a file can have an alias."
+          }
+        }
+      }
+    },
+    "Alias für „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alias for “%@”"
+          }
+        }
+      }
+    },
+    "Unter diesem kurzen Namen sprechen andere Tabellen diese Tabelle in SQL an. Leer lassen, um den Alias zu entfernen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other tables use this short name to refer to this table in SQL. Leave it empty to remove the alias."
+          }
+        }
+      }
+    },
+    "Nur Buchstaben, Ziffern und _ sind erlaubt. Der Name darf nicht mit einer Ziffer beginnen und kein SQL-Wort sein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only letters, digits, and _ are allowed. The name must not start with a digit or be an SQL keyword."
+          }
+        }
+      }
+    },
+    "Diesen Namen hat schon eine andere Tabelle.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another table already has this name."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

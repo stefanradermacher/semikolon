@@ -94,6 +94,7 @@ enum MainMenu {
         labels.addItem(item(String(localized: "Buchstaben (A, B, C)"), #selector(TableWindowController.useColumnLetters(_:))))
         view.addItem(.separator())
         view.addItem(item(String(localized: "Änderungen hervorheben"), #selector(TableWindowController.toggleChangeMarks(_:))))
+        view.addItem(item(String(localized: "SQL-Seitenleiste einblenden"), #selector(TableWindowController.toggleSQLSidebar(_:)), "s", [.command, .control]))
         view.addItem(.separator())
         view.addItem(item(String(localized: "Schrift vergrößern"), #selector(TableWindowController.makeTextBigger(_:)), "+"))
         view.addItem(item(String(localized: "Schrift verkleinern"), #selector(TableWindowController.makeTextSmaller(_:)), "-"))

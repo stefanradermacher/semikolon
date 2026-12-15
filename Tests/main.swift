@@ -204,9 +204,80 @@ func checkChanges() {
     check(e.changes.summary(of: e.rows).isEmpty, "Original wiederhergestellt")
 }
 
+@MainActor
+func checkSQL() {
+    func source(_ name: String, _ text: String, header: Bool = true) -> SQLSession.Source {
+        let d = open(Data(text.utf8))
+        return SQLSession.Source(id: ObjectIdentifier(d), name: name, file: name + ".csv", rows: d.rows, columnCount: d.columnCount,
+                                 hasHeader: header, revision: 1)
+    }
+    func rows(_ outcome: SQLSession.Outcome) -> [[String]]? {
+        if case .table(_, let rows, _) = outcome { return rows }
+        return nil
+    }
+    func header(_ outcome: SQLSession.Outcome) -> [String]? {
+        if case .table(let header, _, _) = outcome { return header }
+        return nil
+    }
+    func failed(_ outcome: SQLSession.Outcome) -> Bool {
+        if case .failure = outcome { return true }
+        return false
+    }
+    check(SQLNames.identifier("Artikel Nr") == "Artikel_Nr", "Name: Leerzeichen wird Unterstrich")
+    check(SQLNames.identifier("  Preis (EUR) ") == "Preis_EUR", "Name: Sonderzeichen zusammengefasst")
+    check(SQLNames.identifier("1. Spalte") == "_1_Spalte", "Name: Ziffer am Anfang")
+    check(SQLNames.identifier("select") == "select_", "Name: Schlüsselwort")
+    check(SQLNames.identifier("Größe") == "Größe", "Name: Umlaute bleiben")
+    check(SQLNames.identifier("!!!") == "", "Name: nichts übrig")
+    check(SQLNames.unique(["a", "A", "b", "a"]) == ["a", "A_2", "b", "a_3"], "Namen: doppelte nummeriert", "\(SQLNames.unique(["a", "A", "b", "a"]))")
+    check(SQLNames.columns(header: ["x", "", "x"], count: 4).map(\.name) == ["x", "column2", "x_2", "column4"], "Spalten ohne Namen")
+
+    let orders = source("data", "Kunde;Stadt;Menge;Preis;PLZ\nMeier;Köln;200;0,04;01067\nSchulz;Köln;100;0,03;50667\nWeber;Bonn;150;0,07;53111\nKrämer;Köln;;1,95;50668\n")
+    let session = SQLSession()
+    var out = session.runAndWait("SELECT count(*), min(Menge), max(Menge), sum(Menge) FROM data", sources: [orders])
+    check(rows(out) == [["4", "100", "200", "450"]], "Aggregate", "\(out)")
+    out = session.runAndWait("select Stadt, count(*) as n, sum(Preis) from data group by Stadt order by n desc, Stadt", sources: [orders])
+    check(rows(out) == [["Köln", "3", "2,02"], ["Bonn", "1", "0,07"]], "GROUP BY und ORDER BY mit Dezimalkomma", "\(out)")
+    check(header(out) == ["Stadt", "n", "sum(Preis)"], "Spaltennamen des Ergebnisses")
+    out = session.runAndWait("SELECT PLZ FROM data WHERE PLZ LIKE '0%'", sources: [orders])
+    check(rows(out) == [["01067"]], "Postleitzahl mit Null bleibt Text", "\(out)")
+    out = session.runAndWait("SELECT rowid, Kunde FROM data WHERE Menge > 120 ORDER BY rowid", sources: [orders])
+    check(rows(out) == [["1", "Meier"], ["3", "Weber"]], "rowid ist die Zeilennummer, Zahlenvergleich", "\(out)")
+    out = session.runAndWait("SELECT avg(Menge) FROM data", sources: [orders])
+    check(rows(out) == [["150"]], "Leere Zahl ist NULL", "\(out)")
+    out = session.runAndWait("SELECT * FROM data;  ", sources: [orders])
+    check(rows(out)?.count == 4, "Abschließendes Semikolon")
+    out = session.runAndWait("SELECT 1; SELECT 2", sources: [orders])
+    check(failed(out), "Nur eine Anweisung")
+    for bad in ["UPDATE data SET Menge = 1", "DELETE FROM data", "DROP TABLE data", "CREATE TABLE x (a)", "PRAGMA table_info(data)",
+                "ATTACH DATABASE ':memory:' AS x", "INSERT INTO data VALUES (1,2,3,4,5)"] {
+        check(failed(session.runAndWait(bad, sources: [orders])), "Gesperrt: \(bad)")
+    }
+    check(failed(session.runAndWait("SELECT * FROM gibtesnicht", sources: [orders])), "Unbekannte Tabelle")
+    check(failed(session.runAndWait("SELEKT 1", sources: [orders])), "Syntaxfehler")
+
+    let kunden = source("Kunden", "Name,Land\nMeier,DE\nSchulz,AT\n")
+    out = session.runAndWait("SELECT d.Kunde, k.Land FROM data d JOIN kunden k ON k.Name = d.Kunde ORDER BY d.Kunde", sources: [orders, kunden])
+    check(rows(out) == [["Meier", "DE"], ["Schulz", "AT"]], "Verbund über zwei Dateien", "\(out)")
+
+    let edited = SQLSession.Source(id: orders.id, name: "data", file: "data.csv", rows: orders.rows + [["Neu", "Köln", "1", "1,00", "1"]],
+                                   columnCount: 5, hasHeader: true, revision: 2)
+    out = session.runAndWait("SELECT count(*) FROM data", sources: [edited, kunden])
+    check(rows(out) == [["5"]], "Geänderte Tabelle wird neu geladen", "\(out)")
+
+    let plain = source("data", "1,x\n2,y\n3,y\n")
+    out = session.runAndWait("SELECT column2, sum(column1) FROM data GROUP BY column2 ORDER BY column2", sources: [SQLSession.Source(
+        id: plain.id, name: "data", file: "d.csv", rows: plain.rows, columnCount: 2, hasHeader: false, revision: 1)])
+    check(rows(out) == [["x", "1"], ["y", "5"]], "Ohne Kopfzeile: column1, column2", "\(out)")
+    out = SQLSession().runAndWait("SELECT * FROM data", sources: [SQLSession.Source(
+        id: plain.id, name: "data", file: "d.csv", rows: plain.rows, columnCount: 2, hasHeader: true, revision: 1)])
+    check(header(out) == ["_1", "x"], "Kopfzeile mit Zahl als Name", "\(out)")
+}
+
 MainActor.assumeIsolated {
 checkFiles()
 checkChanges()
+checkSQL()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {
     var text = "\"Nr\",\"Text\"\n"

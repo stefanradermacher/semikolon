@@ -1,0 +1,329 @@
+// Copyright 2026 Stefan Radermacher
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import AppKit
+
+/// A table or a column in the list of the sidebar.
+final class SQLEntry {
+    let title: String
+    let detail: String
+    /// What a double-click puts into the question.
+    let insert: String
+    let tooltip: String?
+    /// For tables: the document it is, so that a short name can be given to it.
+    let documentID: ObjectIdentifier?
+    var children: [SQLEntry] = []
+
+    init(title: String, detail: String, insert: String, tooltip: String? = nil, documentID: ObjectIdentifier? = nil) {
+        self.title = title
+        self.detail = detail
+        self.insert = insert
+        self.tooltip = tooltip
+        self.documentID = documentID
+    }
+}
+
+/// The right side of a window: the tables and their columns as SQL knows them, and a field to ask a question.
+final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSTextViewDelegate {
+    static let minimumWidth: CGFloat = 260
+
+    var run: ((String) -> Void)?
+    var stop: (() -> Void)?
+    var close: (() -> Void)?
+    var resize: ((CGFloat) -> Void)?
+    var aliasRequested: ((ObjectIdentifier) -> Void)?
+
+    private var entries: [SQLEntry] = []
+    private let outline = NSOutlineView()
+    private let editor = NSTextView()
+    private let runButton = NSButton(title: "", target: nil, action: nil)
+    private let message = NSTextField(wrappingLabelWithString: "")
+    private let spinner = NSProgressIndicator()
+    private var isRunning = false
+    private var expanded = Set<String>()
+    private var isFirstList = true
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        build()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    var query: String {
+        get { editor.string }
+        set { editor.string = newValue }
+    }
+
+    func focusEditor() { window?.makeFirstResponder(editor) }
+
+    // MARK: Building
+
+    private func build() {
+        let title = NSTextField(labelWithString: "SQL")
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        let closeButton = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: String(localized: "SQL-Seitenleiste ausblenden"))!,
+                                   target: self, action: #selector(closePressed))
+        closeButton.isBordered = false
+        closeButton.toolTip = String(localized: "SQL-Seitenleiste ausblenden")
+        closeButton.contentTintColor = .secondaryLabelColor
+
+        outline.headerView = nil
+        outline.addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("entry")))
+        outline.outlineTableColumn = outline.tableColumns[0]
+        outline.dataSource = self
+        outline.delegate = self
+        outline.rowSizeStyle = .small
+        outline.style = .inset
+        outline.indentationPerLevel = 12
+        outline.target = self
+        outline.doubleAction = #selector(insertEntry)
+        let menu = NSMenu()
+        menu.delegate = self
+        outline.menu = menu
+        let list = NSScrollView()
+        list.documentView = outline
+        list.hasVerticalScroller = true
+        list.drawsBackground = false
+        list.autohidesScrollers = true
+
+        editor.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        editor.isRichText = false
+        editor.allowsUndo = true
+        editor.isAutomaticQuoteSubstitutionEnabled = false
+        editor.isAutomaticDashSubstitutionEnabled = false
+        editor.isAutomaticTextReplacementEnabled = false
+        editor.isAutomaticSpellingCorrectionEnabled = false
+        editor.isContinuousSpellCheckingEnabled = false
+        editor.isAutomaticLinkDetectionEnabled = false
+        editor.textContainerInset = NSSize(width: 4, height: 6)
+        editor.isVerticallyResizable = true
+        editor.isHorizontallyResizable = false
+        editor.autoresizingMask = [.width]
+        editor.textContainer?.widthTracksTextView = true
+        editor.delegate = self
+        let editorScroll = NSScrollView()
+        editorScroll.documentView = editor
+        editorScroll.hasVerticalScroller = true
+        editorScroll.autohidesScrollers = true
+        editorScroll.borderType = .bezelBorder
+
+        runButton.target = self
+        runButton.action = #selector(runPressed)
+        runButton.bezelStyle = .rounded
+        runButton.keyEquivalent = "\r"
+        runButton.keyEquivalentModifierMask = .command
+        showRunButton()
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.isDisplayedWhenStopped = false
+        message.font = .systemFont(ofSize: 11)
+        message.textColor = .secondaryLabelColor
+        message.maximumNumberOfLines = 0
+        message.isSelectable = true
+        message.stringValue = String(localized: "Beispiel: SELECT Stadt, count(*) FROM data GROUP BY Stadt")
+
+        let lower = NSView()
+        let hint = NSTextField(labelWithString: "⌘↩")
+        hint.font = .systemFont(ofSize: 11)
+        hint.textColor = .tertiaryLabelColor
+        for view in [editorScroll, runButton, spinner, hint, message] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            lower.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            editorScroll.topAnchor.constraint(equalTo: lower.topAnchor, constant: 6),
+            editorScroll.leadingAnchor.constraint(equalTo: lower.leadingAnchor, constant: 12),
+            editorScroll.trailingAnchor.constraint(equalTo: lower.trailingAnchor, constant: -12),
+            editorScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 90),
+            lower.heightAnchor.constraint(greaterThanOrEqualToConstant: 190),
+            runButton.topAnchor.constraint(equalTo: editorScroll.bottomAnchor, constant: 8),
+            runButton.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
+            hint.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
+            hint.trailingAnchor.constraint(equalTo: runButton.leadingAnchor, constant: -8),
+            spinner.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
+            spinner.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
+            message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8),
+            message.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
+            message.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
+            message.bottomAnchor.constraint(lessThanOrEqualTo: lower.bottomAnchor, constant: -10),
+        ])
+
+        let split = NSSplitView()
+        split.isVertical = false
+        split.dividerStyle = .thin
+        split.addArrangedSubview(list)
+        split.addArrangedSubview(lower)
+        split.setHoldingPriority(.defaultLow, forSubviewAt: 0)
+        split.setHoldingPriority(.defaultHigh, forSubviewAt: 1)
+        split.autosaveName = "SQLSidebarSplit"
+
+        let line = NSBox()
+        line.boxType = .separator
+        let grip = SidebarGrip()
+        grip.resize = { [weak self] width in self?.resize?(width) }
+        for view in [title, closeButton, split, line, grip] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: leadingAnchor),
+            line.topAnchor.constraint(equalTo: topAnchor),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor),
+            line.widthAnchor.constraint(equalToConstant: 1),
+            grip.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -3),
+            grip.topAnchor.constraint(equalTo: topAnchor),
+            grip.bottomAnchor.constraint(equalTo: bottomAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 7),
+            title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            title.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            closeButton.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            split.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 6),
+            split.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
+            split.trailingAnchor.constraint(equalTo: trailingAnchor),
+            split.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @objc private func closePressed() { close?() }
+
+    @objc private func runPressed() {
+        if isRunning { return stop?() ?? () }
+        let text = editor.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return show(String(localized: "Gib eine Abfrage ein."), isError: true) }
+        run?(text)
+    }
+
+    private func showRunButton() {
+        runButton.title = isRunning ? String(localized: "Stopp") : String(localized: "Ausführen")
+        runButton.image = NSImage(systemSymbolName: isRunning ? "stop.fill" : "play.fill", accessibilityDescription: nil)
+        runButton.imagePosition = .imageLeading
+    }
+
+    // MARK: State
+
+    func setRunning(_ running: Bool) {
+        isRunning = running
+        showRunButton()
+        if running {
+            spinner.startAnimation(nil)
+            show("", isError: false)
+        } else {
+            spinner.stopAnimation(nil)
+        }
+    }
+
+    func show(_ text: String, isError: Bool) {
+        message.stringValue = text
+        message.textColor = isError ? .systemRed : .secondaryLabelColor
+    }
+
+    /// Puts text into the question where the cursor is.
+    func insertText(_ text: String) {
+        window?.makeFirstResponder(editor)
+        editor.insertText(text, replacementRange: editor.selectedRange())
+    }
+
+    // MARK: List
+
+    func setEntries(_ new: [SQLEntry]) {
+        // What was open stays open; the table of this window is open at first.
+        for case let entry as SQLEntry in (0..<outline.numberOfRows).compactMap({ outline.item(atRow: $0) }) where outline.isItemExpanded(entry) {
+            expanded.insert(entry.title)
+        }
+        entries = new
+        outline.reloadData()
+        for entry in new where (isFirstList && entry === new.first) || expanded.contains(entry.title) { outline.expandItem(entry) }
+        isFirstList = false
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+        (item as? SQLEntry)?.children.count ?? entries.count
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+        (item as? SQLEntry)?.children[index] ?? entries[index]
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
+        !((item as? SQLEntry)?.children.isEmpty ?? true)
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+        guard let entry = item as? SQLEntry else { return nil }
+        let id = NSUserInterfaceItemIdentifier("cell")
+        let cell = outlineView.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? {
+            let cell = NSTableCellView()
+            cell.identifier = id
+            let field = NSTextField(labelWithString: "")
+            field.lineBreakMode = .byTruncatingTail
+            field.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(field)
+            cell.textField = field
+            NSLayoutConstraint.activate([
+                field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                field.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
+                field.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            ])
+            return cell
+        }()
+        let text = NSMutableAttributedString(string: entry.title, attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 12, weight: entry.documentID == nil ? .regular : .medium),
+        ])
+        if !entry.detail.isEmpty {
+            text.append(NSAttributedString(string: "  " + entry.detail, attributes: [
+                .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+            ]))
+        }
+        cell.textField?.attributedStringValue = text
+        cell.toolTip = entry.tooltip
+        return cell
+    }
+
+    @objc private func insertEntry() {
+        guard let entry = outline.item(atRow: outline.clickedRow) as? SQLEntry else { return }
+        insertText(entry.insert)
+    }
+
+    // MARK: Menu
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard outline.clickedRow >= 0, let entry = outline.item(atRow: outline.clickedRow) as? SQLEntry, entry.documentID != nil else { return }
+        let item = NSMenuItem(title: String(localized: "Alias festlegen …"), action: #selector(chooseAlias(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = entry
+        menu.addItem(item)
+    }
+
+    @objc private func chooseAlias(_ sender: NSMenuItem) {
+        if let id = (sender.representedObject as? SQLEntry)?.documentID { aliasRequested?(id) }
+    }
+}
+
+/// The edge of the sidebar that can be dragged to change its width.
+private final class SidebarGrip: NSView {
+    var resize: ((CGFloat) -> Void)?
+
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+
+    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let content = superview?.superview else { return }
+        let point = content.convert(event.locationInWindow, from: nil)
+        resize?(content.bounds.width - point.x)
+    }
+}
