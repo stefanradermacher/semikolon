@@ -59,8 +59,8 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     private var scrollViews: [NSScrollView] = []
     private var split: NSSplitView?
     private let queryUndo = UndoManager()
-    private var buttonAtBottom = NSLayoutConstraint()
-    private var messageBelowButton = NSLayoutConstraint()
+    private let clearButton = NSButton()
+    private let pasteButton = NSButton()
     /// Columns by table name, for completion.
     private var columnsOf: [String: [String]] = [:]
     private var needsInitialSplit = false
@@ -127,6 +127,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
     func undoManager(for view: NSTextView) -> UndoManager? { queryUndo }
 
     private func colorQuery() {
+        clearButton.isEnabled = !editor.string.isEmpty
         guard !editor.hasMarkedText(), let storage = editor.textStorage else { return }
         let whole = NSRange(location: 0, length: storage.length)
         let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
@@ -218,14 +219,28 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         spinner.isDisplayedWhenStopped = false
         message.font = .systemFont(ofSize: 11)
         message.textColor = .secondaryLabelColor
-        message.maximumNumberOfLines = 0
+        message.maximumNumberOfLines = 2
         message.isSelectable = true
 
         let lower = NSView()
         let hint = NSTextField(labelWithString: "⌘↩")
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .tertiaryLabelColor
-        for view in [editorScroll, runButton, spinner, hint, message] {
+        for (button, symbol, tip, action) in [
+            (clearButton, "xmark.circle", String(localized: "Eingabefeld leeren"), #selector(clearPressed)),
+            (pasteButton, "doc.on.clipboard", String(localized: "Aus der Zwischenablage einfügen"), #selector(pastePressed)),
+        ] {
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
+            button.imageScaling = .scaleProportionallyDown
+            button.isBordered = false
+            button.contentTintColor = .secondaryLabelColor
+            button.toolTip = tip
+            button.target = self
+            button.action = action
+        }
+        clearButton.isEnabled = false
+        message.lineBreakMode = .byTruncatingTail
+        for view in [editorScroll, runButton, spinner, hint, message, clearButton, pasteButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
             lower.addSubview(view)
         }
@@ -238,18 +253,22 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
             runButton.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
             hint.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
             hint.trailingAnchor.constraint(equalTo: runButton.leadingAnchor, constant: -8),
+            clearButton.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
+            clearButton.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
+            clearButton.widthAnchor.constraint(equalToConstant: 20),
+            clearButton.heightAnchor.constraint(equalToConstant: 20),
+            pasteButton.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
+            pasteButton.leadingAnchor.constraint(equalTo: clearButton.trailingAnchor, constant: 4),
+            pasteButton.widthAnchor.constraint(equalToConstant: 20),
+            pasteButton.heightAnchor.constraint(equalToConstant: 20),
             spinner.centerYAnchor.constraint(equalTo: runButton.centerYAnchor),
-            spinner.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
+            spinner.leadingAnchor.constraint(equalTo: pasteButton.trailingAnchor, constant: 8),
+            message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8),
+            message.heightAnchor.constraint(equalToConstant: 28),
             message.leadingAnchor.constraint(equalTo: editorScroll.leadingAnchor),
             message.trailingAnchor.constraint(equalTo: editorScroll.trailingAnchor),
             message.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -6),
         ])
-        // Without a message the button sits as far from the bottom as the field from the top.
-        buttonAtBottom = runButton.bottomAnchor.constraint(equalTo: lower.bottomAnchor, constant: -6)
-        buttonAtBottom.isActive = true
-        messageBelowButton = message.topAnchor.constraint(equalTo: runButton.bottomAnchor, constant: 8)
-        messageBelowButton.isActive = false
-        message.isHidden = true
 
         let split = NSSplitView()
         split.isVertical = false
@@ -319,6 +338,20 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         UserDefaults.standard.set(split.subviews[1].frame.height, forKey: Self.queryHeightKey)
     }
 
+    @objc private func clearPressed() {
+        let whole = NSRange(location: 0, length: (editor.string as NSString).length)
+        window?.makeFirstResponder(editor)
+        if editor.shouldChangeText(in: whole, replacementString: "") {
+            editor.replaceCharacters(in: whole, with: "")
+            editor.didChangeText()
+        }
+    }
+
+    @objc private func pastePressed() {
+        window?.makeFirstResponder(editor)
+        editor.paste(nil)
+    }
+
     @objc private func closePressed() { close?() }
 
     @objc private func runPressed() {
@@ -349,9 +382,7 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
 
     func show(_ text: String, isError: Bool) {
         message.stringValue = text
-        message.isHidden = text.isEmpty
-        buttonAtBottom.isActive = text.isEmpty
-        messageBelowButton.isActive = !text.isEmpty
+        message.toolTip = text.isEmpty ? nil : text
         message.textColor = isError ? .systemRed : .secondaryLabelColor
     }
 

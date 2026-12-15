@@ -90,6 +90,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Phase 2: UPDATE, DELETE, INSERT mit Undo und Änderungsanzeige
 - [x] Vervollständigung (Namen, Funktionen, Schlüsselwörter; Build 52), SQL-Symbol in der Statusleiste
 - [x] Eigene Tabelle unter ihrem Dateinamen und als data, Einfügen mit Leerzeichen oder Komma (Build 53)
+- [x] Symbole Leeren/Einfügen, fester Meldungsplatz, übersetzte SQLite-Fehler, kein database nach data (Build 54)
 - [ ] Phase 3: Verlauf, deutsche Sortierung
 
 ## Änderungen sichtbar machen (Build 48)

@@ -34,7 +34,11 @@ enum SQLCompletion {
         } else {
             let columns = tables.flatMap { columnsOf[SQLNames.fold($0)] ?? [] }
             let lower = partial.lowercased() == partial
-            found = tables + columns + functions.map { $0 + "(" } + keywords.map { lower ? $0.lowercased() : $0 }
+            found = tables + columns
+            // A name that is written out in full wants nothing else, `data` not `database`.
+            if !found.contains(where: { $0.lowercased() == partial.lowercased() }) {
+                found += functions.map { $0 + "(" } + keywords.map { lower ? $0.lowercased() : $0 }
+            }
         }
         let wanted = partial.lowercased()
         var seen = Set<String>()

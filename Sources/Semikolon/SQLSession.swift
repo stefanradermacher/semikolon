@@ -391,7 +391,7 @@ final class SQLSession {
         if code == SQLITE_AUTH || message.contains("not authorized") {
             return .done(.failure(String(localized: "In dieser Version sind nur Abfragen (SELECT) möglich.")))
         }
-        return .done(.failure(message))
+        return .done(.failure(SQLErrors.localized(message)))
     }
 
     private func read(_ statement: OpaquePointer, since start: Date) -> Attempt {
@@ -423,5 +423,45 @@ final class SQLSession {
             })
         }
         return .done(.table(header: header, rows: rows, seconds: Date.now.timeIntervalSince(start)))
+    }
+}
+
+/// SQLite reports in English only; the usual messages are put into the language of the app, the original
+/// is added in brackets (not in English, where it would say the same twice).
+enum SQLErrors {
+    static func localized(_ message: String) -> String {
+        guard let text = translate(message) else { return message }
+        let english = Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? false
+        return english ? text : "\(text) (\(message))"
+    }
+
+    private static func after(_ prefix: String, in message: String) -> String? {
+        message.hasPrefix(prefix) ? String(message.dropFirst(prefix.count)) : nil
+    }
+
+    private static func translate(_ message: String) -> String? {
+        if let name = after("no such column: ", in: message) { return String(localized: "Es gibt keine Spalte „\(name)“.") }
+        if let name = after("no such function: ", in: message) { return String(localized: "Es gibt keine Funktion „\(name)“.") }
+        if let name = after("ambiguous column name: ", in: message) {
+            return String(localized: "Die Spalte „\(name)“ ist mehrdeutig; setze den Tabellennamen davor (Tabelle.Spalte).")
+        }
+        if let name = after("unrecognized token: ", in: message) {
+            let token = name.trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+            return String(localized: "Unbekanntes Zeichen „\(token)“.")
+        }
+        if message.hasPrefix("near \""), let end = message.range(of: "\": syntax error") {
+            let near = String(message[message.index(message.startIndex, offsetBy: 6)..<end.lowerBound])
+            return String(localized: "Syntaxfehler nahe „\(near)“.")
+        }
+        if message == "incomplete input" { return String(localized: "Die Abfrage ist nicht vollständig.") }
+        if let rest = after("misuse of aggregate function ", in: message) ?? after("misuse of aggregate: ", in: message) {
+            let function = rest.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            return String(localized: "Die Aggregatfunktion \(function) ist hier nicht erlaubt.")
+        }
+        if let rest = after("wrong number of arguments to function ", in: message) {
+            let function = rest.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            return String(localized: "Falsche Anzahl von Argumenten für \(function).")
+        }
+        return nil
     }
 }

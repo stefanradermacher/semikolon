@@ -317,6 +317,22 @@ func checkInsertion() {
 }
 
 @MainActor
+func checkErrors() {
+    let session = SQLSession()
+    let d = open(Data("a,b\n1,2\n".utf8))
+    let source = SQLSession.Source(id: ObjectIdentifier(d), name: "data", file: "data.csv", rows: d.rows, columnCount: d.columnCount, hasHeader: true, revision: 1)
+    func message(_ sql: String) -> String {
+        if case .failure(let text) = session.runAndWait(sql, sources: [source]) { return text }
+        return ""
+    }
+    check(message("SELECT x FROM data").hasPrefix("Es gibt keine Spalte „x“."), "Fehler: keine Spalte", message("SELECT x FROM data"))
+    check(message("SELECT foo(a) FROM data").hasPrefix("Es gibt keine Funktion „foo“."), "Fehler: keine Funktion", message("SELECT foo(a) FROM data"))
+    check(message("SELEC a FROM data").hasPrefix("Syntaxfehler nahe „SELEC“."), "Fehler: Syntax", message("SELEC a FROM data"))
+    check(message("SELECT a FROM data WHERE sum(b) > 1").hasPrefix("Die Aggregatfunktion sum() ist hier nicht erlaubt."), "Fehler: Aggregat", message("SELECT a FROM data WHERE sum(b) > 1"))
+    check(message("SELECT a FROM data d JOIN data e ON 1 WHERE a = 1").contains("mehrdeutig"), "Fehler: mehrdeutig", message("SELECT a FROM data d JOIN data e ON 1 WHERE a = 1"))
+}
+
+@MainActor
 func checkCompletion() {
     let cols = ["data": ["Kunde", "Stadt", "Artikel_Nr"], "kunden": ["Name", "Stadt"]]
     func c(_ p: String, _ t: String? = nil) -> [String] { SQLCompletion.candidates(partial: p, afterTable: t, tables: ["data", "Kunden"], columnsOf: cols) }
@@ -327,6 +343,8 @@ func checkCompletion() {
     check(c("SEL") == ["SELECT"], "Schlüsselwort groß", "\(c("SEL"))")
     check(c("St", "kunden") == ["Stadt"], "Nach Tabelle. nur deren Spalten", "\(c("St", "kunden"))")
     check(c("zzz").isEmpty, "Nichts passt")
+    check(c("data") == [], "Voller Name: kein database", "\(c("data"))")
+    check(c("Stadt") == [], "Spaltenname ganz getippt: nichts", "\(c("Stadt"))")
 }
 
 @MainActor
@@ -350,6 +368,7 @@ checkFiles()
 checkChanges()
 checkSQL()
 checkCompletion()
+checkErrors()
 checkInsertion()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.

@@ -3146,6 +3146,106 @@
           }
         }
       }
+    },
+    "Eingabefeld leeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the query field"
+          }
+        }
+      }
+    },
+    "Aus der Zwischenablage einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste from the clipboard"
+          }
+        }
+      }
+    },
+    "Es gibt keine Spalte „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no column “%@”."
+          }
+        }
+      }
+    },
+    "Es gibt keine Funktion „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no function “%@”."
+          }
+        }
+      }
+    },
+    "Die Spalte „%@“ ist mehrdeutig; setze den Tabellennamen davor (Tabelle.Spalte).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The column “%@” is ambiguous; put the table name in front of it (table.column)."
+          }
+        }
+      }
+    },
+    "Unbekanntes Zeichen „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unrecognized token “%@”."
+          }
+        }
+      }
+    },
+    "Syntaxfehler nahe „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syntax error near “%@”."
+          }
+        }
+      }
+    },
+    "Die Abfrage ist nicht vollständig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The query is incomplete."
+          }
+        }
+      }
+    },
+    "Die Aggregatfunktion %@ ist hier nicht erlaubt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The aggregate function %@ is not allowed here."
+          }
+        }
+      }
+    },
+    "Falsche Anzahl von Argumenten für %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong number of arguments for %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
