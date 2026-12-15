@@ -317,8 +317,20 @@ func checkSQL() {
     check(rows(o) == [["3", "14"]], "Tabelle in der Datenbank bleibt unverändert", "\(o)")
     o = writer.runAndWait("UPDATE Bestellungen SET rowid = 9", sources: [win])
     check(text(o).contains("rowid"), "rowid nicht änderbar", text(o))
-    o = writer.runAndWait("INSERT INTO data VALUES ('X', 1, 1)", sources: [win])
-    check(failed(o), "INSERT noch nicht erlaubt", "\(o)")
+    e = edit(writer.runAndWait("INSERT INTO data VALUES ('Neu', 9, 1.5)", sources: [win]))
+    check(e?.kind == .insert && e?.inserted == [["Neu", "9", "1,5"]], "INSERT: eine Zeile", "\(String(describing: e))")
+    e = edit(writer.runAndWait("INSERT INTO Bestellungen (Kunde) VALUES ('A'), ('B')", sources: [win]))
+    check(e?.inserted == [["A", "", ""], ["B", "", ""]], "INSERT: Spaltenliste, fehlende Werte leer", "\(String(describing: e))")
+    e = edit(writer.runAndWait("INSERT INTO data SELECT Kunde || '2', Menge, Preis FROM data WHERE Menge > 3", sources: [win]))
+    check(e?.inserted == [["Schulz2", "5", "0,1"], ["Weber2", "7", ""]], "INSERT ... SELECT, Dezimalkomma wie in der Tabelle", "\(String(describing: e))")
+    o = writer.runAndWait("INSERT INTO data (rowid, Kunde) VALUES (1, 'X')", sources: [win])
+    check(failed(o), "INSERT auf bestehende Zeilennummer scheitert", "\(o)")
+    o = writer.runAndWait("INSERT OR REPLACE INTO data (rowid, Kunde) VALUES (1, 'X')", sources: [win])
+    check(failed(o), "INSERT OR REPLACE ändert keine bestehende Zeile", "\(o)")
+    o = writer.runAndWait("SELECT count(*) FROM data", sources: [win])
+    check(rows(o) == [["3"]], "Tabelle nach INSERT in der Datenbank unverändert", "\(o)")
+    o = writer.runAndWait("INSERT INTO Kunden VALUES (1)", sources: [{ var x = win; x.isWritable = false; return x }()])
+    check(failed(o), "INSERT in fremde Tabelle verboten", "\(o)")
     o = writer.runAndWait("DROP TABLE data", sources: [win])
     check(failed(o), "DROP bleibt verboten", "\(o)")
     var other = win
@@ -333,6 +345,16 @@ func checkSQL() {
         check(doc.rows[1][2] == "0,04", "Dokument: unveränderte Zelle bleibt", "\(doc.rows)")
     } else {
         check(false, "UPDATE auf dem Dokument")
+    }
+    if let found = edit(writer.runAndWait("INSERT INTO data VALUES ('Neu', 1, 2)", sources: [SQLSession.Source(id: ObjectIdentifier(doc), name: "Bestellungen", file: "b.csv", rows: doc.rows, columnCount: doc.columnCount, hasHeader: true, revision: 2, alsoCalled: "data", isWritable: true)])) {
+        change(doc) { doc.appendRows(found.inserted, actionName: "SQL: INSERT") }
+        check(doc.rows.map { $0[0] } == ["Kunde", "Meier", "Schulz", "Weber", "Neu"], "Dokument nach INSERT", "\(doc.rows)")
+        doc.undoManager?.undo()
+        check(doc.rows.count == 4, "INSERT lässt sich rückgängig machen", "\(doc.rows)")
+        doc.undoManager?.redo()
+        doc.undoManager?.undo()
+    } else {
+        check(false, "INSERT auf dem Dokument")
     }
     if let found = edit(writer.runAndWait("DELETE FROM data WHERE Menge > 4", sources: [SQLSession.Source(id: ObjectIdentifier(doc), name: "Bestellungen", file: "b.csv", rows: doc.rows, columnCount: doc.columnCount, hasHeader: true, revision: 2, alsoCalled: "data", isWritable: true)])) {
         change(doc) { doc.deleteRows(IndexSet(found.deleted), actionName: "SQL: DELETE") }

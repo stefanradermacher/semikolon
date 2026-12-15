@@ -122,11 +122,13 @@ final class SQLSession {
 
     /// What an UPDATE or DELETE would do to the table; it is the document that makes it happen.
     struct Edit {
-        enum Kind { case update, delete }
+        enum Kind { case update, delete, insert }
         let kind: Kind
         /// Indexes into the rows of the document, the header included.
         let cells: [(record: Int, column: Int, value: String)]
         let deleted: [Int]
+        /// New rows, which are put at the end of the table.
+        let inserted: [[String]]
         /// How many rows the statement matched.
         let matched: Int
         let revision: Int
@@ -390,7 +392,7 @@ final class SQLSession {
         switch action {
         case SQLITE_SELECT, SQLITE_READ, SQLITE_FUNCTION, SQLITE_RECURSIVE:
             return SQLITE_OK
-        case SQLITE_UPDATE, SQLITE_DELETE:
+        case SQLITE_UPDATE, SQLITE_DELETE, SQLITE_INSERT:
             guard let context, let first else { return SQLITE_DENY }
             let permission = Unmanaged<Permission>.fromOpaque(context).takeUnretainedValue()
             let table = String(cString: first)
@@ -402,7 +404,8 @@ final class SQLSession {
                 permission.refusal = String(localized: "Die Zeilennummer (rowid) lässt sich nicht ändern.")
                 return SQLITE_DENY
             }
-            permission.kind = action == SQLITE_UPDATE ? .update : .delete
+            // What the statement does first is what it is; the check against the result catches the rest.
+            if permission.kind == nil { permission.kind = action == SQLITE_UPDATE ? .update : action == SQLITE_DELETE ? .delete : .insert }
             permission.target = table
             return SQLITE_OK
         default:
@@ -447,7 +450,7 @@ final class SQLSession {
             return .missing(name)
         }
         if code == SQLITE_AUTH || message.contains("not authorized") {
-            return .done(.failure(permission.refusal ?? String(localized: "In dieser Version sind SELECT, UPDATE und DELETE möglich.")))
+            return .done(.failure(permission.refusal ?? String(localized: "In dieser Version sind SELECT, INSERT, UPDATE und DELETE möglich.")))
         }
         let translated = SQLErrors.localized(message)
         lastOriginal = translated.original
@@ -459,7 +462,7 @@ final class SQLSession {
     private func write(_ statement: OpaquePointer, since start: Date) -> Attempt {
         guard let source = writableSource, let kind = permission.kind, let target = permission.target,
               let entry = loaded[SQLNames.fold(source.name)] else {
-            return .done(.failure(String(localized: "In dieser Version sind SELECT, UPDATE und DELETE möglich.")))
+            return .done(.failure(String(localized: "In dieser Version sind SELECT, INSERT, UPDATE und DELETE möglich.")))
         }
         // The savepoint is ours, not the user's: it is made and taken back without the authorizer.
         sqlite3_set_authorizer(database, nil, nil)
@@ -488,9 +491,24 @@ final class SQLSession {
         defer { sqlite3_finalize(reading) }
         var seen = [Bool](repeating: false, count: count)
         var cells: [(record: Int, column: Int, value: String)] = []
+        var inserted: [[String]] = []
+        func text(_ position: Int32) -> String {
+            switch sqlite3_column_type(reading, position) {
+            case SQLITE_NULL: return ""
+            case SQLITE_INTEGER: return String(sqlite3_column_int64(reading, position))
+            case SQLITE_FLOAT:
+                let text = String(format: "%.15g", sqlite3_column_double(reading, position))
+                return entry.table.decimalComma ? text.replacingOccurrences(of: ".", with: ",") : text
+            default: return sqlite3_column_text(reading, position).map { String(cString: $0) } ?? ""
+            }
+        }
         while sqlite3_step(reading) == SQLITE_ROW {
             let index = Int(sqlite3_column_int64(reading, 0)) - 1
-            guard index >= 0, index < count else { continue }
+            guard index >= 0 else { continue }
+            if index >= count {
+                inserted.append((0..<columns.count).map { text(Int32($0 + 1)) })
+                continue
+            }
             seen[index] = true
             let row = source.rows[offset + index]
             for column in 0..<columns.count {
@@ -503,22 +521,25 @@ final class SQLSession {
                     let number = sqlite3_column_double(reading, position)
                     // A number that is what it was stays as it was written, "0,04" and not "0.04".
                     if let before = Double(original.replacingOccurrences(of: ",", with: ".")), before == number { continue }
-                    var text: String
-                    if sqlite3_column_type(reading, position) == SQLITE_INTEGER {
-                        text = String(sqlite3_column_int64(reading, position))
-                    } else {
-                        text = String(format: "%.15g", number)
-                        if entry.table.decimalComma { text = text.replacingOccurrences(of: ".", with: ",") }
-                    }
-                    cells.append((offset + index, column, text))
+                    cells.append((offset + index, column, text(position)))
                 default:
-                    let text = sqlite3_column_text(reading, position).map { String(cString: $0) } ?? ""
-                    if text != original { cells.append((offset + index, column, text)) }
+                    let value = text(position)
+                    if value != original { cells.append((offset + index, column, value)) }
                 }
             }
         }
-        let deleted = kind == .delete ? (0..<count).filter { !seen[$0] }.map { offset + $0 } : []
-        let edit = Edit(kind: kind, cells: kind == .update ? cells : [], deleted: deleted, matched: matched,
+        let deleted = (0..<count).filter { !seen[$0] }.map { offset + $0 }
+        // The statement may do only what its kind says: INSERT adds rows, UPDATE changes cells, DELETE removes rows.
+        let fits: Bool
+        switch kind {
+        case .insert: fits = cells.isEmpty && deleted.isEmpty
+        case .update: fits = deleted.isEmpty && inserted.isEmpty
+        case .delete: fits = cells.isEmpty && inserted.isEmpty
+        }
+        guard fits else {
+            return .done(.failure(String(localized: "Die Anweisung ändert mehr, als sie darf: INSERT fügt nur Zeilen hinzu, UPDATE ändert nur Zellen, DELETE entfernt nur Zeilen.")))
+        }
+        let edit = Edit(kind: kind, cells: cells, deleted: deleted, inserted: inserted, matched: matched,
                         revision: source.revision, seconds: Date.now.timeIntervalSince(start))
         return .done(.edit(edit))
     }

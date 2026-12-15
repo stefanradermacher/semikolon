@@ -553,6 +553,16 @@ final class CSVDocument: NSDocument {
               select: .rows(IndexSet(integersIn: index..<index + count)))
     }
 
+    /// Puts new rows at the end of the table, as one undo step.
+    func appendRows(_ added: [[String]], actionName: String) {
+        guard !added.isEmpty else { return }
+        let index = rows.count
+        var new = rows
+        new.append(contentsOf: added.map { $0 + Array(repeating: "", count: max(0, columnCount - $0.count)) })
+        apply(new, actionName: actionName, records: .inserted(IndexSet(integersIn: index..<index + added.count)),
+              select: .rows(IndexSet(integersIn: index..<index + added.count)))
+    }
+
     func deleteRows(_ indexes: IndexSet, actionName: String = String(localized: "Zeilen löschen")) {
         guard !indexes.isEmpty else { return }
         var new = rows

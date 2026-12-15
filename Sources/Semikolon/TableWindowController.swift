@@ -979,7 +979,12 @@ extension TableWindowController {
             return
         }
         let time = edit.seconds.formatted(.number.precision(.fractionLength(2)))
-        let changed = edit.kind == .delete ? edit.deleted.count : Set(edit.cells.map(\.record)).count
+        let changed: Int
+        switch edit.kind {
+        case .delete: changed = edit.deleted.count
+        case .insert: changed = edit.inserted.count
+        case .update: changed = Set(edit.cells.map(\.record)).count
+        }
         guard changed > 0 else {
             sqlSidebar?.show(edit.matched == 0 ? String(localized: "Keine Zeile betroffen.")
                              : String(localized: "Keine Änderung: Die Werte waren schon so."), isError: false)
@@ -990,11 +995,15 @@ extension TableWindowController {
             document.undoManager?.beginUndoGrouping()
             if edit.kind == .delete {
                 document.deleteRows(IndexSet(edit.deleted), actionName: String(localized: "SQL: DELETE"))
+            } else if edit.kind == .insert {
+                document.appendRows(edit.inserted, actionName: String(localized: "SQL: INSERT"))
             } else {
                 document.write(edit.cells, actionName: String(localized: "SQL: UPDATE"))
             }
             document.undoManager?.endUndoGrouping()
-            let text = edit.kind == .delete
+            let text = edit.kind == .insert
+                ? (changed == 1 ? String(localized: "1 Zeile eingefügt · \(time) s") : String(localized: "\(changed) Zeilen eingefügt · \(time) s"))
+                : edit.kind == .delete
                 ? (changed == 1 ? String(localized: "1 Zeile gelöscht · \(time) s") : String(localized: "\(changed) Zeilen gelöscht · \(time) s"))
                 : (changed == 1 ? String(localized: "1 Zeile geändert · \(time) s") : String(localized: "\(changed) Zeilen geändert · \(time) s"))
             self.sqlSidebar?.show(text, isError: false)
@@ -1004,9 +1013,11 @@ extension TableWindowController {
         }
         guard changed > Self.rowsWithoutAsking, let window else { return perform() }
         let alert = NSAlert()
-        alert.messageText = edit.kind == .delete ? String(localized: "\(changed) Zeilen löschen?") : String(localized: "\(changed) Zeilen ändern?")
+        alert.messageText = edit.kind == .insert ? String(localized: "\(changed) Zeilen einfügen?")
+            : edit.kind == .delete ? String(localized: "\(changed) Zeilen löschen?") : String(localized: "\(changed) Zeilen ändern?")
         alert.informativeText = String(localized: "Du kannst das mit ⌘Z rückgängig machen.")
-        alert.addButton(withTitle: edit.kind == .delete ? String(localized: "Löschen") : String(localized: "Ändern"))
+        alert.addButton(withTitle: edit.kind == .insert ? String(localized: "Einfügen")
+                        : edit.kind == .delete ? String(localized: "Löschen") : String(localized: "Ändern"))
         alert.addButton(withTitle: String(localized: "Abbrechen"))
         alert.beginSheetModal(for: window) { response in
             if response == .alertFirstButtonReturn { perform() }

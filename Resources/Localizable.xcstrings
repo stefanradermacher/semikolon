@@ -3257,16 +3257,6 @@
         }
       }
     },
-    "In dieser Version sind SELECT, UPDATE und DELETE möglich.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In this version, SELECT, UPDATE, and DELETE are possible."
-          }
-        }
-      }
-    },
     "Geändert werden kann nur die Tabelle dieses Fensters.": {
       "localizations": {
         "en": {
@@ -3423,6 +3413,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change"
+          }
+        }
+      }
+    },
+    "In dieser Version sind SELECT, INSERT, UPDATE und DELETE möglich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this version, SELECT, INSERT, UPDATE, and DELETE are possible."
+          }
+        }
+      }
+    },
+    "Die Anweisung ändert mehr, als sie darf: INSERT fügt nur Zeilen hinzu, UPDATE ändert nur Zellen, DELETE entfernt nur Zeilen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The statement changes more than it may: INSERT only adds rows, UPDATE only changes cells, DELETE only removes rows."
+          }
+        }
+      }
+    },
+    "SQL: INSERT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL: INSERT"
+          }
+        }
+      }
+    },
+    "1 Zeile eingefügt · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row inserted · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen eingefügt · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows inserted · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen einfügen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert %lld rows?"
+          }
+        }
+      }
+    },
+    "Einfügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert"
           }
         }
       }
