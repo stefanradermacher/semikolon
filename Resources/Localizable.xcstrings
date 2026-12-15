@@ -3256,6 +3256,176 @@
           }
         }
       }
+    },
+    "In dieser Version sind SELECT, UPDATE und DELETE möglich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this version, SELECT, UPDATE, and DELETE are possible."
+          }
+        }
+      }
+    },
+    "Geändert werden kann nur die Tabelle dieses Fensters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the table of this window can be changed."
+          }
+        }
+      }
+    },
+    "Die Zeilennummer (rowid) lässt sich nicht ändern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The row number (rowid) cannot be changed."
+          }
+        }
+      }
+    },
+    "Die Tabelle hat sich währenddessen geändert. Führe die Anweisung noch einmal aus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table changed in the meantime. Run the statement again."
+          }
+        }
+      }
+    },
+    "Keine Zeile betroffen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No row affected."
+          }
+        }
+      }
+    },
+    "Keine Änderung: Die Werte waren schon so.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change: the values were already like that."
+          }
+        }
+      }
+    },
+    "SQL: DELETE": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL: DELETE"
+          }
+        }
+      }
+    },
+    "SQL: UPDATE": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL: UPDATE"
+          }
+        }
+      }
+    },
+    "1 Zeile gelöscht · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row deleted · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen gelöscht · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows deleted · %@ s"
+          }
+        }
+      }
+    },
+    "1 Zeile geändert · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row changed · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen geändert · %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows changed · %@ s"
+          }
+        }
+      }
+    },
+    "%lld Zeilen löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld rows?"
+          }
+        }
+      }
+    },
+    "%lld Zeilen ändern?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change %lld rows?"
+          }
+        }
+      }
+    },
+    "Du kannst das mit ⌘Z rückgängig machen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can undo this with ⌘Z."
+          }
+        }
+      }
+    },
+    "Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Ändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

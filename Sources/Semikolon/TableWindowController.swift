@@ -902,7 +902,7 @@ extension TableWindowController {
         let ownIsData = SQLNames.fold(own) == "data"
         let reserved = ownIsData ? [own] : [own, "data"]
         let names = SQLNames.unique(reserved + others.map(\.sqlName)).dropFirst(reserved.count)
-        return [current.sqlSource(named: own, alsoCalled: ownIsData ? nil : "data")] + zip(others, names).map { $0.sqlSource(named: $1) }
+        return [current.sqlSource(named: own, alsoCalled: ownIsData ? nil : "data", isWritable: true)] + zip(others, names).map { $0.sqlSource(named: $1) }
     }
 
     func scheduleSQLRefresh() {
@@ -955,6 +955,8 @@ extension TableWindowController {
             switch outcome {
             case .failure(let text):
                 self.sqlSidebar?.show(text, isError: true, detail: original)
+            case .edit(let edit):
+                self.apply(edit, to: document)
             case .table(let header, let rows, let seconds):
                 let name = (document.displayName as NSString).deletingPathExtension
                 let result = CSVDocument.result(header: header, rows: rows, title: String(localized: "Abfrage – \(name)"), like: document)
@@ -969,6 +971,49 @@ extension TableWindowController {
             }
         }
     }
+
+    /// UPDATE or DELETE found what to do; the document does it, as one step that can be undone. Many rows ask first.
+    private func apply(_ edit: SQLSession.Edit, to document: CSVDocument) {
+        guard edit.revision == document.revision else {
+            sqlSidebar?.show(String(localized: "Die Tabelle hat sich währenddessen geändert. Führe die Anweisung noch einmal aus."), isError: true)
+            return
+        }
+        let time = edit.seconds.formatted(.number.precision(.fractionLength(2)))
+        let changed = edit.kind == .delete ? edit.deleted.count : Set(edit.cells.map(\.record)).count
+        guard changed > 0 else {
+            sqlSidebar?.show(edit.matched == 0 ? String(localized: "Keine Zeile betroffen.")
+                             : String(localized: "Keine Änderung: Die Werte waren schon so."), isError: false)
+            return
+        }
+        let perform = { [weak self, weak document] in
+            guard let self, let document, edit.revision == document.revision else { return }
+            document.undoManager?.beginUndoGrouping()
+            if edit.kind == .delete {
+                document.deleteRows(IndexSet(edit.deleted), actionName: String(localized: "SQL: DELETE"))
+            } else {
+                document.write(edit.cells, actionName: String(localized: "SQL: UPDATE"))
+            }
+            document.undoManager?.endUndoGrouping()
+            let text = edit.kind == .delete
+                ? (changed == 1 ? String(localized: "1 Zeile gelöscht · \(time) s") : String(localized: "\(changed) Zeilen gelöscht · \(time) s"))
+                : (changed == 1 ? String(localized: "1 Zeile geändert · \(time) s") : String(localized: "\(changed) Zeilen geändert · \(time) s"))
+            self.sqlSidebar?.show(text, isError: false)
+            self.scheduleSQLRefresh()
+            // The table has the focus, so that ⌘Z undoes this and not what was typed in the query.
+            self.window?.makeFirstResponder(self.sheet?.cellsView)
+        }
+        guard changed > Self.rowsWithoutAsking, let window else { return perform() }
+        let alert = NSAlert()
+        alert.messageText = edit.kind == .delete ? String(localized: "\(changed) Zeilen löschen?") : String(localized: "\(changed) Zeilen ändern?")
+        alert.informativeText = String(localized: "Du kannst das mit ⌘Z rückgängig machen.")
+        alert.addButton(withTitle: edit.kind == .delete ? String(localized: "Löschen") : String(localized: "Ändern"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn { perform() }
+        }
+    }
+
+    private static let rowsWithoutAsking = 1000
 
     // MARK: Aliases
 

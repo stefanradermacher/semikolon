@@ -87,7 +87,8 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Namen: aktuelle Tabelle `data`, andere Dateien nach Dateiname oder Alias, Spalten bereinigt, `column1` ab 1
 - [x] Spaltentypen nur bei sauberen Zahlen (Dezimalkomma erkannt), führende Nullen bleiben Text
 - [x] Syntaxfarben (Build 50): Schlüsselwörter, Funktionen, bekannte Namen, Zeichenketten, Zahlen, Kommentare; Trenner zwischen Liste und Abfrage ziehbar, Rollbalken wie in der Tabelle
-- [ ] Phase 2: UPDATE, DELETE, INSERT mit Undo und Änderungsanzeige
+- [x] Phase 2a: UPDATE und DELETE auf die Tabelle des Fensters, Undo in einem Schritt, Änderungsanzeige, Rückfrage ab 1000 Zeilen (Build 57)
+- [ ] Phase 2b: INSERT
 - [x] Vervollständigung (Namen, Funktionen, Schlüsselwörter; Build 52), SQL-Symbol in der Statusleiste
 - [x] Eigene Tabelle unter ihrem Dateinamen und als data, Einfügen mit Leerzeichen oder Komma (Build 53)
 - [x] Symbole Leeren/Einfügen, fester Meldungsplatz, übersetzte SQLite-Fehler, kein database nach data (Build 54)

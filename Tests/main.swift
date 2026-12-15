@@ -285,6 +285,64 @@ func checkSQL() {
     out = two.runAndWait("SELECT count(*) FROM Bestellungen", sources: [changed])
     check(rows(out) == [["3"]], "Eigener Name nach Änderung neu", "\(out)")
 
+    // UPDATE and DELETE on the table of the window.
+    func edit(_ outcome: SQLSession.Outcome) -> SQLSession.Edit? {
+        if case .edit(let edit) = outcome { return edit }
+        return nil
+    }
+    func text(_ outcome: SQLSession.Outcome) -> String {
+        if case .failure(let text) = outcome { return text }
+        return ""
+    }
+    let doc = open(Data("Kunde;Menge;Preis\nMeier;2;0,04\nSchulz;5;0,10\nWeber;7;\n".utf8))
+    var win = SQLSession.Source(id: ObjectIdentifier(doc), name: "Bestellungen", file: "b.csv", rows: doc.rows, columnCount: doc.columnCount,
+                                hasHeader: true, revision: 1, alsoCalled: "data", isWritable: true)
+    let writer = SQLSession()
+    var e = edit(writer.runAndWait("UPDATE Bestellungen SET Menge = Menge * 2 WHERE Kunde = 'Meier'", sources: [win]))
+    check(e?.kind == .update && e?.cells.count == 1 && e?.cells.first?.record == 1 && e?.cells.first?.column == 1 && e?.cells.first?.value == "4",
+          "UPDATE: eine Zelle, Zeile samt Kopfzeile gezählt", "\(String(describing: e))")
+    e = edit(writer.runAndWait("UPDATE data SET Preis = Preis", sources: [win]))
+    check(e != nil && e!.cells.isEmpty && e!.matched == 3, "UPDATE ohne neuen Wert: keine Änderung, Schreibweise bleibt", "\(String(describing: e))")
+    e = edit(writer.runAndWait("UPDATE data SET Preis = Preis * 2 WHERE Kunde = 'Meier'", sources: [win]))
+    check(e?.cells.map(\.value) == ["0,08"], "UPDATE: Dezimalkomma bleibt", "\(String(describing: e))")
+    e = edit(writer.runAndWait("UPDATE data SET Kunde = upper(Kunde)", sources: [win]))
+    check(e?.cells.map(\.value) == ["MEIER", "SCHULZ", "WEBER"], "UPDATE: Text über data", "\(String(describing: e))")
+    e = edit(writer.runAndWait("UPDATE data SET Preis = NULL WHERE Kunde = 'Schulz'", sources: [win]))
+    check(e?.cells.map(\.value) == [""] && e?.cells.first?.record == 2, "UPDATE: NULL wird leer", "\(String(describing: e))")
+    e = edit(writer.runAndWait("DELETE FROM Bestellungen WHERE Menge > 3", sources: [win]))
+    check(e?.kind == .delete && e?.deleted == [2, 3], "DELETE: Zeilen samt Kopfzeile gezählt", "\(String(describing: e))")
+    e = edit(writer.runAndWait("DELETE FROM data", sources: [win]))
+    check(e?.deleted == [1, 2, 3], "DELETE ohne WHERE", "\(String(describing: e))")
+    var o = writer.runAndWait("SELECT count(*), sum(Menge) FROM data", sources: [win])
+    check(rows(o) == [["3", "14"]], "Tabelle in der Datenbank bleibt unverändert", "\(o)")
+    o = writer.runAndWait("UPDATE Bestellungen SET rowid = 9", sources: [win])
+    check(text(o).contains("rowid"), "rowid nicht änderbar", text(o))
+    o = writer.runAndWait("INSERT INTO data VALUES ('X', 1, 1)", sources: [win])
+    check(failed(o), "INSERT noch nicht erlaubt", "\(o)")
+    o = writer.runAndWait("DROP TABLE data", sources: [win])
+    check(failed(o), "DROP bleibt verboten", "\(o)")
+    var other = win
+    other.isWritable = false
+    o = writer.runAndWait("DELETE FROM Bestellungen", sources: [other])
+    check(text(o).contains("nur die Tabelle dieses Fensters"), "Fremde Tabelle nicht änderbar", text(o))
+    win.isWritable = true
+    // The document does what was found out, and can be told so again.
+    if let found = edit(writer.runAndWait("UPDATE data SET Menge = Menge + 1", sources: [win])) {
+        change(doc) { doc.write(found.cells, actionName: "SQL: UPDATE") }
+        check(doc.rows.map { $0[1] } == ["Menge", "3", "6", "8"], "Dokument nach UPDATE", "\(doc.rows)")
+        check(doc.rows[1][2] == "0,04", "Dokument: unveränderte Zelle bleibt", "\(doc.rows)")
+    } else {
+        check(false, "UPDATE auf dem Dokument")
+    }
+    if let found = edit(writer.runAndWait("DELETE FROM data WHERE Menge > 4", sources: [SQLSession.Source(id: ObjectIdentifier(doc), name: "Bestellungen", file: "b.csv", rows: doc.rows, columnCount: doc.columnCount, hasHeader: true, revision: 2, alsoCalled: "data", isWritable: true)])) {
+        change(doc) { doc.deleteRows(IndexSet(found.deleted), actionName: "SQL: DELETE") }
+        check(doc.rows.map { $0[0] } == ["Kunde", "Meier"], "Dokument nach DELETE", "\(doc.rows)")
+        doc.undoManager?.undo()
+        check(doc.rows.count == 4, "DELETE lässt sich rückgängig machen", "\(doc.rows)")
+    } else {
+        check(false, "DELETE auf dem Dokument")
+    }
+
     let plain = source("data", "1,x\n2,y\n3,y\n")
     out = session.runAndWait("SELECT column2, sum(column1) FROM data GROUP BY column2 ORDER BY column2", sources: [SQLSession.Source(
         id: plain.id, name: "data", file: "d.csv", rows: plain.rows, columnCount: 2, hasHeader: false, revision: 1)])

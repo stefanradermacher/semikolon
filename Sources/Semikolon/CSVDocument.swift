@@ -553,12 +553,12 @@ final class CSVDocument: NSDocument {
               select: .rows(IndexSet(integersIn: index..<index + count)))
     }
 
-    func deleteRows(_ indexes: IndexSet) {
+    func deleteRows(_ indexes: IndexSet, actionName: String = String(localized: "Zeilen löschen")) {
         guard !indexes.isEmpty else { return }
         var new = rows
         for index in indexes.reversed() where index < new.count { new.remove(at: index) }
         if new.isEmpty { new = [Array(repeating: "", count: columnCount)] }
-        apply(new, actionName: String(localized: "Zeilen löschen"), records: .removed(indexes))
+        apply(new, actionName: actionName, records: .removed(indexes))
     }
 
     func insertColumns(at index: Int, count: Int) {

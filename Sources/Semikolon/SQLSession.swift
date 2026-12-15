@@ -80,9 +80,9 @@ extension CSVDocument {
         return name.isEmpty ? "table1" : name
     }
 
-    func sqlSource(named name: String, alsoCalled: String? = nil) -> SQLSession.Source {
+    func sqlSource(named name: String, alsoCalled: String? = nil, isWritable: Bool = false) -> SQLSession.Source {
         SQLSession.Source(id: ObjectIdentifier(self), name: name, file: displayName, rows: rows, columnCount: columnCount,
-                          hasHeader: hasHeaderRow, revision: revision, alsoCalled: alsoCalled)
+                          hasHeader: hasHeaderRow, revision: revision, alsoCalled: alsoCalled, isWritable: isWritable)
     }
 }
 
@@ -116,10 +116,26 @@ final class SQLSession {
         let revision: Int
         /// A second name for the same table (`data` for the table of the window); it is made when a question uses it.
         var alsoCalled: String? = nil
+        /// Only the table of the window can be changed by UPDATE and DELETE.
+        var isWritable = false
+    }
+
+    /// What an UPDATE or DELETE would do to the table; it is the document that makes it happen.
+    struct Edit {
+        enum Kind { case update, delete }
+        let kind: Kind
+        /// Indexes into the rows of the document, the header included.
+        let cells: [(record: Int, column: Int, value: String)]
+        let deleted: [Int]
+        /// How many rows the statement matched.
+        let matched: Int
+        let revision: Int
+        let seconds: Double
     }
 
     enum Outcome {
         case table(header: [String], rows: [[String]], seconds: Double)
+        case edit(Edit)
         case failure(String)
     }
 
@@ -194,7 +210,7 @@ final class SQLSession {
         drop(staleAgainst: sources)
         var attempts = 0
         while true {
-            switch attempt(sql) {
+            switch attempt(sql, sources: sources) {
             case .done(let outcome):
                 return outcome
             case .missing(let name):
@@ -349,17 +365,55 @@ final class SQLSession {
         case missing(String)
     }
 
-    /// Only questions: reading and the functions that help with it.
-    private static let authorizer: @convention(c) (UnsafeMutableRawPointer?, Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?,
-                                                  UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Int32 = { _, action, _, _, _, _ in
-        switch action {
-        case SQLITE_SELECT, SQLITE_READ, SQLITE_FUNCTION, SQLITE_RECURSIVE: return SQLITE_OK
-        default: return SQLITE_DENY
+    /// What the authorizer lets through and what it saw.
+    private final class Permission {
+        /// The names, folded, of the table that may be changed.
+        var writable = Set<String>()
+        var kind: Edit.Kind?
+        var target: String?
+        var refusal: String?
+
+        func reset(writable names: Set<String>) {
+            writable = names
+            kind = nil
+            target = nil
+            refusal = nil
         }
     }
 
-    private func attempt(_ sql: String) -> Attempt {
-        sqlite3_set_authorizer(database, Self.authorizer, nil)
+    private let permission = Permission()
+    private var writableSource: Source?
+
+    /// Questions, and UPDATE and DELETE on the table of the window.
+    private static let authorizer: @convention(c) (UnsafeMutableRawPointer?, Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?,
+                                                  UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Int32 = { context, action, first, second, _, _ in
+        switch action {
+        case SQLITE_SELECT, SQLITE_READ, SQLITE_FUNCTION, SQLITE_RECURSIVE:
+            return SQLITE_OK
+        case SQLITE_UPDATE, SQLITE_DELETE:
+            guard let context, let first else { return SQLITE_DENY }
+            let permission = Unmanaged<Permission>.fromOpaque(context).takeUnretainedValue()
+            let table = String(cString: first)
+            guard permission.writable.contains(SQLNames.fold(table)) else {
+                permission.refusal = String(localized: "Geändert werden kann nur die Tabelle dieses Fensters.")
+                return SQLITE_DENY
+            }
+            if action == SQLITE_UPDATE, let second, ["rowid", "oid", "_rowid_"].contains(String(cString: second).lowercased()) {
+                permission.refusal = String(localized: "Die Zeilennummer (rowid) lässt sich nicht ändern.")
+                return SQLITE_DENY
+            }
+            permission.kind = action == SQLITE_UPDATE ? .update : .delete
+            permission.target = table
+            return SQLITE_OK
+        default:
+            return SQLITE_DENY
+        }
+    }
+
+    private func attempt(_ sql: String, sources: [Source]) -> Attempt {
+        writableSource = sources.first { $0.isWritable }
+        permission.reset(writable: Set(writableSource.map { [$0.name] + [$0.alsoCalled].compactMap { $0 } }?.map(SQLNames.fold) ?? []))
+        sqlite3_set_authorizer(database, Self.authorizer, Unmanaged.passUnretained(permission).toOpaque())
         defer { sqlite3_set_authorizer(database, nil, nil) }
         let start = Date.now
         return sql.withCString { text -> Attempt in
@@ -375,7 +429,7 @@ final class SQLSession {
                 guard let statement else { continue }
                 defer { sqlite3_finalize(statement) }
                 if outcome != nil { return .done(.failure(String(localized: "Es ist nur eine Anweisung auf einmal möglich."))) }
-                let result = read(statement, since: start)
+                let result = sqlite3_stmt_readonly(statement) == 0 ? write(statement, since: start) : read(statement, since: start)
                 switch result {
                 case .done(let value): outcome = value
                 case .missing: return result
@@ -393,11 +447,80 @@ final class SQLSession {
             return .missing(name)
         }
         if code == SQLITE_AUTH || message.contains("not authorized") {
-            return .done(.failure(String(localized: "In dieser Version sind nur Abfragen (SELECT) möglich.")))
+            return .done(.failure(permission.refusal ?? String(localized: "In dieser Version sind SELECT, UPDATE und DELETE möglich.")))
         }
         let translated = SQLErrors.localized(message)
         lastOriginal = translated.original
         return .done(.failure(translated.text))
+    }
+
+    /// Runs an UPDATE or DELETE and finds out what it did to the table, then takes it back: the document is
+    /// changed, and the copy in the database is made again from it.
+    private func write(_ statement: OpaquePointer, since start: Date) -> Attempt {
+        guard let source = writableSource, let kind = permission.kind, let target = permission.target,
+              let entry = loaded[SQLNames.fold(source.name)] else {
+            return .done(.failure(String(localized: "In dieser Version sind SELECT, UPDATE und DELETE möglich.")))
+        }
+        // The savepoint is ours, not the user's: it is made and taken back without the authorizer.
+        sqlite3_set_authorizer(database, nil, nil)
+        sqlite3_exec(database, "SAVEPOINT semikolon_write", nil, nil, nil)
+        sqlite3_set_authorizer(database, Self.authorizer, Unmanaged.passUnretained(permission).toOpaque())
+        defer {
+            sqlite3_reset(statement)
+            sqlite3_set_authorizer(database, nil, nil)
+            sqlite3_exec(database, "ROLLBACK TO semikolon_write", nil, nil, nil)
+            sqlite3_exec(database, "RELEASE semikolon_write", nil, nil, nil)
+            sqlite3_set_authorizer(database, Self.authorizer, Unmanaged.passUnretained(permission).toOpaque())
+        }
+        let code = sqlite3_step(statement)
+        guard code == SQLITE_DONE else {
+            if code == SQLITE_INTERRUPT { return .done(.failure(String(localized: "Die Abfrage wurde abgebrochen."))) }
+            return failure(code)
+        }
+        let matched = Int(sqlite3_changes(database))
+        let offset = source.hasHeader ? 1 : 0
+        let count = max(0, source.rows.count - offset)
+        let columns = entry.table.columns
+        let names = columns.map { quoted($0.name) }.joined(separator: ", ")
+        var reading: OpaquePointer?
+        guard sqlite3_prepare_v2(database, "SELECT rowid, \(names) FROM \(quoted(target)) ORDER BY rowid", -1, &reading, nil) == SQLITE_OK,
+              let reading else { return failure(SQLITE_ERROR) }
+        defer { sqlite3_finalize(reading) }
+        var seen = [Bool](repeating: false, count: count)
+        var cells: [(record: Int, column: Int, value: String)] = []
+        while sqlite3_step(reading) == SQLITE_ROW {
+            let index = Int(sqlite3_column_int64(reading, 0)) - 1
+            guard index >= 0, index < count else { continue }
+            seen[index] = true
+            let row = source.rows[offset + index]
+            for column in 0..<columns.count {
+                let original = column < row.count ? row[column] : ""
+                let position = Int32(column + 1)
+                switch sqlite3_column_type(reading, position) {
+                case SQLITE_NULL:
+                    if !original.isEmpty { cells.append((offset + index, column, "")) }
+                case SQLITE_INTEGER, SQLITE_FLOAT:
+                    let number = sqlite3_column_double(reading, position)
+                    // A number that is what it was stays as it was written, "0,04" and not "0.04".
+                    if let before = Double(original.replacingOccurrences(of: ",", with: ".")), before == number { continue }
+                    var text: String
+                    if sqlite3_column_type(reading, position) == SQLITE_INTEGER {
+                        text = String(sqlite3_column_int64(reading, position))
+                    } else {
+                        text = String(format: "%.15g", number)
+                        if entry.table.decimalComma { text = text.replacingOccurrences(of: ".", with: ",") }
+                    }
+                    cells.append((offset + index, column, text))
+                default:
+                    let text = sqlite3_column_text(reading, position).map { String(cString: $0) } ?? ""
+                    if text != original { cells.append((offset + index, column, text)) }
+                }
+            }
+        }
+        let deleted = kind == .delete ? (0..<count).filter { !seen[$0] }.map { offset + $0 } : []
+        let edit = Edit(kind: kind, cells: kind == .update ? cells : [], deleted: deleted, matched: matched,
+                        revision: source.revision, seconds: Date.now.timeIntervalSince(start))
+        return .done(.edit(edit))
     }
 
     private func read(_ statement: OpaquePointer, since start: Date) -> Attempt {
