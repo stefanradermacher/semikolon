@@ -223,4 +223,5 @@ Für interne Tester genügen der App-Eintrag und ein hochgeladener Build. Für e
 ## Nach der Freigabe
 
 - [ ] `README.md` und `README.de.md`: „Coming soon to the Mac App Store“ bzw. „Bald im Mac App Store“ durch den Link zum Store ersetzen (wie bei Leser) und die Zukunftsform auflösen („will be free“, „There will be no ads“, „will be distributed“ bzw. „wird kostenlos sein“, „wird es … geben“).
+- [ ] GitHub-Profil-README (Repository `stefanradermacher/stefanradermacher`): Status in der Tabelle von „Coming soon“ auf „Available“ ändern.
 - [ ] Webseite: Version in `VERSIONS` in `projects/assets/js/app.js` eintragen, auf der Kachel „in Arbeit“ durch den Store-Status ersetzen und auf der Produktseite den Knopf „App Store: demnächst“ durch den Link zum Store.
