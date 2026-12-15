@@ -1,6 +1,6 @@
 # App-Store-Unterlagen
 
-Vorbereitete Texte und Angaben für den Eintrag in App Store Connect. Zeichenzahlen sind Apples Obergrenzen. Stand: Version 1.0, 14.12.2026.
+Vorbereitete Texte und Angaben für den Eintrag in App Store Connect. Zeichenzahlen sind Apples Obergrenzen. Stand: Version 1.0, 15.12.2026.
 
 ## Grunddaten
 
@@ -27,7 +27,9 @@ CSV-Dateien öffnen, durchsuchen, filtern und bearbeiten, ohne dass etwas umgede
 
 ## Beschreibung (4000)
 
-Semikolon ist ein CSV-Editor für den Mac. Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwinden, aus Artikelnummern wird ein Datum, aus langen Ziffernfolgen eine Potenzzahl. Semikolon zeigt jede Zelle so, wie sie in der Datei steht, und schreibt nur, wenn du sicherst. Keine Anmeldung, kein Abo, keine Werbung.
+Semikolon ist ein kostenloser, quelloffener CSV- und TSV-Editor für macOS. Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwinden, aus Artikelnummern wird ein Datum, aus langen Ziffernfolgen eine Potenzzahl. Semikolon zeigt jede Zelle so, wie sie in der Datei steht, und schreibt nur, wenn du sicherst.
+
+Alle Funktionen sind kostenlos verfügbar. Keine Abonnements, keine Werbung, keine gesperrten Funktionen. Optionale In-App-Käufe sind ausschließlich freiwillige Trinkgelder zur Unterstützung der Entwicklung.
 
 Die Datei bleibt, wie sie ist
 • Erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung und Zeilenende und behält sie beim Sichern bei
@@ -64,11 +66,10 @@ Ehrlich und offen
 • Kostenlos und quelloffen unter der Apache-Lizenz 2.0
 • Keine Werbung, kein Tracking, keine Analyse
 • Semikolon baut selbst keine Verbindung ins Internet auf; nur das freiwillige Trinkgeld läuft über den App Store. Deine Dateien und Einstellungen bleiben auf deinem Mac
-• Wer mag, kann die Entwicklung mit einem freiwilligen Trinkgeld unterstützen. Es schaltet nichts frei, Semikolon bleibt vollständig kostenlos.
 
 ## Schlüsselwörter (100, mit Komma, ohne Leerzeichen)
 
-TSV,Tabelle,Filter,Suchen,Ersetzen,Sortieren,Spalten,Trennzeichen,Text,PSV,Export,große Dateien
+TSV,Tabelle,Filter,Regex,Sortieren,Spalten,Trennzeichen,PSV,Export,Datenanalyse,Tabellenkalkulation
 
 ## Neue Funktionen (4000)
 
@@ -88,7 +89,9 @@ Open, search, filter, and edit CSV files without anything being reinterpreted. L
 
 **Beschreibung (4000):**
 
-Semikolon is a CSV editor for the Mac. A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part numbers turn into dates, and long digit strings into powers of ten. Semikolon shows every cell the way it is in the file, and writes only when you save. No sign-in, no subscription, no ads.
+Semikolon is a free, open-source CSV and TSV editor for Mac. A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part numbers turn into dates, and long digit strings into powers of ten. Semikolon shows every cell the way it is in the file, and writes only when you save.
+
+All features are available for free. No subscriptions, no ads, no locked features. Optional in-app purchases are simply voluntary tips to support development.
 
 The file stays as it is
 • Detects delimiter (comma, semicolon, tab, vertical bar), text encoding, and line ending, and keeps them when saving
@@ -125,11 +128,10 @@ Honest and open
 • Free and open source under the Apache License 2.0
 • No ads, no tracking, no analytics
 • Semikolon itself never connects to the internet; only the voluntary tip goes through the App Store. Your files and settings stay on your Mac
-• If you like, you can support the development with a voluntary tip. It unlocks nothing; Semikolon stays completely free.
 
 **Schlüsselwörter (100):**
 
-tsv,table,filter,find,replace,sort,columns,rows,delimiter,text,psv,export,large files,spreadsheet
+tsv,table,viewer,filter,regex,sort,columns,delimiter,psv,spreadsheet,large files,data analysis
 
 **Neue Funktionen:** First release.
 
