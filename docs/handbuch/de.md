@@ -78,6 +78,12 @@ Wer lostippt, ersetzt den Inhalt der Zelle. ↩ oder ein Doppelklick bearbeitet 
 
 Wer außerhalb der Daten in eine leere Zelle schreibt, vergrößert die Tabelle.
 
+## Änderungen erkennen
+
+Was sich gegenüber der Datei geändert hat, erkennst du auf einen Blick: Geänderte Zellen sind orange hinterlegt und haben eine kleine Ecke, neue Zeilen und Spalten sind blau. Unter dem Namen des Fensters steht, wie viele Zellen sich geändert haben und wie viele Zeilen und Spalten neu oder gelöscht sind. Sortieren und Verschieben zählen nicht als Änderung. Nach dem Sichern beginnt der Vergleich von vorn.
+
+Im Kontextmenü einer geänderten Zelle stellt „Original wiederherstellen“ den Inhalt aus der Datei wieder her, „Alle Änderungen dieser Zeile verwerfen“ den der ganzen Zeile. „Bearbeiten → Alle Änderungen verwerfen“ setzt die ganze Tabelle zurück; auch das lässt sich mit ⌘Z widerrufen. Mit ⌥⌘G und ⇧⌥⌘G springst du zur nächsten und vorherigen Änderung. „Darstellung → Änderungen hervorheben“ und die Einstellungen schalten die Farben ab.
+
 ## Kopieren und Einsetzen
 
 Kopieren, Ausschneiden und Einsetzen arbeiten auch mit Numbers und Excel zusammen. Ein einzelner eingesetzter Wert füllt die ganze Auswahl. Welches Trennzeichen beim Kopieren verwendet wird, legst du in den Einstellungen fest. „Als Markdown kopieren“ und „Als HTML kopieren“ legen die Auswahl als fertige Tabelle in die Zwischenablage; solche Tabellen lassen sich auch wieder einsetzen.
@@ -177,6 +183,7 @@ Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst kei
 | Zeilen oder Spalten verschieben | ⌃⌘ Pfeile |
 | Duplizieren | ⌘D |
 | Zeilen löschen | ⌘⌫ |
+| Nächste, vorherige Änderung | ⌥⌘G, ⇧⌥⌘G |
 | Spalten löschen | ⌥⌘⌫ |
 
 ## Suchen und Ansicht

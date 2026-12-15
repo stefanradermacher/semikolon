@@ -163,8 +163,50 @@ do {
 
 }
 
+@MainActor
+func checkChanges() {
+    func kind(_ d: CSVDocument, _ r: Int, _ c: Int) -> Changes.Kind? { d.change(row: r, column: c) }
+    let text = "n,v\nb,2\na,1\nc,3\n"
+    let d = open(Data(text.utf8))
+    check(d.changes.summary(of: d.rows).isEmpty, "Geöffnet: nichts geändert")
+    change(d) { d.setCell(row: 1, column: 1, to: "9") }
+    check(kind(d, 1, 1) == .edited(original: "2"), "Geänderte Zelle erkannt")
+    check(d.changes.summary(of: d.rows).edited == 1, "Eine Zelle geändert")
+    change(d) { d.setCell(row: 1, column: 1, to: "2") }
+    check(d.changes.summary(of: d.rows).isEmpty, "Zurückgeschrieben: keine Änderung mehr")
+    change(d) { d.sort(by: 0, ascending: true) }
+    check(d.changes.summary(of: d.rows).isEmpty, "Sortieren ist keine Änderung")
+    change(d) { d.setCell(row: 1, column: 1, to: "x") }
+    change(d) { d.sort(by: 0, ascending: false) }
+    check(d.changes.summary(of: d.rows).edited == 1, "Geänderte Zelle bleibt nach dem Sortieren eine")
+    let sorted = d.rows.firstIndex { $0[1] == "x" }!
+    check(kind(d, sorted, 1) == .edited(original: "1"), "Original wandert mit der Zeile")
+    change(d) { d.insertRows(at: 2, count: 2) }
+    check(d.changes.summary(of: d.rows).newRows == 2, "Neue Zeilen gezählt")
+    change(d) { d.insertColumns(at: 1, count: 1) }
+    check(d.changes.summary(of: d.rows).newColumns == 1, "Neue Spalte gezählt")
+    d.undoManager?.undo(); d.undoManager?.undo()
+    check(d.changes.summary(of: d.rows).newRows == 0, "Einfügen widerrufen")
+    change(d) { d.discardAllChanges() }
+    check(d.changes.summary(of: d.rows).isEmpty, "Alles verwerfen")
+    check(written(d) == Data(text.utf8), "Alles verwerfen stellt die Datei her", shown(written(d)))
+    let e = open(Data(text.utf8))
+    change(e) { e.deleteRows([1]) }
+    check(e.changes.summary(of: e.rows).deletedRows == 1, "Gelöschte Zeile gezählt")
+    e.undoManager?.undo()
+    check(e.changes.summary(of: e.rows).isEmpty, "Löschen widerrufen: nichts geändert")
+    change(e) { e.deleteColumns([0]) }
+    check(e.changes.summary(of: e.rows).deletedColumns == 1, "Gelöschte Spalte gezählt")
+    e.undoManager?.undo()
+    check(e.changes.summary(of: e.rows).isEmpty, "Spalte löschen widerrufen")
+    change(e) { e.setCell(row: 2, column: 0, to: "zz") }
+    change(e) { e.restoreOriginals(records: [2], columns: [0]) }
+    check(e.changes.summary(of: e.rows).isEmpty, "Original wiederhergestellt")
+}
+
 MainActor.assumeIsolated {
 checkFiles()
+checkChanges()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {
     var text = "\"Nr\",\"Text\"\n"

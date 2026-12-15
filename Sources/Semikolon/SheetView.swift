@@ -34,6 +34,10 @@ enum GridColors {
     static let range = dynamic(0xE8F5D2, 0x2C3B1C)
     /// Found text, in the yellow that marks search results elsewhere.
     static let match = dynamic(0xFFEB7A, 0x6B5A12)
+    /// A cell that holds something else than in the file, and the corner that marks it; new rows and columns.
+    static let edited = dynamic(0xFFDDB0, 0x5E3F14)
+    static let editedCorner = dynamic(0xE08A00, 0xFFA21F)
+    static let added = dynamic(0xD3E6FA, 0x1F3A5C)
     /// The edge of the frozen rows and columns.
     static let frozenLine = dynamic(0x8E8E93, 0x8E8E93)
 }
@@ -62,7 +66,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     var columnLabels = ColumnLabels.preferred {
         didSet { redraw() }
     }
-    private weak var document: CSVDocument?
+    private(set) weak var document: CSVDocument?
     var selectionChanged: (() -> Void)?
     /// A click on the symbol in a column's header; the rectangle is where the popover belongs.
     var columnTools: ((_ column: Int) -> Void)?
@@ -597,6 +601,18 @@ final class SheetView: NSView, NSTextFieldDelegate {
         var columns = IndexSet(integersIn: range.lowerBound...range.upperBound)
         if selection.kind == .columns { columns.formUnion(selection.others) }
         return columns.subtracting(hiddenColumns)
+    }
+
+    /// The records and columns the selection covers, the header row included, for putting cells back.
+    var restorableSelection: (records: [Int], columns: [Int]) {
+        let records = document?.rows.count ?? 0
+        return (Array(selectionRecords.filteredIndexSet { $0 < records }), Array(selectionColumns.filteredIndexSet { $0 < dataColumns }))
+    }
+
+    /// How the cell differs from the file, if changes are marked.
+    func change(at position: GridPosition) -> Changes.Kind? {
+        guard TableStyle.highlightsChanges, position.row < dataRows, position.column < dataColumns else { return nil }
+        return document?.change(row: record(ofRow: position.row), column: position.column)
     }
 
     var selectedCellCount: Int {

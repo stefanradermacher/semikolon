@@ -102,6 +102,11 @@ private func cellMenu(cells: CellsView) -> NSMenu {
     add(String(localized: "Als HTML kopieren"), #selector(CellsView.copyAsHTML(_:)), target: cells)
     add(String(localized: "Einsetzen"), #selector(CellsView.paste(_:)), target: cells)
     add(String(localized: "Inhalt löschen"), #selector(CellsView.clearContents(_:)), target: cells)
+    let restore = cells.restoreItems()
+    if !restore.isEmpty {
+        menu.addItem(.separator())
+        restore.forEach(menu.addItem)
+    }
     menu.addItem(.separator())
     add(String(localized: "Zeile darüber einfügen"), #selector(TableWindowController.insertRowAbove(_:)))
     add(String(localized: "Zeile darunter einfügen"), #selector(TableWindowController.insertRowBelow(_:)))
@@ -116,6 +121,18 @@ private func cellMenu(cells: CellsView) -> NSMenu {
     add(String(localized: "Aufsteigend sortieren"), #selector(TableWindowController.sortAscending(_:)))
     add(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:)))
     return menu
+}
+
+/// The corner that marks a cell as changed.
+private func drawEditedCorner(of rect: NSRect) {
+    let size: CGFloat = 7
+    let path = NSBezierPath()
+    path.move(to: NSPoint(x: rect.maxX - size - 1, y: rect.minY))
+    path.line(to: NSPoint(x: rect.maxX - 1, y: rect.minY))
+    path.line(to: NSPoint(x: rect.maxX - 1, y: rect.minY + size))
+    path.close()
+    GridColors.editedCorner.setFill()
+    path.fill()
 }
 
 /// The scrolling cells.
@@ -190,11 +207,14 @@ final class CellsView: NSView, NSMenuItemValidation {
                 let rect = sheet.rect(of: position).offsetBy(dx: shift.x, dy: shift.y)
                 let isSelected = sheet.isRowSelected(row) && sheet.isColumnSelected(column)
                 let isFocus = isSelected && sheet.selection.kind == .cells && sheet.selection.anchor == position
+                let change = sheet.change(at: position)
+                if let change, !isSelected { fillRect(rect, change.isEdit ? GridColors.edited : GridColors.added) }
                 if isSelected { fillRect(rect, isFocus ? GridColors.focus : GridColors.range) }
                 if !isFocus, sheet.isMatch(position) { fillRect(rect, GridColors.match) }
                 if row < sheet.dataRows, column < sheet.dataColumns {
                     drawText(sheet.text(at: position), in: rect, padding: sheet.style.padding, font: sheet.style.font)
                 }
+                if change?.isEdit == true { drawEditedCorner(of: rect) }
             }
         }
         for row in firstRow...max(firstRow, lastRow) {
@@ -208,6 +228,54 @@ final class CellsView: NSView, NSMenuItemValidation {
     private func position(of event: NSEvent) -> GridPosition {
         let point = convert(event.locationInWindow, from: nil)
         return GridPosition(row: max(0, sheet.row(atCellsY: point.y)), column: sheet.column(atCellsX: point.x))
+    }
+
+    // MARK: Changes against the file
+
+    /// The cells of the selection that were edited, or nil if none: the item that puts them back, then the one
+    /// that puts back everything in their rows.
+    func restoreItems() -> [NSMenuItem] {
+        guard TableStyle.highlightsChanges, let document = sheet.document else { return [] }
+        let (records, columns) = sheet.restorableSelection
+        var first: String?
+        var several = false
+        search: for record in records {
+            for column in columns {
+                guard case .edited(let original)? = document.change(row: record, column: column) else { continue }
+                if first == nil { first = original } else { several = true; break search }
+            }
+        }
+        guard let first else { return [] }
+        var items: [NSMenuItem] = []
+        let title = several ? String(localized: "Originalinhalte wiederherstellen")
+            : String(localized: "Original wiederherstellen: „\(Self.shortened(first))“")
+        let item = NSMenuItem(title: title, action: #selector(restoreOriginals(_:)), keyEquivalent: "")
+        item.target = self
+        items.append(item)
+        if records.contains(where: { document.hasEdits(inRecord: $0) }) {
+            let rows = NSMenuItem(title: records.count == 1 ? String(localized: "Alle Änderungen dieser Zeile verwerfen")
+                                  : String(localized: "Alle Änderungen dieser Zeilen verwerfen"),
+                                  action: #selector(restoreRowOriginals(_:)), keyEquivalent: "")
+            rows.target = self
+            items.append(rows)
+        }
+        return items
+    }
+
+    private static func shortened(_ text: String) -> String {
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
+        return line.count > 24 || line != text ? String(line.prefix(24)) + "…" : line.isEmpty ? String(localized: "leer") : line
+    }
+
+    @objc func restoreOriginals(_ sender: Any?) {
+        sheet.commitEditing()
+        let (records, columns) = sheet.restorableSelection
+        sheet.document?.restoreOriginals(records: records, columns: columns)
+    }
+
+    @objc func restoreRowOriginals(_ sender: Any?) {
+        sheet.commitEditing()
+        sheet.document?.restoreOriginals(inRecords: sheet.restorableSelection.records)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -411,7 +479,11 @@ final class ColumnHeaderView: NSView {
                 let isFocus = sheet.selection.kind == .cells && sheet.selection.anchor == position
                 fillRect(cell, isFocus ? GridColors.focus : GridColors.range)
             }
+            if let change = sheet.change(at: position), !(sheet.isRowSelected(-1) && sheet.isColumnSelected(column)) {
+                fillRect(cell, change.isEdit ? GridColors.edited : GridColors.added)
+            }
             if column < sheet.dataColumns { drawText(sheet.text(at: position), in: cell, padding: sheet.style.padding, font: sheet.style.headerFont) }
+            if sheet.change(at: position)?.isEdit == true { drawEditedCorner(of: cell) }
         }
         fillRect(NSRect(x: x + width - 1, y: 0, width: 1, height: bounds.height), GridColors.line)
         if hovered == column, let rect = symbolRect(of: column) {

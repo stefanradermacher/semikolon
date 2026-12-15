@@ -69,6 +69,12 @@ Just start typing to replace the content of a cell. ↩ or a double-click edits 
 
 Writing into an empty cell outside the data makes the table larger.
 
+## Seeing What Changed
+
+Whatever differs from the file is easy to spot: changed cells have an orange background and a small corner mark, and new rows and columns are blue. Under the window name, Semikolon says how many cells changed and how many rows and columns were added or deleted. Sorting and moving do not count as changes. Once you save, the comparison starts over.
+
+In the context menu of a changed cell, “Restore Original” brings back the content from the file, and “Discard All Changes in This Row” does so for the whole row. “Edit → Discard All Changes” resets the whole table; ⌘Z undoes that too. ⌥⌘G and ⇧⌥⌘G jump to the next and previous change. “View → Highlight Changes” and the settings turn the colors off.
+
 ## Copy and Paste
 
 Copy, cut, and paste also work together with Numbers and Excel. A single pasted value fills the whole selection. Which delimiter is used for copying is set in the settings. “Copy as Markdown” and “Copy as HTML” put the selection on the clipboard as a finished table; such tables can be pasted again, too.
@@ -168,6 +174,7 @@ Semikolon has no tracking, no analytics, and no ads, and makes no internet conne
 | Move Rows or Columns | ⌃⌘ arrows |
 | Duplicate | ⌘D |
 | Delete Rows | ⌘⌫ |
+| Next, Previous Change | ⌥⌘G, ⇧⌥⌘G |
 | Delete Columns | ⌥⌘⌫ |
 
 ## Search and View

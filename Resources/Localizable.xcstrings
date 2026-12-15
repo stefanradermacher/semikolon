@@ -2666,6 +2666,216 @@
           }
         }
       }
+    },
+    "Bearbeitet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edited"
+          }
+        }
+      }
+    },
+    "1 Zelle geändert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 cell changed"
+          }
+        }
+      }
+    },
+    "%lld Zellen geändert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cells changed"
+          }
+        }
+      }
+    },
+    "1 Zeile neu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row added"
+          }
+        }
+      }
+    },
+    "%lld Zeilen neu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows added"
+          }
+        }
+      }
+    },
+    "1 Spalte neu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 column added"
+          }
+        }
+      }
+    },
+    "%lld Spalten neu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld columns added"
+          }
+        }
+      }
+    },
+    "1 Zeile gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 row deleted"
+          }
+        }
+      }
+    },
+    "%lld Zeilen gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rows deleted"
+          }
+        }
+      }
+    },
+    "1 Spalte gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 column deleted"
+          }
+        }
+      }
+    },
+    "%lld Spalten gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld columns deleted"
+          }
+        }
+      }
+    },
+    "Original wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original"
+          }
+        }
+      }
+    },
+    "Originale wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Originals"
+          }
+        }
+      }
+    },
+    "Original wiederherstellen: „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original: “%@”"
+          }
+        }
+      }
+    },
+    "Originalinhalte wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original Contents"
+          }
+        }
+      }
+    },
+    "Alle Änderungen dieser Zeile verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard All Changes in This Row"
+          }
+        }
+      }
+    },
+    "Alle Änderungen dieser Zeilen verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard All Changes in These Rows"
+          }
+        }
+      }
+    },
+    "Nächste Änderung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Change"
+          }
+        }
+      }
+    },
+    "Vorherige Änderung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Change"
+          }
+        }
+      }
+    },
+    "Alle Änderungen verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard All Changes"
+          }
+        }
+      }
+    },
+    "Änderungen hervorheben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight Changes"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

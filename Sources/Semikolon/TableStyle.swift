@@ -71,6 +71,17 @@ enum TableStyle: String {
     }
 
     private static let shadeKey = "ShadeRows"
+
+    /// Whether cells that differ from the file are marked. On unless it was switched off.
+    static var highlightsChanges: Bool {
+        get { UserDefaults.standard.object(forKey: highlightKey) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: highlightKey)
+            NotificationCenter.default.post(name: preferenceDidChange, object: nil)
+        }
+    }
+
+    private static let highlightKey = "HighlightChanges"
 }
 
 /// How the columns are numbered above the grid: from 0, or with letters as in a spreadsheet.

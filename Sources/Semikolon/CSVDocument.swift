@@ -29,6 +29,12 @@ final class CSVDocument: NSDocument {
     private var separatorLine: SeparatorLine?
     private var isBigEndian = false
 
+    /// What differs from the file as it was opened or saved.
+    private(set) var changes = Changes()
+    private(set) var summary = Changes.Summary()
+    private var revision = 0
+    private var summaryWork: DispatchWorkItem?
+
     /// Whether the first record is shown as a frozen header row. A matter of display, not of the file:
     /// it is not an edit, and the app remembers per file path where it was switched off.
     private(set) var hasHeaderRow = true
@@ -156,6 +162,9 @@ final class CSVDocument: NSDocument {
         spelling = Spelling(bytes: bytes, rows: rows, notes: notes, delimiter: delimiter, lineEnding: lineEnding)
         if rows.isEmpty { rows = [[""]] }
         columnCount = rows.map(\.count).max() ?? 1
+        changes = Changes(rows: rows, columnCount: columnCount)
+        summary = Changes.Summary()
+        revision += 1
     }
 
     /// Saving does not hold up the window: the table is taken as it is, and written from the side.
@@ -236,6 +245,7 @@ final class CSVDocument: NSDocument {
     private func replace(row: Int, with record: [String], actionName: String) {
         let old = rows[row]
         rows[row] = record
+        noteChange()
         undoManager?.registerUndo(withTarget: self) { $0.replace(row: row, with: old, actionName: actionName) }
         undoManager?.setActionName(actionName)
         for case let controller as TableWindowController in windowControllers { controller.cellChanged() }
@@ -287,6 +297,95 @@ final class CSVDocument: NSDocument {
         }
         guard new != rows else { return }
         apply(new, actionName: actionName)
+    }
+
+    // MARK: Changes against the original
+
+    /// Something changed in the table: the summary is worked out again once it is quiet.
+    private func noteChange() {
+        revision += 1
+        let current = revision
+        summaryWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let changes = self.changes, rows = self.rows
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result = changes.summary(of: rows)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.revision == current else { return }
+                    self.summary = result
+                    for case let controller as TableWindowController in self.windowControllers { controller.changesSummarized() }
+                }
+            }
+        }
+        summaryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+    }
+
+    /// How a cell differs from the file; nil if it does not.
+    func change(row: Int, column: Int) -> Changes.Kind? {
+        changes.kind(row: row, column: column, value: cell(row: row, column: column))
+    }
+
+    /// The line under the window title: that the table was edited, and how.
+    var changeDescription: String {
+        guard isDocumentEdited else { return "" }
+        var parts: [String] = []
+        let s = summary
+        if s.edited > 0 { parts.append(s.edited == 1 ? String(localized: "1 Zelle geändert") : String(localized: "\(s.edited) Zellen geändert")) }
+        if s.newRows > 0 { parts.append(s.newRows == 1 ? String(localized: "1 Zeile neu") : String(localized: "\(s.newRows) Zeilen neu")) }
+        if s.newColumns > 0 { parts.append(s.newColumns == 1 ? String(localized: "1 Spalte neu") : String(localized: "\(s.newColumns) Spalten neu")) }
+        if s.deletedRows > 0 { parts.append(s.deletedRows == 1 ? String(localized: "1 Zeile gelöscht") : String(localized: "\(s.deletedRows) Zeilen gelöscht")) }
+        if s.deletedColumns > 0 { parts.append(s.deletedColumns == 1 ? String(localized: "1 Spalte gelöscht") : String(localized: "\(s.deletedColumns) Spalten gelöscht")) }
+        return ([String(localized: "Bearbeitet")] + parts).joined(separator: " · ")
+    }
+
+    override func updateChangeCount(_ change: NSDocument.ChangeType) {
+        super.updateChangeCount(change)
+        for case let controller as TableWindowController in windowControllers { controller.changesSummarized() }
+    }
+
+    /// Puts cells of these records and columns back as they were in the file.
+    func restoreOriginals(records: [Int], columns: [Int]) {
+        var cells: [(record: Int, column: Int, value: String)] = []
+        for record in records {
+            for column in columns {
+                if case .edited(let original)? = change(row: record, column: column) { cells.append((record, column, original)) }
+            }
+        }
+        put(cells)
+    }
+
+    func hasEdits(inRecord record: Int) -> Bool { changes.hasEdits(in: rows, record: record) }
+
+    /// Puts every changed cell of these records back; rows that are new stay.
+    func restoreOriginals(inRecords records: [Int]) {
+        guard let first = records.min(), let last = records.max() else { return }
+        let wanted = Set(records)
+        put(changes.edits(in: rows, records: first..<last + 1).filter { wanted.contains($0.record) })
+    }
+
+    private func put(_ cells: [(record: Int, column: Int, value: String)]) {
+        guard !cells.isEmpty else { return }
+        var new = rows
+        for cell in cells {
+            if new[cell.record].count <= cell.column { new[cell.record] += Array(repeating: "", count: cell.column + 1 - new[cell.record].count) }
+            new[cell.record][cell.column] = cell.value
+        }
+        apply(new, actionName: cells.count == 1 ? String(localized: "Original wiederherstellen") : String(localized: "Originale wiederherstellen"))
+    }
+
+    /// The table as it was in the file, with one undo step to get back.
+    func discardAllChanges() {
+        guard !changes.summary(of: rows).isEmpty else { return }
+        let target = changes.original
+        let width = max(1, target.map(\.count).max() ?? 1)
+        let records: IndexChange = changes.rowsAreOriginal ? .none
+            : .replaced(removed: IndexSet(integersIn: 0..<rows.count), inserted: IndexSet(integersIn: 0..<target.count))
+        let columns: IndexChange = changes.columnsAreOriginal ? .none
+            : .replaced(removed: IndexSet(integersIn: 0..<columnCount), inserted: IndexSet(integersIn: 0..<width))
+        apply(target, actionName: String(localized: "Alle Änderungen verwerfen"), columns: columns, records: records,
+              origin: Changes(rows: target, columnCount: width).origin)
     }
 
     // MARK: Rows and columns
@@ -361,8 +460,9 @@ final class CSVDocument: NSDocument {
 
     /// Replaces the whole table; one undo step restores the previous one.
     private func apply(_ newRows: [[String]], actionName: String, columns: IndexChange = .none, records: IndexChange = .none,
-                       select: Selection? = nil) {
+                       select: Selection? = nil, origin: Changes.Origin? = nil) {
         let oldRows = rows
+        let oldOrigin = changes.origin
         // Records that came or went at the end need not be named.
         var records = records
         if case .none = records, newRows.count != oldRows.count {
@@ -371,7 +471,15 @@ final class CSVDocument: NSDocument {
         }
         rows = newRows
         columnCount = max(1, rows.map(\.count).max() ?? 1)
-        undoManager?.registerUndo(withTarget: self) { $0.apply(oldRows, actionName: actionName, columns: columns.reversed, records: records.reversed) }
+        if let origin {
+            changes.restore(origin)
+        } else {
+            changes.follow(records: records, columns: columns, rowCount: rows.count, columnCount: columnCount)
+        }
+        noteChange()
+        undoManager?.registerUndo(withTarget: self) {
+            $0.apply(oldRows, actionName: actionName, columns: columns.reversed, records: records.reversed, origin: oldOrigin)
+        }
         undoManager?.setActionName(actionName)
         for case let controller as TableWindowController in windowControllers {
             controller.structureChanged(columns: columns, records: records, select: select)
@@ -406,9 +514,10 @@ final class CSVDocument: NSDocument {
             saved[column] = rows.map { column < $0.count ? $0[column] : "" }
         }
         let memory = ColumnMemory(positions: positions, saved: saved, lengths: rows.map { Int32($0.count) })
+        let oldOrigin = changes.origin
         show(transform(), columns: change, select: select)
         undoManager?.registerUndo(withTarget: self) { document in
-            document.show(memory.restore(document.rows), columns: change.reversed, select: nil)
+            document.show(memory.restore(document.rows), columns: change.reversed, select: nil, origin: oldOrigin)
             // Redoing is doing the same again on the restored table.
             document.undoManager?.registerUndo(withTarget: document) {
                 $0.changeColumns(actionName, positions: positions, change: change, select: select, transform: transform)
@@ -418,9 +527,15 @@ final class CSVDocument: NSDocument {
         undoManager?.setActionName(actionName)
     }
 
-    private func show(_ newRows: [[String]], columns: IndexChange, select: Selection?) {
+    private func show(_ newRows: [[String]], columns: IndexChange, select: Selection?, origin: Changes.Origin? = nil) {
         rows = newRows
         columnCount = max(1, rows.map(\.count).max() ?? 1)
+        if let origin {
+            changes.restore(origin)
+        } else {
+            changes.follow(records: .none, columns: columns, rowCount: rows.count, columnCount: columnCount)
+        }
+        noteChange()
         for case let controller as TableWindowController in windowControllers {
             controller.structureChanged(columns: columns, records: .none, select: select)
         }
@@ -675,6 +790,7 @@ final class CSVDocument: NSDocument {
         copy.separatorLine = separatorLine
         copy.isBigEndian = isBigEndian
         copy.hasHeaderRow = hasHeaderRow
+        copy.changes = Changes(rows: rows, columnCount: columnCount)
         copy.fileType = fileType
         let name = (displayName as NSString).deletingPathExtension
         copy.displayName = String(localized: "\(name) Kopie")
@@ -775,7 +891,17 @@ final class CSVDocument: NSDocument {
     override func save(to url: URL, ofType typeName: String, for operation: NSDocument.SaveOperationType,
                        completionHandler: @escaping (Error?) -> Void) {
         commitEditing()
+        let saved = (rows: rows, columns: columnCount, revision: revision)
         super.save(to: url, ofType: typeName, for: operation) { [weak self] error in
+            // The table is the new original once it is saved, if it was not edited meanwhile.
+            if error == nil, let self, operation == .saveOperation || operation == .saveAsOperation, saved.revision == self.revision {
+                self.changes = Changes(rows: saved.rows, columnCount: saved.columns)
+                self.summary = Changes.Summary()
+                for case let controller as TableWindowController in self.windowControllers {
+                    controller.cellChanged()
+                    controller.changesSummarized()
+                }
+            }
             // What was written is how the file has to be read next time.
             if error == nil, let self, self.formatChanged || FileMemory.format(of: url) != nil {
                 FileMemory.remember(FileFormat(delimiter: self.delimiter, encoding: self.encoding.rawValue), of: url)

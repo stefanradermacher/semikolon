@@ -80,6 +80,13 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [ ] Transponieren
 - [ ] Groß- und Kleinschreibung ändern
 
+## Änderungen sichtbar machen (Build 48)
+
+- [x] Geänderte Zellen orange mit Ecke, neue Zeilen und Spalten blau (grün wäre die Auswahlfarbe); Bezugspunkt ist die Datei beim Öffnen oder letzten Sichern
+- [x] Untertitel im Fenstertitel: „Bearbeitet · 3 Zellen geändert, 1 Zeile neu …“ (macOS zeigt „– Bearbeitet“ nur bei automatischem Sichern)
+- [x] Kontextmenü: „Original wiederherstellen“, „Alle Änderungen dieser Zeile verwerfen“; Bearbeiten: Nächste/Vorherige Änderung (⌥⌘G), Alle Änderungen verwerfen
+- [x] „Änderungen hervorheben“ im Menü Darstellung und in den Einstellungen
+
 ## Vor den ersten Tests (Build 47)
 
 - [x] Unveränderte Zeilen werden so gesichert, wie sie gelesen wurden; geprüft mit `./scripts/test.sh`

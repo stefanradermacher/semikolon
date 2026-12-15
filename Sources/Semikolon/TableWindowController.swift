@@ -135,10 +135,44 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         sheet.reload()
         if let remembered { sheet.restore(remembered) }
         showIssues(document.issues)
+        changesSummarized()
         window?.makeFirstResponder(sheet.cellsView)
     }
 
     func cellChanged() { sheet?.cellChanged() }
+
+    // MARK: Changes against the file
+
+    /// The line under the title says whether and how the table was edited.
+    func changesSummarized() {
+        window?.subtitle = csvDocument?.changeDescription ?? ""
+    }
+
+    @objc func goToNextChange(_ sender: Any?) { goToChange(forward: true) }
+    @objc func goToPreviousChange(_ sender: Any?) { goToChange(forward: false) }
+
+    private func goToChange(forward: Bool) {
+        guard let document = csvDocument, let sheet, !document.summary.places.isEmpty else { return NSSound.beep() }
+        sheet.commitEditing()
+        let places = document.summary.places
+        let here = (Int32(sheet.record(ofRow: sheet.selection.anchor.row)), Int32(sheet.selection.anchor.column))
+        var index = (forward ? places.firstIndex { ($0.record, $0.column) > here } : places.lastIndex { ($0.record, $0.column) < here })
+            ?? (forward ? 0 : places.count - 1)
+        // A row the filter hides is passed over.
+        for _ in places.indices {
+            let place = places[index]
+            if sheet.show(record: Int(place.record), column: Int(place.column)) { return }
+            index = (index + (forward ? 1 : places.count - 1)) % places.count
+        }
+        NSSound.beep()
+    }
+
+    @objc func discardAllChanges(_ sender: Any?) {
+        sheet?.commitEditing()
+        csvDocument?.discardAllChanges()
+    }
+
+    @objc func toggleChangeMarks(_ sender: Any?) { TableStyle.highlightsChanges.toggle() }
 
     func structureChanged(columns: CSVDocument.IndexChange, records: CSVDocument.IndexChange, select: CSVDocument.Selection?) {
         sheet?.structureChanged(columns: columns, records: records, select: select)
@@ -751,6 +785,13 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
             return TableStyle.preferredSize != nil
         case #selector(openInTextEditor(_:)):
             return csvDocument?.fileURL != nil
+        case #selector(goToNextChange(_:)), #selector(goToPreviousChange(_:)):
+            return csvDocument?.summary.places.isEmpty == false
+        case #selector(discardAllChanges(_:)):
+            return csvDocument?.summary.isEmpty == false
+        case #selector(toggleChangeMarks(_:)):
+            item.state = TableStyle.highlightsChanges ? .on : .off
+            return true
         case #selector(toggleHeaderRow(_:)):
             item.state = csvDocument?.hasHeaderRow == true ? .on : .off
             return true

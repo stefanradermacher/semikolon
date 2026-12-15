@@ -111,6 +111,7 @@ private struct AppearanceSettings: View {
     /// Zero follows the style.
     @State private var size = TableStyle.preferredSize ?? 0
     @State private var shading = TableStyle.shadesRows
+    @State private var marksChanges = TableStyle.highlightsChanges
 
     /// Every installed family; hidden system families are left out.
     private let families = NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }
@@ -150,6 +151,8 @@ private struct AppearanceSettings: View {
                 }
                 Toggle("Zeilen abwechselnd schattieren", isOn: $shading)
                     .onChange(of: shading) { _, value in TableStyle.shadesRows = value }
+                Toggle("Änderungen hervorheben", isOn: $marksChanges)
+                    .onChange(of: marksChanges) { _, value in TableStyle.highlightsChanges = value }
                 Picker("Rollbalken", selection: $scrollBars) {
                     Text("immer anzeigen").tag(ScrollBars.always)
                     Text("wie in den Systemeinstellungen").tag(ScrollBars.system)
@@ -160,6 +163,7 @@ private struct AppearanceSettings: View {
         // The size also changes from the View menu.
         .onReceive(NotificationCenter.default.publisher(for: TableStyle.preferenceDidChange)) { _ in
             size = TableStyle.preferredSize ?? 0
+            marksChanges = TableStyle.highlightsChanges
         }
     }
 }
