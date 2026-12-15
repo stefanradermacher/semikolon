@@ -22,7 +22,7 @@
 
 A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part numbers turn into dates, and long digit strings into powers of ten. Semikolon shows every cell the way it is in the file, and writes only when you save.
 
-> “Semikolon” is the German word for “semicolon”.
+> “Semikolon” [zemiˈkoːlɔn] is the German word for “semicolon”.
 
 ## Features
 
