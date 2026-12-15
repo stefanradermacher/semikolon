@@ -55,6 +55,7 @@ Finden, filtern, sortieren
 • Filter mit mehreren Bedingungen für Text, Zahlen und Datum
 • Sortieren mit Gespür für Zahlen, Dezimalkomma und Datumsangaben
 • Spaltenwerkzeuge mit Anzahl, Minimum, Maximum, Summe, Mittelwert und allen Werten der Spalte
+• SQL-Seitenleiste: Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle mit Markierung und Widerrufen
 
 Weitergeben
 • Auswahl als Markdown- oder HTML-Tabelle kopieren
@@ -117,6 +118,7 @@ Find, filter, sort
 • Filters with several conditions for text, numbers, and dates
 • Sorting that understands numbers, decimal commas, and dates
 • Column tools with count, minimum, maximum, sum, mean, and all values of the column
+• SQL sidebar: query your tables, also several files with JOIN; INSERT, UPDATE, and DELETE change the table with marking and undo
 
 Passing it on
 • Copy a selection as a Markdown or HTML table

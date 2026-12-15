@@ -30,6 +30,7 @@ Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwin
 - **Suchen und Ersetzen:** mit Treffern schon beim Tippen, auch mit regulären Ausdrücken.
 - **Spaltenwerkzeuge:** Anzahl, Minimum, Maximum, Summe, Mittelwert und alle Werte einer Spalte.
 - **Bearbeiten:** Zeilen und Spalten einfügen, verschieben, duplizieren, teilen und verbinden, mit Widerrufen.
+- **SQL:** Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle des Fensters, markiert und widerrufbar.
 - **Fehlerhinweise:** ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen.
 - **Teilen und anhängen:** Dateien nach Zeilenzahl oder Spaltenwerten teilen und wieder anhängen.
 
