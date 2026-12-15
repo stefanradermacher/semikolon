@@ -947,14 +947,14 @@ extension TableWindowController {
         sheet?.commitEditing()
         sqlDraft = sql
         sqlSidebar?.setRunning(true)
-        sqlSession.run(sql, sources: sqlSources()) { [weak self] outcome, tables in
+        sqlSession.run(sql, sources: sqlSources()) { [weak self] outcome, tables, original in
             guard let self else { return }
             self.sqlTables = tables
             self.sqlSidebar?.setRunning(false)
             self.refreshSQLEntries()
             switch outcome {
             case .failure(let text):
-                self.sqlSidebar?.show(text, isError: true)
+                self.sqlSidebar?.show(text, isError: true, detail: original)
             case .table(let header, let rows, let seconds):
                 let name = (document.displayName as NSString).deletingPathExtension
                 let result = CSVDocument.result(header: header, rows: rows, title: String(localized: "Abfrage – \(name)"), like: document)

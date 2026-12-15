@@ -92,6 +92,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Eigene Tabelle unter ihrem Dateinamen und als data, Einfügen mit Leerzeichen oder Komma (Build 53)
 - [x] Symbole Leeren/Einfügen, fester Meldungsplatz, übersetzte SQLite-Fehler, kein database nach data (Build 54)
 - [x] Einstellung: unveränderte Abfrageergebnisse ohne Rückfrage schließen (Build 55)
+- [x] Englisches Original der Fehlermeldung nur im Tooltip (Build 56)
 - [ ] Phase 3: Verlauf, deutsche Sortierung
 
 ## Änderungen sichtbar machen (Build 48)

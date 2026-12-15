@@ -380,9 +380,10 @@ final class SQLSidebar: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate, 
         }
     }
 
-    func show(_ text: String, isError: Bool) {
+    /// `detail` is what the tooltip says instead of the text itself, such as the English original of an error.
+    func show(_ text: String, isError: Bool, detail: String? = nil) {
         message.stringValue = text
-        message.toolTip = text.isEmpty ? nil : text
+        message.toolTip = text.isEmpty ? nil : detail.map { "\(text)\n\($0)" } ?? text
         message.textColor = isError ? .systemRed : .secondaryLabelColor
     }
 

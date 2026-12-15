@@ -135,6 +135,8 @@ final class SQLSession {
 
     private let queue = DispatchQueue(label: "semikolon.sql", qos: .userInitiated)
     private var database: OpaquePointer?
+    /// The English text of the last error that was translated.
+    private var lastOriginal: String?
     /// By the name, without regard to case.
     private var loaded: [String: Loaded] = [:]
 
@@ -153,11 +155,13 @@ final class SQLSession {
     }
 
     /// Answers on the main thread.
-    func run(_ sql: String, sources: [Source], completion: @escaping (Outcome, [Table]) -> Void) {
+    func run(_ sql: String, sources: [Source], completion: @escaping (Outcome, [Table], String?) -> Void) {
         queue.async {
+            self.lastOriginal = nil
             let outcome = self.execute(sql, sources: sources)
             let tables = self.snapshot()
-            DispatchQueue.main.async { completion(outcome, tables) }
+            let original = self.lastOriginal
+            DispatchQueue.main.async { completion(outcome, tables, original) }
         }
     }
 
@@ -391,7 +395,9 @@ final class SQLSession {
         if code == SQLITE_AUTH || message.contains("not authorized") {
             return .done(.failure(String(localized: "In dieser Version sind nur Abfragen (SELECT) möglich.")))
         }
-        return .done(.failure(SQLErrors.localized(message)))
+        let translated = SQLErrors.localized(message)
+        lastOriginal = translated.original
+        return .done(.failure(translated.text))
     }
 
     private func read(_ statement: OpaquePointer, since start: Date) -> Attempt {
@@ -426,13 +432,12 @@ final class SQLSession {
     }
 }
 
-/// SQLite reports in English only; the usual messages are put into the language of the app, the original
-/// is added in brackets (not in English, where it would say the same twice).
+/// SQLite reports in English only; the usual messages are put into the language of the app. The original
+/// is kept for the tooltip, so that it can still be looked up.
 enum SQLErrors {
-    static func localized(_ message: String) -> String {
-        guard let text = translate(message) else { return message }
-        let english = Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? false
-        return english ? text : "\(text) (\(message))"
+    static func localized(_ message: String) -> (text: String, original: String?) {
+        guard let text = translate(message) else { return (message, nil) }
+        return (text, message)
     }
 
     private static func after(_ prefix: String, in message: String) -> String? {
