@@ -184,6 +184,8 @@ Semikolon has no tracking, no analytics, and no ads, and makes no internet conne
 ## Editing
 
 | Undo, Redo | ⌘Z, ⇧⌘Z |
+| Go to Start, End of Row | Home, End or ⌘←, ⌘→ |
+| Go to Start, End of Column | ⌘Home, ⌘End or ⌘↑, ⌘↓ |
 | Insert Row Above, Below | ⌥⌘↑, ⌥⌘↓ |
 | Insert Column Left, Right | ⌥⌘←, ⌥⌘→ |
 | Move Rows or Columns | ⌃⌘ arrows |

@@ -322,7 +322,7 @@ final class CellsView: NSView, NSMenuItemValidation {
             (window?.firstResponder as? NSTextView)?.keyDown(with: event)
         } else if event.keyCode == 53 {
             sheet.select(sheet.selection.anchor)
-        } else {
+        } else if !jumpedToEdge(event) {
             interpretKeyEvents([event])
         }
     }
@@ -352,6 +352,19 @@ final class CellsView: NSView, NSMenuItemValidation {
     override func scrollToEndOfDocument(_ sender: Any?) { jump(row: sheet.dataRows - 1) }
     override func scrollPageUp(_ sender: Any?) { sheet.move(rows: -page, columns: 0) }
     override func scrollPageDown(_ sender: Any?) { sheet.move(rows: page, columns: 0) }
+
+    /// Home and End go to the ends of the row, with Command to the ends of the column.
+    private func jumpedToEdge(_ event: NSEvent) -> Bool {
+        let home: UInt16 = 115, end: UInt16 = 119
+        guard event.keyCode == home || event.keyCode == end else { return false }
+        let first = event.keyCode == home
+        switch event.modifierFlags.intersection([.command, .shift, .option, .control]) {
+        case []: jump(column: first ? 0 : sheet.dataColumns - 1)
+        case .command: jump(row: first ? 0 : sheet.dataRows - 1)
+        default: return false
+        }
+        return true
+    }
 
     private var page: Int { max(1, Int(visibleRect.height / sheet.style.rowHeight) - 1) }
 

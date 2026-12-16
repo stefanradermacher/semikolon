@@ -193,6 +193,8 @@ Semikolon hat kein Tracking, keine Analyse und keine Werbung und baut selbst kei
 ## Bearbeiten
 
 | Widerrufen, Wiederholen | ⌘Z, ⇧⌘Z |
+| Zum Anfang, Ende der Zeile | Pos1, Ende oder ⌘←, ⌘→ |
+| Zum Anfang, Ende der Spalte | ⌘Pos1, ⌘Ende oder ⌘↑, ⌘↓ |
 | Zeile darüber, darunter einfügen | ⌥⌘↑, ⌥⌘↓ |
 | Spalte links, rechts einfügen | ⌥⌘←, ⌥⌘→ |
 | Zeilen oder Spalten verschieben | ⌃⌘ Pfeile |

@@ -99,6 +99,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 ## Fenster
 
 - [x] Größe, Position und Vollbild des Fensters merken, unabhängig von der Datei (Build 61)
+- [x] Pos1 und Ende zu Anfang und Ende der Zeile, mit ⌘ zu Anfang und Ende der Spalte (Build 62)
 
 ## Änderungen sichtbar machen (Build 48)
 
