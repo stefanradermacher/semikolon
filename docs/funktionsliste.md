@@ -96,6 +96,10 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Englisches Original der Fehlermeldung nur im Tooltip (Build 56)
 - [x] Phase 3: Verlauf (50 Abfragen), deutsche Sortierung (GERMAN als Standard für Textspalten, NATSORT) (Build 59)
 
+## Fenster
+
+- [x] Größe, Position und Vollbild des Fensters merken, unabhängig von der Datei (Build 61)
+
 ## Änderungen sichtbar machen (Build 48)
 
 - [x] Geänderte Zellen orange mit Ecke, neue Zeilen und Spalten blau (grün wäre die Auswahlfarbe); Bezugspunkt ist die Datei beim Öffnen oder letzten Sichern

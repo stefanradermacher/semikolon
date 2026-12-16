@@ -54,8 +54,16 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         window.tabbingMode = .preferred
         window.tabbingIdentifier = "table"
         super.init(window: window)
-        shouldCascadeWindows = true
-        window.center()
+        // The first window comes where and as large as the last one was; further ones step aside from it.
+        shouldCascadeWindows = Self.hasVisibleWindow
+        if !window.setFrameUsingName(Self.frameName) { window.center() }
+        for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(rememberFrame), name: name, object: window)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(enteredFullScreen),
+                                               name: NSWindow.didEnterFullScreenNotification, object: window)
+        NotificationCenter.default.addObserver(self, selector: #selector(leftFullScreen),
+                                               name: NSWindow.didExitFullScreenNotification, object: window)
         #if DEBUG
         // For the screenshots of the store: `-shotSize 1440x900` gives the window that size.
         let shot = UserDefaults.standard.string(forKey: "shotSize")?.split(separator: "x").compactMap { Double($0) } ?? []
@@ -70,6 +78,34 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
                                                name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(self, selector: #selector(remember),
                                                name: NSApplication.willTerminateNotification, object: nil)
+    }
+
+    // MARK: Where the window was
+
+    private static let frameName = "TableWindow"
+    private static let fullScreenKey = "TableWindowFullScreen"
+
+    private static var hasVisibleWindow: Bool {
+        NSApp.windows.contains { $0.isVisible && $0.windowController is TableWindowController }
+    }
+
+    @objc private func rememberFrame() {
+        // In full screen the frame is that of the display; what counts is the one from before.
+        guard let window, window.isVisible, !window.styleMask.contains(.fullScreen) else { return }
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "shotSize") != nil { return }
+        #endif
+        window.saveFrame(usingName: Self.frameName)
+    }
+
+    @objc private func enteredFullScreen() { UserDefaults.standard.set(true, forKey: Self.fullScreenKey) }
+    @objc private func leftFullScreen() { UserDefaults.standard.set(false, forKey: Self.fullScreenKey) }
+
+    private func restoreFullScreen() {
+        DispatchQueue.main.async { [weak self] in
+            guard let window = self?.window, window.isVisible, !window.styleMask.contains(.fullScreen) else { return }
+            window.toggleFullScreen(nil)
+        }
     }
 
     @objc func remember() {
@@ -123,7 +159,9 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     /// A window coming up counts as use; now and then it carries the offer to be the default app.
     override func showWindow(_ sender: Any?) {
         let appears = window?.isVisible == false
+        let restores = !Self.hasVisibleWindow && UserDefaults.standard.bool(forKey: Self.fullScreenKey)
         super.showWindow(sender)
+        if restores { restoreFullScreen() }
         if appears, let window { DefaultAppOffer.offerIfDue(in: window) }
     }
 
