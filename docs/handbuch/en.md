@@ -38,7 +38,7 @@ If a file starts with Excel’s line `sep=;`, Semikolon takes the delimiter from
 
 ## Default App
 
-To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before.
+To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before. On macOS 15 and early versions of macOS 26, this only works in the Finder: select a file, choose “File → Get Info”, choose Semikolon under “Open with”, and click “Change All…”, once for each format. Settings then describe this way instead of offering the button.
 
 ## Open in Text Editor
 

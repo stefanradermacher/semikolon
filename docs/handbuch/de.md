@@ -47,7 +47,7 @@ Semikolon liest Textdateien, deren Spalten durch Komma, Semikolon, Tabulator ode
 
 ## Standard-App
 
-Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du das in den Einstellungen unter „Standard-App“ fest. Semikolon bietet es nach einigen Tagen auch selbst an, höchstens zweimal. „Zurücksetzen“ gibt beide Dateiarten wieder an die Apps zurück, die sie vorher hatten.
+Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du das in den Einstellungen unter „Standard-App“ fest. Semikolon bietet es nach einigen Tagen auch selbst an, höchstens zweimal. „Zurücksetzen“ gibt beide Dateiarten wieder an die Apps zurück, die sie vorher hatten. Unter macOS 15 und frühen Versionen von macOS 26 geht das nur im Finder: eine Datei auswählen, „Ablage → Informationen“, unter „Öffnen mit“ Semikolon wählen und „Alle ändern …“ klicken, für jedes Format einmal. Die Einstellungen nennen dann diesen Weg statt des Knopfs.
 
 ## Im Texteditor öffnen
 

@@ -75,6 +75,7 @@ private struct SettingsFooter: View {
 }
 
 private struct GeneralSettings: View {
+    @AppStorage(DefaultAppPermission.refusedKey) private var refused = ""
     @State private var delimiter = CopyDelimiter.preferred
     @State private var completion = CellCompletion.isOn
     @State private var closesResults = SQLResults.closesWithoutAsking
@@ -84,7 +85,11 @@ private struct GeneralSettings: View {
             Section {
                 DefaultAppSettingsRow()
             } footer: {
-                if !DefaultAppOffer.isInstalled {
+                if !DefaultAppPermission.isGranted(refused: refused) {
+                    DefaultAppInstructions()
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else if !DefaultAppOffer.isInstalled {
                     SettingsFooter("Um Semikolon als Standard festzulegen, muss die App im Ordner „Programme“ liegen.")
                 }
             }

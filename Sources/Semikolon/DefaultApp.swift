@@ -79,7 +79,7 @@ enum DefaultAppOffer {
         var previous = previousApps
         for type in types where !hasDefault(type) {
             if let current = application(for: type) { previous[type.identifier] = current.path }
-            try? await NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: type)
+            await DefaultAppPermission.setDefault(Bundle.main.bundleURL, for: type)
             guard hasDefault(type) else { break }
         }
         defaults.set(previous, forKey: Key.previousApps)
@@ -92,7 +92,7 @@ enum DefaultAppOffer {
         var previous = previousApps
         for type in types where hasDefault(type) {
             guard let app = restoreApplication(for: type) else { continue }
-            try? await NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type)
+            await DefaultAppPermission.setDefault(app, for: type)
             guard !hasDefault(type) else { break }
             previous[type.identifier] = nil
         }
@@ -142,7 +142,7 @@ enum DefaultAppOffer {
             defaults.set(true, forKey: Key.wasDefault)
             return false
         }
-        guard isInstalled, !defaults.bool(forKey: Key.wasDefault) else { return false }
+        guard isInstalled, DefaultAppPermission.isGranted(), !defaults.bool(forKey: Key.wasDefault) else { return false }
 
         let usageDays = defaults.integer(forKey: Key.usageDays)
         switch defaults.integer(forKey: Key.offerCount) {
@@ -185,6 +185,7 @@ struct DefaultAppBanner: View {
             Button("Als Standard festlegen") {
                 Task {
                     await DefaultAppOffer.makeDefault()
+                    DefaultAppPermission.explainIfRefused()
                     onClose()
                 }
             }
@@ -200,6 +201,7 @@ struct DefaultAppBanner: View {
 
 /// The row of the settings: who opens tables now, and the buttons to change that, in one line.
 struct DefaultAppSettingsRow: View {
+    @AppStorage(DefaultAppPermission.refusedKey) private var refused = ""
     @State private var summary = Summary.current
 
     var body: some View {
@@ -211,16 +213,18 @@ struct DefaultAppSettingsRow: View {
                     Text(summary.text)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    Button(summary.hasSemikolon ? "Festlegen" : "Als Standard festlegen") {
-                        Task {
-                            await DefaultAppOffer.makeDefault()
-                            summary = .current
+                    if DefaultAppPermission.isGranted(refused: refused) {
+                        Button(summary.hasSemikolon ? "Festlegen" : "Als Standard festlegen") {
+                            Task {
+                                await DefaultAppOffer.makeDefault()
+                                summary = .current
+                            }
                         }
+                        .disabled(!DefaultAppOffer.isInstalled)
+                        .help("macOS fragt für CSV und TSV einzeln nach; lehnst du einmal ab, fragt Semikolon nicht weiter")
                     }
-                    .disabled(!DefaultAppOffer.isInstalled)
-                    .help("macOS fragt für CSV und TSV einzeln nach; lehnst du einmal ab, fragt Semikolon nicht weiter")
                 }
-                if summary.hasSemikolon {
+                if summary.hasSemikolon, DefaultAppPermission.isGranted(refused: refused) {
                     Button("Zurücksetzen") {
                         Task {
                             await DefaultAppOffer.restore()

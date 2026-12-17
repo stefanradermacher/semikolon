@@ -3516,6 +3516,46 @@
           }
         }
       }
+    },
+    "Unter dieser macOS-Version lässt sich die Standard-App nur im Finder festlegen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this version of macOS, the default app can only be set in the Finder."
+          }
+        }
+      }
+    },
+    "Wähle eine CSV- oder TSV-Datei aus, öffne „Ablage → Informationen“, wähle unter „Öffnen mit“ Semikolon und klicke auf „Alle ändern …“. Das gilt jeweils für eins der beiden Formate.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a CSV or TSV file, choose “File → Get Info”, choose Semikolon under “Open with”, and click “Change All…”. This applies to one of the two formats at a time."
+          }
+        }
+      }
+    },
+    "Die Standard-App konnte nicht geändert werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The default app could not be changed."
+          }
+        }
+      }
+    },
+    "Im Finder geht es auch:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It also works in the Finder:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
