@@ -40,6 +40,8 @@ A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part n
 
 ![Column tools with statistics and a list of values](docs/screenshots/store/en/4-spalte.png)
 
+![A join over two files in the SQL sidebar, with the result as a new table](docs/screenshots/store/en/6-sql.png)
+
 ## Requirements
 
 - macOS 15 or later

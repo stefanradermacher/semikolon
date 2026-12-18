@@ -38,6 +38,8 @@ Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwin
 
 ![Spaltenwerkzeuge mit Kurzinfos und Werteliste](docs/screenshots/store/de/4-spalte.png)
 
+![Join über zwei Dateien in der SQL-Seitenleiste, das Ergebnis als neue Tabelle](docs/screenshots/store/de/6-sql.png)
+
 ## Voraussetzungen
 
 - macOS 15 oder neuer

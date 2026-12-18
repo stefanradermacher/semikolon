@@ -194,6 +194,7 @@ In `docs/screenshots/store/de` und `en`, 2880 × 1800 Pixel (Fenster mit 1440 ×
 | 3-filter.png | Gefilterte Zeilen mit Filterleiste |
 | 4-spalte.png | Spaltenwerkzeuge mit Kurzinfos und Werteliste |
 | 5-hinweis.png | Zeilen mit falscher Spaltenzahl und Hinweisbalken |
+| 6-sql.png | SQL-Seitenleiste: Join über Bestellungen und Kunden, Ergebnis als neue Tabelle |
 | de/trinkgeld.png | Fenster „Semikolon unterstützen“ mit Preisen, Prüfbild für die In-App-Käufe, 1280 × 800 |
 
 Neu aufnehmen: Die Tabellen erzeugt `python3 scripts/screenshot_data.py <Ordner>`, alle Angaben sind erfunden. Der Debug-Build versteht `-shotSize 1440x900` (Fenstergröße) und `-shotPrices YES` (die Preise aus `Config/Semikolon.storekit`, die sonst nur ein Start aus Xcode liefert), etwa `open -n -a <Debug-App> Bestellungen.csv --args -shotSize 1440x900`, für Englisch zusätzlich `-AppleLanguages "(en)"`. Das Fenster nimmt `screencapture -x -o -l<Fensternummer>` auf.
@@ -207,7 +208,7 @@ Neu aufnehmen: Die Tabellen erzeugt `python3 scripts/screenshot_data.py <Ordner>
 - [ ] App-Eintrag in App Store Connect anlegen (Name, primäre Sprache, Bundle-ID, SKU)
 - [ ] Texte, Kategorie, Altersfreigabe, Datenschutzangaben und Preise eintragen
 - [ ] Drei Verbrauchsartikel anlegen
-- [x] Screenshots und Prüfbild aufgenommen (14.12.2026)
+- [x] Screenshots und Prüfbild aufgenommen (14.12.2026); SQL-Join-Screenshot 6-sql.png ergänzt (18.12.2026)
 - [ ] Archiv mit `./scripts/archive.sh` erstellen, validieren und hochladen
 
 ## Einreichen

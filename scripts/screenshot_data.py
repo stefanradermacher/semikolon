@@ -28,3 +28,12 @@ make(S+"/store/de/Bestellungen.csv",*de,";",",",True)
 make(S+"/store/de/Lieferungen.csv",*de,";",",",True,broken=True)
 make(S+"/store/en/Orders.csv",*en,",",".",False)
 make(S+"/store/en/Deliveries.csv",*en,",",".",False,broken=True)
+
+# The second table for the join: one row per customer.
+def customers(path,head,cities,groups,sep):
+    random.seed(5)
+    names=["Blumenhaus Sommer","Café Ahorn","Buchladen Seite 7","Radhaus Lindner","Weinkontor Berg","Atelier Nord","Hofladen Wiesel","Optik Klarblick","Bäckerei Morgen","Werkstatt Funke","Papierwelt","Teestube Jasmin"]
+    rows=[head]+[[n,random.choice(cities),random.choice(groups)] for n in names]
+    open(path,"w").write("".join(sep.join(r)+"\n" for r in rows))
+customers(S+"/store/de/Kunden.csv",["Name","Stadt","Kundengruppe"],["Köln","Düsseldorf","Bonn","Aachen","Leipzig","Dresden"],["Stammkunde","Neukunde","Großkunde"],";")
+customers(S+"/store/en/Customers.csv",["Name","City","Segment"],["Boston","Hoboken","Amherst","New York","Hartford","Burlington"],["Regular","New","Key account"],",")
