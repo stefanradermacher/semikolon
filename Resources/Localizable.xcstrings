@@ -3736,6 +3736,16 @@
           }
         }
       }
+    },
+    "Das Skript „%@“ läuft …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script “%@” is running…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

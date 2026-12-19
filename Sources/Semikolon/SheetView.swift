@@ -846,36 +846,49 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return selectionRecords.map { record in columns.map { document?.cell(row: record, column: $0) ?? "" } }
     }
 
-    /// What a script gets to read; nil for nothing.
-    func scriptBlock(for input: UserScript.Input) -> [[String]]? {
+    /// The rows of the file (the header row included) and the columns a script reads; nil for nothing.
+    func scriptCells(for input: UserScript.Input) -> (records: [Int], columns: [Int])? {
         guard let document else { return nil }
+        let every = Array(0..<document.columnCount)
         switch input {
         case .none: return nil
-        case .selection: return selectionBlock()
-        case .table: return document.rows
-        case .columns:
-            let columns = Array(selectionColumns)
-            return document.rows.indices.map { record in columns.map { document.cell(row: record, column: $0) } }
+        case .selection: return (Array(selectionRecords), Array(selectionColumns))
+        case .rows: return (Array(selectionRecords), every)
+        case .columns: return (Array(0..<document.rows.count), Array(selectionColumns))
+        case .table: return (Array(0..<document.rows.count), every)
+        case .visible:
+            // As they are shown: filtered and sorted, the header row first.
+            let header = headerOffset > 0 ? [0] : []
+            return (header + (0..<dataRows).map { record(ofRow: $0) }, every)
         }
+    }
+
+    /// What a script gets to read; nil for nothing.
+    func scriptBlock(for input: UserScript.Input) -> [[String]]? {
+        guard let document, let cells = scriptCells(for: input) else { return nil }
+        return cells.records.map { record in cells.columns.map { document.cell(row: record, column: $0) } }
     }
 
     /// Writes what a script returned where its input came from, from the top left on; the table grows
     /// as far as needed, and what lies beyond stays as it was.
     func placeScriptResult(_ block: [[String]], input: UserScript.Input, actionName: String) {
         let width = block.map(\.count).max() ?? 0
-        guard width > 0 else { return }
+        guard width > 0, let document else { return }
         var records: [Int]
         var columns: [Int] = []
         switch input {
-        case .table:
-            records = Array(0..<block.count)
-            columns = Array(0..<width)
-        case .columns:
-            records = Array(0..<block.count)
-            let chosen = Array(selectionColumns)
-            columns = Array(chosen.prefix(width))
-            var next = (chosen.last ?? -1) + 1
-            while columns.count < width { columns.append(next); next += 1 }
+        case .table, .rows, .visible, .columns:
+            // Row by row as they were read; what comes after the last of them is added at the end.
+            let source = scriptCells(for: input)?.records ?? []
+            records = block.indices.map { $0 < source.count ? source[$0] : document.rows.count + $0 - source.count }
+            if input == .columns {
+                let chosen = Array(selectionColumns)
+                columns = Array(chosen.prefix(width))
+                var next = (chosen.last ?? -1) + 1
+                while columns.count < width { columns.append(next); next += 1 }
+            } else {
+                columns = Array(0..<width)
+            }
         case .selection, .none:
             let top = selectedRowRange.lowerBound
             records = block.indices.map { record(ofRow: top + $0) }
@@ -885,7 +898,23 @@ final class SheetView: NSView, NSTextFieldDelegate {
                 column += 1
             }
         }
-        document?.paste(block, records: records, columns: columns, actionName: actionName)
+        document.paste(block, records: records, columns: columns, actionName: actionName)
+    }
+
+    /// Puts what a script returned into new columns, row by row as the input was read: after the last
+    /// selected column, or at the end of the table if the script read rows or all of it. One undo step.
+    func insertScriptColumns(_ block: [[String]], input: UserScript.Input, actionName: String) {
+        let width = block.map(\.count).max() ?? 0
+        guard width > 0, let document else { return }
+        let source = scriptCells(for: input)?.records ?? Array(0..<document.rows.count)
+        let index = (input == .selection || input == .columns) ? (selectionColumns.last ?? document.columnCount - 1) + 1 : document.columnCount
+        let records = Array(source.prefix(block.count))
+        let manager = document.undoManager
+        manager?.beginUndoGrouping()
+        document.insertColumns(at: index, count: width)
+        document.paste(Array(block.prefix(records.count)), records: records, columns: Array(index..<index + width), actionName: actionName)
+        manager?.setActionName(actionName)
+        manager?.endUndoGrouping()
     }
 
     func copySelection(as format: TableFormat) {

@@ -158,11 +158,15 @@ Ein Skript bekommt die Tabelle als Text über die Standardeingabe und gibt eine 
 Drei Zeilen am Anfang des Skripts, in seiner Kommentarschreibweise, ändern das:
 
 - @input selection: die ausgewählten Zellen (so ohne Angabe)
+- @input rows: die ausgewählten Zeilen ganz
 - @input columns: die ausgewählten Spalten ganz, mit Kopfzeile
 - @input table: die ganze Tabelle, mit Kopfzeile
+- @input visible: die Tabelle, wie sie gerade gezeigt wird: gefiltert und sortiert, mit Kopfzeile
 - @input none: nichts
 - @output replace-selection: schreibt das Ergebnis ab der linken oberen Zelle der Eingabe (so ohne Angabe, außer bei @input table)
 - @output replace-table: ersetzt die ganze Tabelle, auch mit anderer Zeilen- und Spaltenzahl (so ohne Angabe bei @input table)
+- @output append-rows: hängt das Ergebnis als neue Zeilen unten an
+- @output insert-column: fügt das Ergebnis als neue Spalten ein, Zeile für Zeile passend zur Eingabe: hinter der letzten ausgewählten Spalte, bei Zeilen oder der ganzen Tabelle am Ende
 - @output new-table: öffnet das Ergebnis als neue Tabelle; die erste Zeile wird ihre Kopfzeile
 - @output copy: legt das Ergebnis in die Zwischenablage
 - @output none: verwirft das Ergebnis
@@ -171,7 +175,7 @@ Drei Zeilen am Anfang des Skripts, in seiner Kommentarschreibweise, ändern das:
 
 Ein Skript bekommt außerdem vier Argumente: den Pfad der Datei (leer, wenn sie keine hat), Zeile und Spalte der aktuellen Zelle (ab 1, die Kopfzeile zählt als Zeile 1), ob es eine Kopfzeile gibt (1 oder 0) und das Trennzeichen. So kann es die Kopfzeile auslassen oder eine Spalte ansprechen.
 
-Ein Ergebnis einzusetzen ist ein Schritt („Skript: Name“), den ⌘Z zurücknimmt; die geänderten Zellen sind markiert, gesichert wird erst, wenn du es sagst. Endet ein Skript mit einem Fehler, zeigt Semikolon, was es auf die Fehlerausgabe geschrieben hat. Gibt ein Skript nichts zurück, bleibt die Tabelle, wie sie war. Ändert sich die Tabelle, während ein Skript läuft, wird das Ergebnis nicht eingesetzt, sondern als neue Tabelle angeboten.
+Ein Ergebnis einzusetzen ist ein Schritt („Skript: Name“), den ⌘Z zurücknimmt; die geänderten Zellen sind markiert, gesichert wird erst, wenn du es sagst. Endet ein Skript mit einem Fehler, zeigt Semikolon, was es auf die Fehlerausgabe geschrieben hat. Läuft ein Skript länger als eine Sekunde, erscheint ein Fenster mit der Schaltfläche „Abbrechen“; das Ergebnis wird dann verworfen (das Skript selbst läuft im Hintergrund zu Ende). Gibt ein Skript nichts zurück, bleibt die Tabelle, wie sie war. Ändert sich die Tabelle, während ein Skript läuft, wird das Ergebnis nicht eingesetzt, sondern als neue Tabelle angeboten.
 
 > Skripte laufen außerhalb der Sandbox von Semikolon, mit deinen Rechten; sie können alles, was ein Programm im Terminal kann. Lege nur Skripte in den Ordner, denen du traust.
 

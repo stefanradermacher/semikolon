@@ -104,7 +104,7 @@ Nach dem Vorbild von Bleistift: Skripte im Ordner `~/Library/Application Scripts
 - [x] Ein Undo-Schritt „Skript: Name“, geänderte Zellen markiert, Fehleranzeige, Schutz bei Änderung während des Laufs
 - [x] Argumente: Pfad, Zeile, Spalte, Kopfzeile (1/0), Trennzeichen (NSUserUnixTask kennt keine Umgebungsvariablen)
 - [x] Drei Beispielskripte (Großbuchstaben, Transponieren, doppelte Zeilen entfernen)
-- [ ] Schritt 2: Eingaben `visible` und `rows`, Ausgaben `append-rows` und `insert-column`, Abbrechen langer Läufe
+- [x] Schritt 2 (Build 66): Eingaben `visible` und `rows`, Ausgaben `append-rows` und `insert-column`, Abbrechen langer Läufe
 - [ ] Schritt 3: `@format json`
 - Entschieden: kein Tastaturkürzel je Skript, keine Befehlspalette
 

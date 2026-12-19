@@ -21,8 +21,8 @@ import AppKit
 /// Up to three lines near the top, in whatever comment syntax, say what goes in and what happens with
 /// the result:
 ///
-///     # @input selection         selection, columns, table, none
-///     # @output replace-selection replace-selection, replace-table, new-table, copy, none
+///     # @input selection         selection, rows, columns, table, visible, none
+///     # @output replace-selection replace-selection, replace-table, append-rows, insert-column, new-table, copy, none
 ///     # @format csv              csv (with the delimiter of the file), tsv
 ///
 /// Without them a script is a filter: the selected cells go in and are replaced by what comes out
@@ -30,11 +30,12 @@ import AppKit
 /// sandbox, as the user's own program.
 struct UserScript {
     enum Input: String {
-        case selection, columns, table, none
+        case selection, rows, columns, table, visible, none
     }
 
     enum Output: String {
         case replaceSelection = "replace-selection", replaceTable = "replace-table", newTable = "new-table", copy, none
+        case appendRows = "append-rows", insertColumn = "insert-column"
     }
 
     enum Format: String {
@@ -355,8 +356,29 @@ extension TableWindowController {
         let arguments = [document.fileURL?.path ?? "", String(record + 1), String(focus.column + 1),
                          document.hasHeaderRow ? "1" : "0", String(UnicodeScalar(delimiter))]
 
+        // A script that takes long gets a panel with a button; the window waits meanwhile.
+        final class Run {
+            var cancelled = false
+            var finished = false
+            var panel: ProgressPanel?
+        }
+        let run = Run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, !run.finished, let window = self.window else { return }
+            let panel = ProgressPanel(String(localized: "Das Skript „\(script.name)“ läuft …"), cancel: { [weak run] in
+                guard let run else { return }
+                run.cancelled = true
+                run.panel?.close()
+                run.panel = nil
+            })
+            run.panel = panel
+            panel.begin(on: window)
+        }
         script.run(input: input, arguments: arguments) { [weak self, weak document] result in
-            guard let self, let document else { return }
+            run.finished = true
+            run.panel?.close()
+            run.panel = nil
+            guard !run.cancelled, let self, let document else { return }
             switch result {
             case .failure(let failure):
                 self.showScriptAlert(String(localized: "Das Skript „\(script.name)“ ist fehlgeschlagen."), failure.message)
@@ -379,7 +401,7 @@ extension TableWindowController {
         case .newTable:
             guard !rows.isEmpty else { return showScriptAlert(String(localized: "Das Skript „\(script.name)“ hat nichts zurückgegeben."), "") }
             openScriptResult(rows, named: script.name, like: document)
-        case .replaceSelection, .replaceTable:
+        case .replaceSelection, .replaceTable, .appendRows, .insertColumn:
             guard !rows.isEmpty else {
                 return showScriptAlert(String(localized: "Das Skript „\(script.name)“ hat nichts zurückgegeben."),
                                        String(localized: "Die Tabelle bleibt, wie sie war."))
@@ -396,10 +418,11 @@ extension TableWindowController {
                 }
                 return
             }
-            if output == .replaceTable {
-                document.replaceTable(rows, actionName: title)
-            } else {
-                sheet?.placeScriptResult(rows, input: script.input, actionName: title)
+            switch output {
+            case .replaceTable: document.replaceTable(rows, actionName: title)
+            case .appendRows: document.appendRows(rows, actionName: title)
+            case .insertColumn: sheet?.insertScriptColumns(rows, input: script.input, actionName: title)
+            default: sheet?.placeScriptResult(rows, input: script.input, actionName: title)
             }
             window?.makeFirstResponder(sheet?.cellsView)
         }

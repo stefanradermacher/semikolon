@@ -421,6 +421,13 @@ func checkScripts() {
     check(doc.rows.count == 2 && doc.columnCount == 3, "Ganze Tabelle ersetzt, mit anderer Größe", "\(doc.rows)")
     doc.undoManager?.undo()
     check(doc.rows.count == 4 && doc.columnCount == 2, "Ersetzen der Tabelle widerrufbar", "\(doc.rows)")
+    change(doc) { doc.appendRows([["D", "4", "extra"], ["E"]], actionName: "Skript: Test") }
+    check(doc.rows.count == 6 && doc.columnCount == 3 && doc.rows[5] == ["E", "", ""], "Zeilen anhängen, Tabelle wird breiter", "\(doc.rows)")
+    doc.undoManager?.undo()
+    check(doc.rows.count == 4 && doc.columnCount == 2 && doc.rows[1] == ["A", "1"], "Anhängen widerrufbar", "\(doc.rows)")
+    let nine = UserScript(url: url, header: "# @input visible\n# @output append-rows\n")
+    check(nine.input == .visible && nine.output == .appendRows, "Neue Eingaben und Ausgaben im Kopf")
+    check(UserScript(url: url, header: "# @input rows\n# @output insert-column\n").output == .insertColumn, "insert-column gelesen")
 }
 
 @MainActor

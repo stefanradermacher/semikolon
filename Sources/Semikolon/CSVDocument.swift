@@ -566,9 +566,11 @@ final class CSVDocument: NSDocument {
     func appendRows(_ added: [[String]], actionName: String) {
         guard !added.isEmpty else { return }
         let index = rows.count
+        let width = max(columnCount, added.map(\.count).max() ?? 0)
         var new = rows
-        new.append(contentsOf: added.map { $0 + Array(repeating: "", count: max(0, columnCount - $0.count)) })
-        apply(new, actionName: actionName, records: .inserted(IndexSet(integersIn: index..<index + added.count)),
+        new.append(contentsOf: added.map { $0 + Array(repeating: "", count: width - $0.count) })
+        apply(new, actionName: actionName, columns: width > columnCount ? .inserted(IndexSet(integersIn: columnCount..<width)) : .none,
+              records: .inserted(IndexSet(integersIn: index..<index + added.count)),
               select: .rows(IndexSet(integersIn: index..<index + added.count)))
     }
 

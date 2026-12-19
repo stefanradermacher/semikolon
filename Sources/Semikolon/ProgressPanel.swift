@@ -16,23 +16,38 @@ import AppKit
 
 /// A small panel saying that something is going on, on its own or as a sheet over a window.
 final class ProgressPanel {
-    private let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 76), styleMask: [.titled], backing: .buffered,
-                                defer: true)
-    private let bar = NSProgressIndicator(frame: NSRect(x: 20, y: 18, width: 280, height: 16))
+    private let panel: NSPanel
+    private let bar: NSProgressIndicator
+    private let onCancel: (() -> Void)?
 
-    init(_ text: String) {
+    /// With `cancel`, the panel has a button that calls it.
+    init(_ text: String, cancel: (() -> Void)? = nil) {
+        onCancel = cancel
+        let extra: CGFloat = cancel == nil ? 0 : 36
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 76 + extra), styleMask: [.titled], backing: .buffered,
+                        defer: true)
+        bar = NSProgressIndicator(frame: NSRect(x: 20, y: 18 + extra, width: 280, height: 16))
         panel.isReleasedWhenClosed = false
         panel.isRestorable = false
         let label = NSTextField(labelWithString: text)
         label.lineBreakMode = .byTruncatingMiddle
-        label.frame = NSRect(x: 18, y: 44, width: 284, height: 17)
+        label.frame = NSRect(x: 18, y: 44 + extra, width: 284, height: 17)
         bar.style = .bar
         bar.minValue = 0
         bar.maxValue = 1
         bar.startAnimation(nil)
         panel.contentView?.addSubview(label)
         panel.contentView?.addSubview(bar)
+        if cancel != nil {
+            let button = NSButton(title: String(localized: "Abbrechen"), target: self, action: #selector(cancelPressed))
+            button.bezelStyle = .rounded
+            button.keyEquivalent = "\u{1b}"
+            button.frame = NSRect(x: 220, y: 10, width: 90, height: 24)
+            panel.contentView?.addSubview(button)
+        }
     }
+
+    @objc private func cancelPressed() { onCancel?() }
 
     /// How much is done; until the first call the bar only shows that work goes on.
     func show(_ share: Double) {

@@ -149,11 +149,15 @@ A script gets the table as text on its standard input and returns a table on its
 Three lines at the start of the script, in its comment syntax, change that:
 
 - @input selection: the selected cells (the default)
+- @input rows: the selected rows in full
 - @input columns: the selected columns in full, with the header row
 - @input table: the whole table, with the header row
+- @input visible: the table as it is shown right now, filtered and sorted, with the header row
 - @input none: nothing
 - @output replace-selection: writes the result from the top left cell of the input on (the default, except with @input table)
 - @output replace-table: replaces the whole table, also with another number of rows and columns (the default with @input table)
+- @output append-rows: adds the result as new rows at the bottom
+- @output insert-column: inserts the result as new columns, row by row to match the input: after the last selected column, or at the end with rows or the whole table
 - @output new-table: opens the result as a new table; its first row becomes the header row
 - @output copy: puts the result on the clipboard
 - @output none: discards the result
@@ -162,7 +166,7 @@ Three lines at the start of the script, in its comment syntax, change that:
 
 A script also gets four arguments: the path of the file (empty if it has none), the row and column of the current cell (counted from 1, the header row being row 1), whether there is a header row (1 or 0), and the delimiter. That lets it skip the header row or address a column.
 
-Applying a result is one step (“Script: name”) that ⌘Z takes back; the changed cells are marked, and nothing is saved until you say so. If a script ends with an error, Semikolon shows what it wrote to the error output. If a script returns nothing, the table stays as it was. If the table changes while a script is running, the result is not applied but offered as a new table.
+Applying a result is one step (“Script: name”) that ⌘Z takes back; the changed cells are marked, and nothing is saved until you say so. If a script ends with an error, Semikolon shows what it wrote to the error output. If a script runs longer than a second, a window with a “Cancel” button appears; the result is then discarded (the script itself finishes in the background). If a script returns nothing, the table stays as it was. If the table changes while a script is running, the result is not applied but offered as a new table.
 
 > Scripts run outside the sandbox of Semikolon, with your rights; they can do anything a program in Terminal can. Only put scripts in the folder that you trust.
 
