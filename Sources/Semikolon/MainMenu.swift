@@ -25,6 +25,9 @@ enum MainMenu {
         app.addItem(.separator())
         app.addItem(item(String(localized: "Einstellungen …"), #selector(AppDelegate.showSettings(_:)), ","))
         app.addItem(.separator())
+        let services = submenu(of: app, title: String(localized: "Dienste"))
+        NSApp.servicesMenu = services
+        app.addItem(.separator())
         app.addItem(item(String(localized: "\(name) ausblenden"), #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item(String(localized: "Andere ausblenden"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         app.addItem(item(String(localized: "Alle einblenden"), #selector(NSApplication.unhideAllApplications(_:))))
