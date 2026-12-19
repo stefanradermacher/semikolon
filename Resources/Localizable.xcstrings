@@ -3746,6 +3746,26 @@
           }
         }
       }
+    },
+    "Spalte %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column %lld"
+          }
+        }
+      }
+    },
+    "Die Ausgabe ist kein JSON mit einer Liste aus Objekten oder Listen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The output is not JSON with a list of objects or lists."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

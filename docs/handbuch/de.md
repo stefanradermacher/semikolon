@@ -172,6 +172,7 @@ Drei Zeilen am Anfang des Skripts, in seiner Kommentarschreibweise, ändern das:
 - @output none: verwirft das Ergebnis
 - @format csv: Zeilen mit dem Trennzeichen der Datei und Anführungszeichen, wo sie nötig sind (so ohne Angabe)
 - @format tsv: Zeilen mit Tabulatoren, bequem für awk und cut, solange keine Zelle einen Tabulator oder Zeilenumbruch enthält
+- @format json: eine Liste von Objekten, deren Schlüssel die Spaltennamen aus der Kopfzeile sind, bequem für jq, Python oder Node; alle Werte sind Text. Ohne Kopfzeile ist es eine Liste von Listen. Das Skript gibt dieselbe Form zurück (Zahlen, Wahrheitswerte und null werden zu Text, Verschachteltes wieder zu JSON). Spalten, die es neu hinzufügt, stehen hinter den bekannten und sind alphabetisch geordnet, weil JSON keine Reihenfolge kennt
 
 Ein Skript bekommt außerdem vier Argumente: den Pfad der Datei (leer, wenn sie keine hat), Zeile und Spalte der aktuellen Zelle (ab 1, die Kopfzeile zählt als Zeile 1), ob es eine Kopfzeile gibt (1 oder 0) und das Trennzeichen. So kann es die Kopfzeile auslassen oder eine Spalte ansprechen.
 

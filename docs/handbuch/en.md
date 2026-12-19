@@ -163,6 +163,7 @@ Three lines at the start of the script, in its comment syntax, change that:
 - @output none: discards the result
 - @format csv: lines with the delimiter of the file and quotation marks where they are needed (the default)
 - @format tsv: lines with tabs, handy for awk and cut as long as no cell contains a tab or a line break
+- @format json: a list of objects whose keys are the column names from the header row, handy for jq, Python, or Node; all values are text. Without a header row it is a list of lists. The script returns the same form (numbers, booleans, and null become text, nested values become JSON again). Columns it adds come after the known ones in alphabetical order, because JSON has no order for them
 
 A script also gets four arguments: the path of the file (empty if it has none), the row and column of the current cell (counted from 1, the header row being row 1), whether there is a header row (1 or 0), and the delimiter. That lets it skip the header row or address a column.
 

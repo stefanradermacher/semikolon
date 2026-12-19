@@ -23,7 +23,7 @@ import AppKit
 ///
 ///     # @input selection         selection, rows, columns, table, visible, none
 ///     # @output replace-selection replace-selection, replace-table, append-rows, insert-column, new-table, copy, none
-///     # @format csv              csv (with the delimiter of the file), tsv
+///     # @format csv              csv (with the delimiter of the file), tsv, json
 ///
 /// Without them a script is a filter: the selected cells go in and are replaced by what comes out
 /// (with the whole table as the input, the whole table is replaced). The script runs outside the
@@ -39,7 +39,7 @@ struct UserScript {
     }
 
     enum Format: String {
-        case csv, tsv
+        case csv, tsv, json
     }
 
     let url: URL
@@ -108,6 +108,75 @@ struct UserScript {
         if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes.removeFirst(3) }
         guard bytes.contains(where: { !($0 == 10 || $0 == 13 || $0 == 32) }) else { return [] }
         return CSV.parse(bytes, delimiter: delimiter)
+    }
+
+    // MARK: - JSON
+
+    /// What JSON needs besides the cells: the names of the columns, and whether the first row of the block
+    /// (the header row of the file) is one of them.
+    struct JSONContext {
+        var keys: [String]?
+        var carriesHeader: Bool
+    }
+
+    /// Names that can be keys: empty ones become “Spalte 3”, repeated ones get a number.
+    static func uniqueKeys(_ names: [String]) -> [String] {
+        var seen = Set<String>()
+        return names.enumerated().map { index, name in
+            let base = name.isEmpty ? String(localized: "Spalte \(index + 1)") : name
+            var key = base, n = 2
+            while !seen.insert(key).inserted { key = "\(base) \(n)"; n += 1 }
+            return key
+        }
+    }
+
+    /// The cells as JSON: a list of objects named by `keys`, or without names a list of lists.
+    func jsonText(of rows: [[String]], keys: [String]?) -> String {
+        let value: [Any]
+        if let keys {
+            value = rows.map { row in
+                Dictionary(uniqueKeysWithValues: keys.indices.map { (keys[$0], $0 < row.count ? row[$0] : "") }) as [String: String]
+            }
+        } else {
+            value = rows
+        }
+        let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let data = (try? JSONSerialization.data(withJSONObject: value, options: options)) ?? Data("[]".utf8)
+        return String(decoding: data, as: UTF8.self) + "\n"
+    }
+
+    private static func cellText(_ value: Any) -> String {
+        switch value {
+        case is NSNull: return ""
+        case let string as String: return string
+        case let number as NSNumber:
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+            let double = number.doubleValue
+            return double == double.rounded() && abs(double) < 1e15 ? String(Int64(double)) : number.stringValue
+        default:
+            let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes])
+            return data.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        }
+    }
+
+    /// What the script wrote as JSON, as rows; nil if it is not a list of objects or lists. The columns of
+    /// objects are those of `known` in their order, then new ones in alphabetical order (JSON has no order
+    /// for them). With `includeHeader` the names stand in the first row.
+    func jsonBlock(from text: String, known: [String]?, includeHeader: Bool) -> [[String]]? {
+        guard text.contains(where: { !$0.isWhitespace }) else { return [] }
+        guard let list = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed]) as? [Any] else { return nil }
+        if list.allSatisfy({ $0 is [String: Any] }) && !list.isEmpty {
+            let objects = list as! [[String: Any]]
+            var keys = (known ?? []).filter { key in objects.contains { $0[key] != nil } }
+            let extra = Set(objects.flatMap(\.keys)).subtracting(keys).sorted()
+            keys += extra
+            let rows = objects.map { object in keys.map { object[$0].map(Self.cellText) ?? "" } }
+            return includeHeader ? [keys] + rows : rows
+        }
+        return list.map { item in
+            if let row = item as? [Any] { return row.map(Self.cellText) }
+            return [Self.cellText(item)]
+        }
     }
 
     // MARK: - The folder
@@ -347,7 +416,26 @@ extension TableWindowController {
         let script = UserScript(url: url)
         let delimiter = script.delimiter(of: document)
         let block = sheet.scriptBlock(for: script.input)
-        let input = block.map { script.text(of: $0, delimiter: delimiter) }
+        var json = UserScript.JSONContext(keys: nil, carriesHeader: false)
+        var input: String?
+        if script.format == .json {
+            if let block {
+                // Header row and keys: the first row of the block if the input has it, else the names of the columns.
+                let carries = [.columns, .table, .visible].contains(script.input) && document.hasHeaderRow
+                var data = block[...]
+                var names: [String]?
+                if carries {
+                    names = block.first
+                    data = block.dropFirst()
+                } else if document.hasHeaderRow, let columns = sheet.scriptCells(for: script.input)?.columns {
+                    names = columns.map { document.cell(row: 0, column: $0) }
+                }
+                json = .init(keys: names.map(UserScript.uniqueKeys), carriesHeader: carries)
+                input = script.jsonText(of: Array(data), keys: json.keys)
+            }
+        } else {
+            input = block.map { script.text(of: $0, delimiter: delimiter) }
+        }
         let revision = document.revision
         let focus = sheet.selection.focus
         let record = sheet.record(ofRow: focus.row)
@@ -383,14 +471,27 @@ extension TableWindowController {
             case .failure(let failure):
                 self.showScriptAlert(String(localized: "Das Skript „\(script.name)“ ist fehlgeschlagen."), failure.message)
             case .success(let output):
-                self.finish(script, output: output, delimiter: delimiter, document: document, revision: revision)
+                self.finish(script, output: output, delimiter: delimiter, json: json, document: document, revision: revision)
             }
         }
     }
 
-    private func finish(_ script: UserScript, output text: String, delimiter: UInt8, document: CSVDocument, revision: Int) {
-        let rows = script.block(from: text, delimiter: delimiter)
+    private func finish(_ script: UserScript, output text: String, delimiter: UInt8, json: UserScript.JSONContext,
+                        document: CSVDocument, revision: Int) {
         let output = script.effectiveOutput
+        let rows: [[String]]
+        if script.format == .json {
+            // The names go in the first row where the result starts a table or replaces a header row that was read.
+            let header = output == .newTable || output == .replaceTable
+                || (json.carriesHeader && output != .appendRows && output != .none)
+            guard let parsed = script.jsonBlock(from: text, known: json.keys, includeHeader: header) else {
+                return showScriptAlert(String(localized: "Das Skript „\(script.name)“ ist fehlgeschlagen."),
+                                       String(localized: "Die Ausgabe ist kein JSON mit einer Liste aus Objekten oder Listen."))
+            }
+            rows = parsed
+        } else {
+            rows = script.block(from: text, delimiter: delimiter)
+        }
         let title = String(localized: "Skript: \(script.name)")
         switch output {
         case .none:

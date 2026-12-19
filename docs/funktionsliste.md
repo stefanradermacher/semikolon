@@ -105,7 +105,7 @@ Nach dem Vorbild von Bleistift: Skripte im Ordner `~/Library/Application Scripts
 - [x] Argumente: Pfad, Zeile, Spalte, Kopfzeile (1/0), Trennzeichen (NSUserUnixTask kennt keine Umgebungsvariablen)
 - [x] Drei Beispielskripte (Großbuchstaben, Transponieren, doppelte Zeilen entfernen)
 - [x] Schritt 2 (Build 66): Eingaben `visible` und `rows`, Ausgaben `append-rows` und `insert-column`, Abbrechen langer Läufe
-- [ ] Schritt 3: `@format json`
+- [x] Schritt 3 (Build 67): `@format json`
 - Entschieden: kein Tastaturkürzel je Skript, keine Befehlspalette
 
 ## Fenster
