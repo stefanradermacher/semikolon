@@ -28,7 +28,9 @@ Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwin
 - **Große Dateien:** auch Tabellen mit über einer Million Zeilen bleiben bedienbar.
 - **Filtern:** mehrere Bedingungen für Text, Zahlen und Datum, ohne die Datei zu ändern.
 - **Suchen und Ersetzen:** mit Treffern schon beim Tippen, auch mit regulären Ausdrücken.
-- **Spaltenwerkzeuge:** Anzahl, Minimum, Maximum, Summe, Mittelwert und alle Werte einer Spalte.
+- **Spaltenwerkzeuge:** Anzahl, Minimum, Maximum, Summe, Mittelwert, Median, Quartile, Standardabweichung und alle Werte einer Spalte; „Spalten analysieren“ liefert eine Zeile mit Kennzahlen je Spalte.
+- **Auswertung:** Pivot-Tabellen, Diagramme (Säulen, Balken, Linie, Fläche, Kreis, Streuung) als Tab, Summe, Mittelwert und Median der Auswahl in der Statusleiste.
+- **Datumsformate:** Datumswerte in ein anderes Format umwandeln, mit Vorschau.
 - **Bearbeiten:** Zeilen und Spalten einfügen, verschieben, duplizieren, teilen und verbinden, mit Widerrufen.
 - **SQL:** Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle des Fensters, markiert und widerrufbar.
 - **Skripte:** eigene Skripte in jeder Sprache (Shell, Python, Perl …) formen Auswahl, Spalten oder die ganze Tabelle um, mit CSV, TSV oder JSON; ein Schritt zum Widerrufen.

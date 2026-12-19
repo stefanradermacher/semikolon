@@ -54,7 +54,10 @@ Finden, filtern, sortieren
 • Suchen und Ersetzen mit Treffern schon beim Tippen, auch mit regulären Ausdrücken
 • Filter mit mehreren Bedingungen für Text, Zahlen und Datum
 • Sortieren mit Gespür für Zahlen, Dezimalkomma und Datumsangaben
-• Spaltenwerkzeuge mit Anzahl, Minimum, Maximum, Summe, Mittelwert und allen Werten der Spalte
+• Spaltenwerkzeuge mit Anzahl, Minimum, Maximum, Summe, Mittelwert, Median, Quartilen, Standardabweichung und allen Werten der Spalte
+• Spalten analysieren: Typ, leere Zellen, Extremwerte und Auffälligkeiten je Spalte als neue Tabelle
+• Pivot-Tabellen und Diagramme (Säulen, Balken, Linie, Fläche, Kreis, Streuung), als PNG oder PDF sichern
+• Datumsformate umwandeln, mit Vorschau
 • SQL-Seitenleiste: Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle mit Markierung und Widerrufen
 • Skripte: eigene Skripte in jeder Sprache formen Auswahl, Spalten oder die ganze Tabelle um (CSV, TSV oder JSON), in einem Schritt widerrufbar
 
@@ -118,7 +121,10 @@ Find, filter, sort
 • Find and replace with matches marked as you type, also with regular expressions
 • Filters with several conditions for text, numbers, and dates
 • Sorting that understands numbers, decimal commas, and dates
-• Column tools with count, minimum, maximum, sum, mean, and all values of the column
+• Column tools with count, minimum, maximum, sum, mean, median, quartiles, standard deviation, and all values of the column
+• Analyze columns: type, empty cells, extremes, and oddities of each column as a new table
+• Pivot tables and charts (columns, bars, line, area, pie, scatter), saved as PNG or PDF
+• Convert date formats, with a preview
 • SQL sidebar: query your tables, also several files with JOIN; INSERT, UPDATE, and DELETE change the table with marking and undo
 • Scripts: your own scripts in any language transform the selection, columns, or the whole table (CSV, TSV, or JSON), undoable in one step
 

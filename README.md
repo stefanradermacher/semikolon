@@ -30,7 +30,9 @@ A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part n
 - **Large files:** tables with more than a million rows stay usable.
 - **Filtering:** several conditions for text, numbers and dates, without changing the file.
 - **Find and replace:** with matches marked as you type, including regular expressions.
-- **Column tools:** count, minimum, maximum, sum, average and all values of a column.
+- **Column tools:** count, minimum, maximum, sum, mean, median, quartiles, standard deviation and all values of a column; “Analyze Columns” gives one row of figures per column.
+- **Analysis:** pivot tables, charts (columns, bars, line, area, pie, scatter) as a tab, sum, mean and median of the selection in the status bar.
+- **Dates:** convert dates to another format, with a preview.
 - **Editing:** insert, move, duplicate, split and join rows and columns, with undo.
 - **SQL:** query your tables, also several files at once with JOIN; INSERT, UPDATE and DELETE change the table of the window, marked and undoable.
 - **Scripts:** your own scripts in any language (shell, Python, Perl …) transform the selection, columns, or the whole table, with CSV, TSV, or JSON; one undo step.
