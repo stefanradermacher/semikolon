@@ -36,7 +36,7 @@ enum ColumnAnalysis {
         return number == number.rounded() && !value.contains(decimalComma ? "," : ".") ? .integer : .decimal
     }
 
-    private static func format(_ number: Double, decimalComma: Bool) -> String {
+    static func format(_ number: Double, decimalComma: Bool) -> String {
         let text = number.formatted(.number.grouping(.never).precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US")))
         return decimalComma ? text.replacingOccurrences(of: ".", with: ",") : text
     }

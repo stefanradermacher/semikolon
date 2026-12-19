@@ -361,7 +361,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     // MARK: Filter
 
     /// The header's names, or the column titles where there is none.
-    private var columnTitles: [String] {
+    var columnTitles: [String] {
         guard let document = csvDocument else { return [] }
         return (0..<document.columnCount).map { column in
             let name = document.hasHeaderRow ? document.cell(row: 0, column: column) : ""

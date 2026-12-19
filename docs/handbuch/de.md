@@ -132,6 +132,17 @@ Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos
 
 Wählst du mehrere Zellen aus, zeigt die Statusleiste Summe, Mittelwert und Median der Zahlen darunter.
 
+## Pivot-Tabelle
+
+„Tabelle → Pivot-Tabelle …“ fasst die Tabelle nach Werten zusammen und öffnet das Ergebnis als neue, ungesicherte Tabelle. Im Dialog wählst du:
+
+- **Zeilen** (und optional „Dann nach“): die Spalte oder zwei Spalten, deren Werte die Zeilen ergeben.
+- **Spalten:** optional eine Spalte, deren Werte zu Spaltenköpfen werden (bis zu 500 verschiedene Werte).
+- **Werte** und **Rechenart:** die Spalte, aus der gerechnet wird, und Summe, Mittelwert, Minimum, Maximum, Median oder Anzahl. Ohne Wertespalte zählt die Pivot-Tabelle Zeilen. Werte, die keine Zahlen sind, und leere Zellen zählen bei den Rechenarten nicht mit; die Anzahl zählt alles Gefüllte.
+- **Summen:** eine Gesamtspalte und eine Gesamtzeile, jeweils mit derselben Rechenart über alle Werte (der Mittelwert der Summenzeile ist also der Mittelwert aller Werte, nicht der Mittelwert der Mittelwerte).
+
+Ist ein Filter gesetzt, werden nur die Zeilen ausgewertet, die er zeigt. Zeilen und Spalten sind sortiert wie beim Sortieren, Zahlen als Zahlen. Für alles, was der Dialog nicht kann, bleibt die SQL-Seitenleiste.
+
 ## Datumsformat umwandeln
 
 „Tabelle → Datumsformat umwandeln …“ schreibt die Datumswerte der ausgewählten Zellen in einem anderen Format, zum Beispiel 31.12.2026 als 2026-12-31. Wähle die Zellen oder ganze Spalten, dann im Dialog, wie gelesen und wie geschrieben wird:

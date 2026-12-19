@@ -444,6 +444,24 @@ func checkDates() {
 }
 
 @MainActor
+func checkPivot() {
+    let names = ["Ort", "Art", "Menge"]
+    let rows = [["Köln", "A", "2"], ["Köln", "B", "3"], ["Bonn", "A", "5"], ["Köln", "A", "4"], ["Bonn", "A", ""], ["Aachen", "B", "x"]]
+    func pivot(_ rowsCols: [Int], _ columns: Int?, _ values: Int?, _ function: Pivot.Function, totals: Bool = false) -> [[String]] {
+        Pivot.build(records: rows, names: names, setup: .init(rows: rowsCols, columns: columns, values: values, function: function, totals: totals))
+    }
+    check(pivot([0], nil, nil, .count) == [["Ort", "Anzahl"], ["Aachen", "1"], ["Bonn", "2"], ["Köln", "3"]], "Pivot: Zeilen zählen", "\(pivot([0], nil, nil, .count))")
+    check(pivot([0], nil, 2, .sum) == [["Ort", "Summe – Menge"], ["Aachen", ""], ["Bonn", "5"], ["Köln", "9"]], "Pivot: Summe, Text und leer zählen nicht", "\(pivot([0], nil, 2, .sum))")
+    check(pivot([0], 1, 2, .sum) == [["Ort", "A", "B"], ["Aachen", "", ""], ["Bonn", "5", ""], ["Köln", "6", "3"]], "Pivot: Spaltenwerte als Spalten", "\(pivot([0], 1, 2, .sum))")
+    check(pivot([0], 1, 2, .sum, totals: true) == [["Ort", "A", "B", "Gesamt"], ["Aachen", "", "", ""], ["Bonn", "5", "", "5"], ["Köln", "6", "3", "9"], ["Gesamt", "11", "3", "14"]], "Pivot: Summen", "\(pivot([0], 1, 2, .sum, totals: true))")
+    check(pivot([0], nil, 2, .mean)[3] == ["Köln", "3"] && pivot([0], nil, 2, .median)[3] == ["Köln", "3"], "Pivot: Mittelwert und Median")
+    check(pivot([0], nil, 2, .maximum)[3] == ["Köln", "4"] && pivot([0], nil, 2, .minimum)[3] == ["Köln", "2"], "Pivot: Minimum und Maximum")
+    check(pivot([0, 1], nil, nil, .count).count == 5 && pivot([0, 1], nil, nil, .count)[1] == ["Aachen", "B", "1"], "Pivot: zwei Zeilenspalten")
+    check(pivot([0], nil, 2, .sum, totals: true).last == ["Gesamt", "14"], "Pivot: Gesamtzeile ohne Spalten", "\(String(describing: pivot([0], nil, 2, .sum, totals: true).last))")
+    check(pivot([1], nil, 2, .count)[1] == ["A", "3"], "Pivot: Anzahl der gefüllten Werte", "\(pivot([1], nil, 2, .count))")
+}
+
+@MainActor
 func checkScripts() {
     let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
     var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
@@ -580,6 +598,7 @@ checkScripts()
 checkStatistics()
 checkAnalysis()
 checkDates()
+checkPivot()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

@@ -4286,6 +4286,196 @@
           }
         }
       }
+    },
+    "Pivot-Tabelle …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pivot Table…"
+          }
+        }
+      }
+    },
+    "Pivot-Tabelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pivot Table"
+          }
+        }
+      }
+    },
+    "Anzahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count"
+          }
+        }
+      }
+    },
+    "Summe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sum"
+          }
+        }
+      }
+    },
+    "Gesamt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "(keine)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(none)"
+          }
+        }
+      }
+    },
+    "(Zeilen zählen)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(count rows)"
+          }
+        }
+      }
+    },
+    "Summen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totals"
+          }
+        }
+      }
+    },
+    "Zeilen:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows:"
+          }
+        }
+      }
+    },
+    "Dann nach:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then by:"
+          }
+        }
+      }
+    },
+    "Spalten:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns:"
+          }
+        }
+      }
+    },
+    "Werte:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values:"
+          }
+        }
+      }
+    },
+    "Rechenart:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Function:"
+          }
+        }
+      }
+    },
+    "Erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      }
+    },
+    "Diese Spalte hat über %lld verschiedene Werte, zu viele für Spalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This column has more than %lld distinct values, too many for columns."
+          }
+        }
+      }
+    },
+    "%lld Spalten aus den Werten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld columns from the values"
+          }
+        }
+      }
+    },
+    "Die beiden Zeilenspalten sind dieselbe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The two row columns are the same."
+          }
+        }
+      }
+    },
+    "Ausgewertet werden die Zeilen, die der Filter zeigt. Das Ergebnis öffnet sich als neue Tabelle.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rows that the filter shows are evaluated. The result opens as a new table."
+          }
+        }
+      }
+    },
+    "Das Ergebnis öffnet sich als neue Tabelle.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The result opens as a new table."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

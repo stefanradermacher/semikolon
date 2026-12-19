@@ -43,12 +43,12 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - Weggelassen: Befehlssuche (Menü „Hilfe“), eigene Tastenkürzel (Systemeinstellungen), Farbschemata
   (hell und dunkel folgen dem System)
 
-## 5. Auswertung — teilweise (Statistik, Spaltenanalyse, Eindeutige Werte gebaut; Pivot, Diagramme offen)
+## 5. Auswertung — teilweise (nur Diagramme offen)
 
 - [x] Statistik je Spalte: Median, Quartile, Standardabweichung, Varianz (Stichprobe, n − 1), häufigster Wert in den Spaltenwerkzeugen (Build 69)
 - [x] Spaltenanalyse: Tabelle → Spalten analysieren, eine Zeile je Spalte als neue Tabelle (Build 70); Summe, Mittelwert und Median der Auswahl in der Statusleiste (Build 70)
 - [x] Eindeutige Werte mit Häufigkeit: Werteliste in den Spaltenwerkzeugen (Builds 29–32); mit SQL auch `GROUP BY` und `count()` (Build 49)
-- [ ] Pivot-Tabellen
+- [x] Pivot-Tabellen: Tabelle → Pivot-Tabelle …, bis zu zwei Zeilenspalten, optional Spalten, sechs Rechenarten, Summen, Ergebnis als neue Tabelle (Build 72)
 - [ ] Diagramme
 
 ## 6. Erweiterungen — teilweise (Skripte gebaut, Formeln offen)

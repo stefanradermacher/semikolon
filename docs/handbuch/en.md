@@ -123,6 +123,17 @@ The symbol in the column header opens the tools of the column: sorting, quick fa
 
 If you select several cells, the status bar shows the sum, mean, and median of the numbers among them.
 
+## Pivot Table
+
+“Table → Pivot Table…” summarizes the table by values and opens the result as a new, unsaved table. In the dialog you choose:
+
+- **Rows** (and optionally “Then by”): the column or two columns whose values make the rows.
+- **Columns:** optionally a column whose values become column headers (up to 500 distinct values).
+- **Values** and **Function:** the column to calculate from, and sum, mean, minimum, maximum, median, or count. Without a values column the pivot table counts rows. Values that are not numbers and empty cells do not count for the functions; count counts everything that is filled.
+- **Totals:** a total column and a total row, each with the same function over all values (so the mean in the total row is the mean of all values, not the mean of the means).
+
+With a filter set, only the rows it shows are evaluated. Rows and columns are sorted as in sorting, numbers as numbers. For anything the dialog cannot do, the SQL sidebar remains.
+
 ## Converting Date Formats
 
 “Table → Convert Date Format…” writes the dates among the selected cells in another format, for example 31.12.2026 as 2026-12-31. Select the cells or whole columns, then choose in the dialog how to read and how to write:
