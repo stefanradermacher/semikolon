@@ -959,6 +959,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     /// Opens the editor on a cell; `text` replaces the content, nil keeps it.
     func beginEditing(_ position: GridPosition, replacingWith text: String? = nil) {
         commitEditing()
+        guard document?.allowsEditing != false else { return }
         select(position)
         editedPosition = selection.focus
         let field = NSTextField(string: text ?? self.text(at: editedPosition))

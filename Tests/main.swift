@@ -462,6 +462,23 @@ func checkPivot() {
 }
 
 @MainActor
+func checkReadOnly() {
+    let document = open(Data("a;b\n1;2\n3;4\n".utf8))
+    document.setReadOnly(true)
+    document.setCell(row: 1, column: 0, to: "x")
+    document.deleteRows(IndexSet(integer: 1))
+    document.insertColumns(at: 0, count: 1)
+    document.sort(inOrder: [0, 2, 1])
+    document.paste([["z"]], records: [1], columns: [0])
+    document.appendRows([["9", "9"]], actionName: "t")
+    check(written(document) == Data("a;b\n1;2\n3;4\n".utf8), "Nur lesen: nichts ändert die Tabelle")
+    check(!document.isDocumentEdited, "Nur lesen: Tabelle bleibt unverändert")
+    document.setReadOnly(false)
+    change(document) { document.setCell(row: 1, column: 0, to: "x") }
+    check(document.cell(row: 1, column: 0) == "x", "Nur lesen aus: Ändern geht wieder")
+}
+
+@MainActor
 func checkCharts() {
     let names = ["Ort", "Art", "Menge", "Preis"]
     let rows = [["Köln", "A", "2", "1,5"], ["Köln", "B", "3", "2"], ["Bonn", "A", "5", "4"], ["Köln", "A", "4", "3"], ["Aachen", "B", "1", "0,5"]]
@@ -641,6 +658,7 @@ checkAnalysis()
 checkDates()
 checkPivot()
 checkCharts()
+checkReadOnly()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

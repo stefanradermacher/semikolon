@@ -393,7 +393,8 @@ final class CellsView: NSView, NSMenuItemValidation {
     @objc func copyAsHTML(_ sender: Any?) { sheet.copySelection(as: .html) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action == #selector(paste(_:)) ? Clipboard.hasContent : true
+        if sheet.document?.isReadOnly == true, item.action == #selector(cut(_:)) || item.action == #selector(paste(_:)) { return false }
+        return item.action == #selector(paste(_:)) ? Clipboard.hasContent : true
     }
 }
 

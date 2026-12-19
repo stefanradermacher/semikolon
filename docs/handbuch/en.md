@@ -40,6 +40,10 @@ If a file starts with Excel’s line `sep=;`, Semikolon takes the delimiter from
 
 To have a double-click on a CSV or TSV file open Semikolon, choose that in the settings under “Default app”. Semikolon also offers it after a few days of use, at most twice. “Restore” gives both kinds of file back to the apps that had them before. On macOS 15 and early versions of macOS 26, this only works in the Finder: select a file, choose “File → Get Info”, choose Semikolon under “Open with”, and click “Change All…”, once for each format. Settings then describe this way instead of offering the button.
 
+## Read Only
+
+“File → Read Only” locks the table against accidental changes. Cells can then not be edited, rows and columns not inserted, deleted, moved, or sorted, and pasting, replacing, SQL changes, and scripts that would change the table are locked as well. Viewing, searching, filtering, copying, analyses, and saving to a new file stay possible. A lock in the status bar and “– Read Only” in the title show the state. Semikolon remembers the lock for each file, so it is back the next time you open it.
+
 ## Open in Text Editor
 
 “File → Open in Text Editor” shows the file as it really is, in the app that opens plain text on your Mac. With unsaved changes, Semikolon first asks whether to save.

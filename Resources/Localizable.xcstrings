@@ -4836,6 +4836,66 @@
           }
         }
       }
+    },
+    "Nur lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Only"
+          }
+        }
+      }
+    },
+    "%@ – Nur lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – Read Only"
+          }
+        }
+      }
+    },
+    "Die Tabelle ist auf „Nur lesen“ gestellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table is set to “Read Only”."
+          }
+        }
+      }
+    },
+    "Das Skript „%@“ würde sie ändern. Schalte „Nur lesen“ im Menü Ablage aus oder wähle ein Skript, das eine neue Tabelle erzeugt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script “%@” would change it. Turn off “Read Only” in the File menu, or choose a script that creates a new table."
+          }
+        }
+      }
+    },
+    "Die Tabelle ist auf „Nur lesen“ gestellt. Schalte das im Menü Ablage aus, um sie zu ändern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table is set to “Read Only”. Turn that off in the File menu to change it."
+          }
+        }
+      }
+    },
+    "Die Tabelle ist auf „Nur lesen“ gestellt (Ablage → Nur lesen).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table is set to “Read Only” (File → Read Only)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

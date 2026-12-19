@@ -41,6 +41,7 @@ enum MainMenu {
         file.addItem(item(String(localized: "Duplizieren"), #selector(CSVDocument.duplicateTable(_:))))
         file.addItem(item(String(localized: "Umbenennen …"), #selector(NSDocument.rename(_:))))
         file.addItem(item(String(localized: "Im Texteditor öffnen"), #selector(TableWindowController.openInTextEditor(_:))))
+        file.addItem(item(String(localized: "Nur lesen"), #selector(TableWindowController.toggleReadOnly(_:))))
         file.addItem(item(String(localized: "Sichtbares exportieren …"), #selector(TableWindowController.exportVisible(_:)), "e", [.command, .shift]))
         file.addItem(.separator())
         file.addItem(item(String(localized: "Papierformat …"), #selector(NSDocument.runPageLayout(_:)), "p", [.command, .shift]))

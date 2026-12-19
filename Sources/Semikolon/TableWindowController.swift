@@ -837,8 +837,34 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
         reload()
     }
 
+    @objc func toggleReadOnly(_ sender: Any?) {
+        guard let document = csvDocument else { return }
+        sheet?.commitEditing()
+        document.setReadOnly(!document.isReadOnly)
+        synchronizeWindowTitleWithDocumentName()
+        statusBar.readOnly = document.isReadOnly
+    }
+
+    override func windowTitle(forDocumentDisplayName displayName: String) -> String {
+        csvDocument?.isReadOnly == true ? String(localized: "\(displayName) – Nur lesen") : displayName
+    }
+
+    /// Commands that change the table; they are off while it is locked.
+    private static let changingActions: [Selector] = [
+        #selector(insertRowAbove(_:)), #selector(insertRowBelow(_:)), #selector(moveRowsUp(_:)), #selector(moveRowsDown(_:)),
+        #selector(deleteSelectedRows(_:)), #selector(insertColumnLeft(_:)), #selector(insertColumnRight(_:)),
+        #selector(moveColumnsLeft(_:)), #selector(moveColumnsRight(_:)), #selector(deleteSelectedColumns(_:)),
+        #selector(duplicateSelection(_:)), #selector(sortAscending(_:)), #selector(sortDescending(_:)),
+        #selector(splitSelectedColumn(_:)), #selector(joinSelectedColumns(_:)), #selector(convertDates(_:)),
+        #selector(appendFiles(_:)), #selector(discardAllChanges(_:)),
+    ]
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if csvDocument?.isReadOnly == true, let action = item.action, Self.changingActions.contains(action) { return false }
         switch item.action {
+        case #selector(toggleReadOnly(_:)):
+            item.state = csvDocument?.isReadOnly == true ? .on : .off
+            return true
         case #selector(saveWith(_:)):
             item.state = formatState(of: item) ? .on : .off
             return true
@@ -1039,6 +1065,10 @@ extension TableWindowController {
 
     /// UPDATE or DELETE found what to do; the document does it, as one step that can be undone. Many rows ask first.
     private func apply(_ edit: SQLSession.Edit, to document: CSVDocument) {
+        guard !document.isReadOnly else {
+            sqlSidebar?.show(String(localized: "Die Tabelle ist auf „Nur lesen“ gestellt. Schalte das im Menü Ablage aus, um sie zu ändern."), isError: true)
+            return
+        }
         guard edit.revision == document.revision else {
             sqlSidebar?.show(String(localized: "Die Tabelle hat sich währenddessen geändert. Führe die Anweisung noch einmal aus."), isError: true)
             return

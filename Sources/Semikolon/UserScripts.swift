@@ -414,6 +414,10 @@ extension TableWindowController {
         guard let url = sender.representedObject as? URL, let document = csvDocument, let sheet else { return }
         sheet.commitEditing()
         let script = UserScript(url: url)
+        if document.isReadOnly, ![UserScript.Output.copy, .newTable, .none].contains(script.output) {
+            return showScriptAlert(String(localized: "Die Tabelle ist auf „Nur lesen“ gestellt."),
+                                   String(localized: "Das Skript „\(script.name)“ würde sie ändern. Schalte „Nur lesen“ im Menü Ablage aus oder wähle ein Skript, das eine neue Tabelle erzeugt."))
+        }
         let delimiter = script.delimiter(of: document)
         let block = sheet.scriptBlock(for: script.input)
         var json = UserScript.JSONContext(keys: nil, carriesHeader: false)

@@ -34,6 +34,7 @@ Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwin
 - **Bearbeiten:** Zeilen und Spalten einfügen, verschieben, duplizieren, teilen und verbinden, mit Widerrufen.
 - **SQL:** Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle des Fensters, markiert und widerrufbar.
 - **Skripte:** eigene Skripte in jeder Sprache (Shell, Python, Perl …) formen Auswahl, Spalten oder die ganze Tabelle um, mit CSV, TSV oder JSON; ein Schritt zum Widerrufen.
+- **Nur lesen:** eine Tabelle gegen versehentliches Ändern sperren, je Datei gemerkt.
 - **Fehlerhinweise:** ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen.
 - **Teilen und anhängen:** Dateien nach Zeilenzahl oder Spaltenwerten teilen und wieder anhängen.
 

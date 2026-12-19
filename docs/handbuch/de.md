@@ -53,6 +53,10 @@ Damit ein Doppelklick auf eine CSV- oder TSV-Datei Semikolon öffnet, legst du d
 
 „Ablage → Im Texteditor öffnen“ zeigt die Datei, wie sie wirklich aussieht, in der App, die auf deinem Mac reinen Text öffnet. Bei ungesicherten Änderungen fragt Semikolon vorher, ob es sichern soll.
 
+## Nur lesen
+
+„Ablage → Nur lesen“ sperrt die Tabelle gegen versehentliches Ändern. Dann lassen sich Zellen nicht bearbeiten, Zeilen und Spalten nicht einfügen, löschen, verschieben oder sortieren, und auch Einsetzen, Ersetzen, SQL-Änderungen und Skripte, die die Tabelle ändern würden, sind gesperrt. Ansehen, Suchen, Filtern, Kopieren, Auswertungen und das Sichern in eine neue Datei bleiben möglich. Ein Schloss in der Statusleiste und „– Nur lesen“ im Titel zeigen den Zustand. Semikolon merkt sich die Sperre je Datei; beim nächsten Öffnen ist sie wieder da.
+
 ## Sichern und Änderungen von außen
 
 Semikolon schreibt zurück, was es gelesen hat: Zeilen, die du nicht änderst, bleiben Zeichen für Zeichen gleich, mit ihren Anführungszeichen und Zeilenenden, auch wenn du sie verschiebst oder sortierst. In geänderten Zeilen setzt Semikolon Anführungszeichen dort, wo sie nötig sind, und in Spalten, die durchgehend welche hatten.

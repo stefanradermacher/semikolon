@@ -41,6 +41,25 @@ final class CSVDocument: NSDocument {
     private(set) var hasHeaderRow = true
     private static let noHeaderFilesKey = "NoHeaderRowFiles"
 
+    /// Whether the table is locked against changes: a matter of display, remembered per file path like the
+    /// header row. Reading, searching, filtering and saving a copy stay possible.
+    private(set) var isReadOnly = false
+    private static let readOnlyFilesKey = "ReadOnlyFiles"
+
+    func setReadOnly(_ on: Bool) {
+        isReadOnly = on
+        guard let path = fileURL?.path else { return }
+        var files = Set(UserDefaults.standard.stringArray(forKey: Self.readOnlyFilesKey) ?? [])
+        if on { files.insert(path) } else { files.remove(path) }
+        UserDefaults.standard.set(files.sorted(), forKey: Self.readOnlyFilesKey)
+    }
+
+    /// False, with a beep, while the table is locked.
+    var allowsEditing: Bool {
+        if isReadOnly { NSSound.beep() }
+        return !isReadOnly
+    }
+
     func setHeaderRow(_ on: Bool) {
         hasHeaderRow = on
         guard let path = fileURL?.path else { return }
@@ -111,6 +130,7 @@ final class CSVDocument: NSDocument {
             throw error
         }
         hasHeaderRow = !(UserDefaults.standard.stringArray(forKey: Self.noHeaderFilesKey) ?? []).contains(url.path)
+        isReadOnly = (UserDefaults.standard.stringArray(forKey: Self.readOnlyFilesKey) ?? []).contains(url.path)
     }
 
     private func closeProgress() {
@@ -220,6 +240,7 @@ final class CSVDocument: NSDocument {
 
     /// Writes a cell; one beyond the data makes the table grow to it.
     func setCell(row: Int, column: Int, to value: String) {
+        guard allowsEditing else { return }
         guard cell(row: row, column: column) != value else { return }
         let name = String(localized: "Zelle ändern")
         if row >= rows.count || column >= columnCount {
@@ -254,6 +275,7 @@ final class CSVDocument: NSDocument {
 
     /// Empties the cells where the records and columns cross, as one undo step.
     func clear(records: IndexSet, columns: IndexSet) {
+        guard allowsEditing else { return }
         var new = rows
         for row in records where row < new.count {
             for column in columns where column < new[row].count { new[row][column] = "" }
@@ -265,6 +287,7 @@ final class CSVDocument: NSDocument {
     /// Writes a block into these records and columns, one for each of its lines and values; a single
     /// value fills all of them. The table grows as far as needed.
     func paste(_ block: [[String]], records: [Int], columns: [Int], actionName: String = String(localized: "Einsetzen")) {
+        guard allowsEditing else { return }
         guard !block.isEmpty, let bottom = records.max(), let right = columns.max(), let top = records.min(),
               let left = columns.min() else { return }
         let fills = block.count == 1 && block[0].count == 1
@@ -292,6 +315,7 @@ final class CSVDocument: NSDocument {
 
     /// Replaces the whole table, which may come out with other rows and columns; one undo step.
     func replaceTable(_ block: [[String]], actionName: String) {
+        guard allowsEditing else { return }
         guard !block.isEmpty, block != rows else { return }
         let width = max(1, block.map(\.count).max() ?? 1)
         let columns: IndexChange = width > columnCount ? .inserted(IndexSet(integersIn: columnCount..<width))
@@ -301,6 +325,7 @@ final class CSVDocument: NSDocument {
 
     /// Writes many cells that exist, as one undo step.
     func write(_ cells: [(record: Int, column: Int, value: String)], actionName: String) {
+        guard allowsEditing else { return }
         var new = rows
         for cell in cells where cell.record < new.count && cell.column < new[cell.record].count {
             new[cell.record][cell.column] = cell.value
@@ -358,6 +383,7 @@ final class CSVDocument: NSDocument {
 
     /// Puts cells of these records and columns back as they were in the file.
     func restoreOriginals(records: [Int], columns: [Int]) {
+        guard allowsEditing else { return }
         var cells: [(record: Int, column: Int, value: String)] = []
         for record in records {
             for column in columns {
@@ -371,6 +397,7 @@ final class CSVDocument: NSDocument {
 
     /// Puts every changed cell of these records back; rows that are new stay.
     func restoreOriginals(inRecords records: [Int]) {
+        guard allowsEditing else { return }
         guard let first = records.min(), let last = records.max() else { return }
         let wanted = Set(records)
         put(changes.edits(in: rows, records: first..<last + 1).filter { wanted.contains($0.record) })
@@ -388,6 +415,7 @@ final class CSVDocument: NSDocument {
 
     /// The table as it was in the file, with one undo step to get back.
     func discardAllChanges() {
+        guard allowsEditing else { return }
         guard !changes.summary(of: rows).isEmpty else { return }
         let target = changes.original
         let width = max(1, target.map(\.count).max() ?? 1)
@@ -553,6 +581,7 @@ final class CSVDocument: NSDocument {
     }
 
     func insertRows(at index: Int, count: Int) {
+        guard allowsEditing else { return }
         guard count > 0 else { return }
         let index = min(max(index, 0), rows.count)
         var new = rows
@@ -564,6 +593,7 @@ final class CSVDocument: NSDocument {
 
     /// Puts new rows at the end of the table, as one undo step.
     func appendRows(_ added: [[String]], actionName: String) {
+        guard allowsEditing else { return }
         guard !added.isEmpty else { return }
         let index = rows.count
         let width = max(columnCount, added.map(\.count).max() ?? 0)
@@ -575,6 +605,7 @@ final class CSVDocument: NSDocument {
     }
 
     func deleteRows(_ indexes: IndexSet, actionName: String = String(localized: "Zeilen löschen")) {
+        guard allowsEditing else { return }
         guard !indexes.isEmpty else { return }
         var new = rows
         for index in indexes.reversed() where index < new.count { new.remove(at: index) }
@@ -583,6 +614,7 @@ final class CSVDocument: NSDocument {
     }
 
     func insertColumns(at index: Int, count: Int) {
+        guard allowsEditing else { return }
         guard count > 0 else { return }
         let index = min(max(index, 0), columnCount)
         let added = IndexSet(integersIn: index..<index + count)
@@ -597,6 +629,7 @@ final class CSVDocument: NSDocument {
     }
 
     func deleteColumns(_ indexes: IndexSet) {
+        guard allowsEditing else { return }
         guard !indexes.isEmpty else { return }
         let positions = (0..<columnCount).map { indexes.contains($0) ? nil : $0 - indexes.count(in: 0..<$0) }
         changeColumns(String(localized: "Spalten löschen"), positions: positions, change: .removed(indexes), select: nil) { [unowned self] in
@@ -633,6 +666,7 @@ final class CSVDocument: NSDocument {
 
     /// Puts the rows down before record `destination`, as one block.
     func moveRows(_ indexes: IndexSet, to destination: Int) {
+        guard allowsEditing else { return }
         guard !indexes.isEmpty else { return }
         let order = order(of: rows.count, moving: indexes, to: destination)
         guard order != Array(rows.indices) else { return }
@@ -642,6 +676,7 @@ final class CSVDocument: NSDocument {
     }
 
     func moveColumns(_ indexes: IndexSet, to destination: Int) {
+        guard allowsEditing else { return }
         guard !indexes.isEmpty else { return }
         let order = order(of: columnCount, moving: indexes, to: destination)
         guard order != Array(0..<columnCount) else { return }
@@ -654,6 +689,7 @@ final class CSVDocument: NSDocument {
 
     /// Copies of the rows, right after the last of them.
     func duplicateRows(_ indexes: IndexSet) {
+        guard allowsEditing else { return }
         guard let last = indexes.last else { return }
         var new = rows
         new.insert(contentsOf: indexes.map { rows[$0] }, at: last + 1)
@@ -663,6 +699,7 @@ final class CSVDocument: NSDocument {
     }
 
     func duplicateColumns(_ indexes: IndexSet) {
+        guard allowsEditing else { return }
         guard let last = indexes.last else { return }
         var order = Array(0..<columnCount)
         order.insert(contentsOf: indexes, at: last + 1)
@@ -677,6 +714,7 @@ final class CSVDocument: NSDocument {
 
     /// Rearranges the records below the header by the values of one column.
     func sort(by column: Int, ascending: Bool) {
+        guard allowsEditing else { return }
         guard let values = sortValues(of: column) else { return }
         sort(inOrder: CellValue.order(of: values, ascending: ascending))
     }
@@ -690,6 +728,7 @@ final class CSVDocument: NSDocument {
 
     /// Puts the records below the header into this order.
     func sort(inOrder order: [Int]) {
+        guard allowsEditing else { return }
         let first = hasHeaderRow ? 1 : 0
         guard order.count == rows.count - first, order != Array(order.indices) else { return }
         apply(Array(rows[..<first]) + order.map { rows[first + $0] }, actionName: String(localized: "Sortieren"),
@@ -710,6 +749,7 @@ final class CSVDocument: NSDocument {
     /// Puts the parts of every value into columns of their own, as many as the longest value needs.
     /// The header is not split; the new columns are numbered after it.
     func splitColumn(_ column: Int, by separator: String) {
+        guard allowsEditing else { return }
         guard !separator.isEmpty, column < columnCount else { return }
         let first = hasHeaderRow ? 1 : 0
         let width = rows.dropFirst(first).reduce(1) { width, record in
@@ -738,6 +778,7 @@ final class CSVDocument: NSDocument {
 
     /// Joins the columns into the first of them.
     func joinColumns(_ indexes: IndexSet, with separator: String) {
+        guard allowsEditing else { return }
         guard indexes.count > 1, let target = indexes.first else { return }
         let removed = indexes.subtracting([target])
         let positions = (0..<columnCount).map { indexes.contains($0) ? nil : $0 - removed.count(in: 0..<$0) }
@@ -789,6 +830,7 @@ final class CSVDocument: NSDocument {
     }
 
     func append(_ files: [[[String]]]) {
+        guard allowsEditing else { return }
         let new = SplitAndMerge.merge(rows, with: files, header: hasHeaderRow)
         guard new != rows else { return }
         let width = new.map(\.count).max() ?? 1

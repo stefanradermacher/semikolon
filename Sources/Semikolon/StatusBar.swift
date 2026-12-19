@@ -28,6 +28,13 @@ final class StatusBar: NSView {
     private let lineEnding = StatusBar.button()
     private let sql = NSButton(title: "", target: nil, action: #selector(TableWindowController.toggleSQLSidebar(_:)))
 
+    private let lock = NSImageView()
+
+    /// Whether the table is locked against changes; a lock then shows beside the format.
+    var readOnly = false {
+        didSet { lock.isHidden = !readOnly }
+    }
+
     /// Whether the SQL sidebar is open; the symbol is then colored.
     var sqlShown = false {
         didSet { sql.contentTintColor = sqlShown ? .controlAccentColor : .secondaryLabelColor }
@@ -55,7 +62,11 @@ final class StatusBar: NSView {
         sql.isBordered = false
         sql.contentTintColor = .secondaryLabelColor
         sql.toolTip = String(localized: "SQL-Seitenleiste ein- oder ausblenden (⌥⌘S)")
-        let right = NSStackView(views: [delimiter, encoding, lineEnding, sql])
+        lock.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: String(localized: "Nur lesen"))
+        lock.contentTintColor = .secondaryLabelColor
+        lock.toolTip = String(localized: "Die Tabelle ist auf „Nur lesen“ gestellt (Ablage → Nur lesen).")
+        lock.isHidden = true
+        let right = NSStackView(views: [lock, delimiter, encoding, lineEnding, sql])
         for button in [delimiter, encoding, lineEnding] {
             button.target = self
             button.action = #selector(choose(_:))
@@ -134,5 +145,6 @@ final class StatusBar: NSView {
         show(String(localized: "Trennzeichen: \(document.delimiterName)"), on: delimiter)
         show(document.encodingName, on: encoding)
         show(document.lineEndingName, on: lineEnding)
+        readOnly = document.isReadOnly
     }
 }
