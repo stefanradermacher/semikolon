@@ -385,6 +385,22 @@ func checkSQL() {
 }
 
 @MainActor
+func checkStatistics() {
+    let odd = NumberStatistics([3, 1, 2, 10, 4])!
+    check(odd.median == 3 && odd.sum == 20 && odd.mean == 4 && odd.count == 5, "Median, Summe, Mittelwert (ungerade Zahl)")
+    check(odd.firstQuartile == 2 && odd.thirdQuartile == 4, "Quartile wie QUARTILE.INC", "\(odd.firstQuartile) \(odd.thirdQuartile)")
+    check(abs(odd.variance! - 12.5) < 1e-9 && abs(odd.standardDeviation! - 12.5.squareRoot()) < 1e-9, "Varianz der Stichprobe (n−1)", "\(odd.variance!)")
+    let even = NumberStatistics([1, 2, 3, 4])!
+    check(even.median == 2.5 && even.firstQuartile == 1.75, "Median bei gerader Zahl", "\(even.median)")
+    let weighted = NumberStatistics([(value: 1, count: 3), (value: 10, count: 1)])!
+    check(weighted.median == 1 && weighted.count == 4 && weighted.sum == 13, "Gewichtete Werte wie einzeln")
+    check(NumberStatistics([5])!.variance == nil && NumberStatistics([Double]()) == nil, "Eine Zahl hat keine Streuung, keine Zahl keine Kennzahlen")
+    let summary = ColumnSummary(["1,5", "2,5", "", "2,5", "10"])
+    check(summary.statistics?.median == 2.5 && summary.mode?.value == "2,5" && summary.mode?.count == 2, "Spaltenkennzahlen mit Dezimalkomma", "\(String(describing: summary.statistics?.median))")
+    check(ColumnSummary(["a", "b", "a"]).statistics == nil && ColumnSummary(["a", "b"]).mode == nil, "Text ohne Zahlenkennzahlen, Modus erst ab zwei")
+}
+
+@MainActor
 func checkScripts() {
     let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
     var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
@@ -518,6 +534,7 @@ checkCompletion()
 checkErrors()
 checkInsertion()
 checkScripts()
+checkStatistics()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

@@ -24,6 +24,10 @@ struct ColumnSummary {
     let minimum, maximum: String?
     /// Only for numbers.
     let sum, mean: Double?
+    /// Median, quartiles, and spread; only for numbers.
+    let statistics: NumberStatistics?
+    /// The value that occurs most often (the first of them if several), if it occurs more than once.
+    let mode: (value: String, count: Int)?
 
     var distinct: Int { values.count - (empty > 0 ? 1 : 0) }
 
@@ -42,15 +46,19 @@ struct ColumnSummary {
         maximum = sorted.last?.value
         let decimalComma = CellValue.usesDecimalComma(keys)
         var sum = 0.0, numeric = !sorted.isEmpty
+        var numbers: [(value: Double, count: Int)] = []
         for entry in sorted {
             guard let number = CellValue.number(entry.value, decimalComma: decimalComma) else {
                 numeric = false
                 break
             }
             sum += number * Double(entry.count)
+            numbers.append((number, entry.count))
         }
         self.sum = numeric ? sum : nil
         mean = numeric ? sum / Double(total - empty) : nil
+        statistics = numeric ? NumberStatistics(numbers) : nil
+        mode = sorted.max { $0.count < $1.count }.flatMap { $0.count > 1 ? $0 : nil }
         if empty > 0 { sorted.append(("", empty)) }
         values = sorted
     }

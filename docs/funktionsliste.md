@@ -45,7 +45,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 
 ## 5. Auswertung — teilweise (Eindeutige Werte)
 
-- [ ] Statistik (Mittelwert, Median, Varianz …); bis dahin per SQL (`avg()`, `sum()`, `min()`, `max()`) oder Skript
+- [x] Statistik je Spalte: Median, Quartile, Standardabweichung, Varianz (Stichprobe, n − 1), häufigster Wert in den Spaltenwerkzeugen (Build 69)
 - [ ] Spaltenanalyse (Datentypen, leere Zellen)
 - [x] Eindeutige Werte mit Häufigkeit: Werteliste in den Spaltenwerkzeugen (Builds 29–32); mit SQL auch `GROUP BY` und `count()` (Build 49)
 - [ ] Pivot-Tabellen

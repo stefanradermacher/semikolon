@@ -115,7 +115,7 @@ A double-click on the column number sorts by that column, another one in the oth
 
 ## Column Tools
 
-The symbol in the column header opens the tools of the column: sorting, quick facts such as count, empty and distinct values, minimum, maximum, sum, and mean, and a list of all values to choose from for filtering.
+The symbol in the column header opens the tools of the column: sorting, quick facts such as count, empty and distinct values, minimum, maximum, sum, and mean, for numbers also median, quartiles, standard deviation, and variance (as a sample, divided by n − 1) and the most frequent value, and a list of all values to choose from for filtering.
 
 ## Saving Only What Is Visible
 

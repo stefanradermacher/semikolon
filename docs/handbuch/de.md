@@ -124,7 +124,7 @@ Ein Doppelklick auf die Spaltennummer sortiert nach dieser Spalte, ein weiterer 
 
 ## Spaltenwerkzeuge
 
-Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos wie Anzahl, leere und verschiedene Werte, Minimum, Maximum, Summe und Mittelwert, und eine Liste aller Werte, aus der du zum Filtern auswählst.
+Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos wie Anzahl, leere und verschiedene Werte, Minimum, Maximum, Summe und Mittelwert, bei Zahlen auch Median, Quartile, Standardabweichung und Varianz (als Stichprobe, geteilt durch n − 1) und der häufigste Wert, und eine Liste aller Werte, aus der du zum Filtern auswählst.
 
 ## Nur das Sichtbare sichern
 

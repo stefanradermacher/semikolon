@@ -3766,6 +3766,56 @@
           }
         }
       }
+    },
+    "Median:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Median:"
+          }
+        }
+      }
+    },
+    "Quartile:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quartiles:"
+          }
+        }
+      }
+    },
+    "Standardabweichung:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard deviation:"
+          }
+        }
+      }
+    },
+    "Varianz:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variance:"
+          }
+        }
+      }
+    },
+    "Häufigster Wert:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most frequent:"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

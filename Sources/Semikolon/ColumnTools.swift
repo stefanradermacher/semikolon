@@ -156,6 +156,17 @@ final class ColumnToolsController: NSViewController, NSTableViewDataSource, NSTa
             let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
             row(String(localized: "Summe:"), sum.formatted(style))
             row(String(localized: "Mittelwert:"), mean.formatted(style))
+            if let statistics = summary.statistics {
+                row(String(localized: "Median:"), statistics.median.formatted(style))
+                row(String(localized: "Quartile:"), "\(statistics.firstQuartile.formatted(style)) · \(statistics.thirdQuartile.formatted(style))")
+                if let deviation = statistics.standardDeviation, let variance = statistics.variance {
+                    row(String(localized: "Standardabweichung:"), deviation.formatted(style))
+                    row(String(localized: "Varianz:"), variance.formatted(style))
+                }
+            }
+        }
+        if let mode = summary.mode {
+            row(String(localized: "Häufigster Wert:"), "\(mode.value) (\(mode.count.formatted())×)")
         }
         figures.column(at: 0).xPlacement = .trailing
         figures.rowSpacing = 3
