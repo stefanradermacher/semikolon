@@ -423,6 +423,27 @@ func checkAnalysis() {
 }
 
 @MainActor
+func checkDates() {
+    func conv(_ text: String, _ order: DateConversion.Order = .automatic, _ preset: DateConversion.Preset = .iso, keepTime: Bool = true) -> String? {
+        DateConversion.convert(text, order: order, pattern: preset.pattern, keepTime: keepTime, preset: preset)
+    }
+    check(conv("31.12.2026") == "2026-12-31", "Deutsch nach ISO", conv("31.12.2026") ?? "nil")
+    check(conv("2026-12-31", .automatic, .german) == "31.12.2026", "ISO nach Deutsch")
+    check(conv("12/31/2026", .automatic, .german) == "31.12.2026", "Amerikanisch nach Deutsch")
+    check(conv("01/02/2026") == "2026-01-02" && conv("01/02/2026", .dayFirst) == "2026-02-01", "Reihenfolge bei Schrägstrich wählbar")
+    check(conv("1.2.26") == "2026-02-01" && conv("1.2.70") == "1970-02-01", "Zweistelliges Jahr")
+    check(conv("31-12-2026") == "2026-12-31" && conv("2026/12/31") == "2026-12-31", "Bindestrich und Schrägstrich")
+    check(conv("29.02.2026") == nil && conv("29.02.2028") == "2028-02-29", "Schaltjahr geprüft")
+    check(conv("31.04.2026") == nil && conv("13/13/2026") == nil, "Ungültige Daten bleiben")
+    check(conv("31.12.2026 14:05") == "2026-12-31T14:05" && conv("31.12.2026 14:05:09", .automatic, .german) == "31.12.2026 14:05:09", "Uhrzeit bleibt, Sekunden nur wenn da")
+    check(conv("31.12.2026 14:05", .automatic, .iso, keepTime: false) == "2026-12-31", "Uhrzeit weglassen")
+    check(conv("2026-12-31T14:05:09Z") == nil && conv("2026-12-31 14:05+01:00") == nil, "Zeitzone: unverändert lassen")
+    check(conv("abc") == nil && conv("") == nil && conv("1.2") == nil && conv("12.5.20267") == nil, "Kein Datum")
+    check(conv("5.1.2026", .automatic, .american) == "01/05/2026" && conv("5.1.2026", .automatic, .british) == "05/01/2026", "Amerikanisch und britisch")
+    check(DateConversion.format(.init(year: 2026, month: 3, day: 4), pattern: "d.M.yy", keepTime: false, preset: nil) == "4.3.26", "Eigenes Muster")
+}
+
+@MainActor
 func checkScripts() {
     let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
     var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
@@ -558,6 +579,7 @@ checkInsertion()
 checkScripts()
 checkStatistics()
 checkAnalysis()
+checkDates()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

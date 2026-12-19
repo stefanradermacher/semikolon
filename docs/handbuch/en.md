@@ -123,6 +123,16 @@ The symbol in the column header opens the tools of the column: sorting, quick fa
 
 If you select several cells, the status bar shows the sum, mean, and median of the numbers among them.
 
+## Converting Date Formats
+
+“Table → Convert Date Format…” writes the dates among the selected cells in another format, for example 31.12.2026 as 2026-12-31. Select the cells or whole columns, then choose in the dialog how to read and how to write:
+
+- **Read as:** “Automatic” recognizes 31.12.2026, 2026-12-31, and 12/31/2026 (with slashes the month comes first). For values such as 01/02/2026, “Day before month” or “Month before day” says what is meant. Two-digit years below 70 count as 20xx, the others as 19xx.
+- **Write as:** ISO 8601, German, American, British, written out (“December 31, 2026”), or a custom pattern of letters such as yyyy, MM, dd, HH, mm, and ss (for example d.M.yy).
+- **Time:** If the value had a time, it is kept (with seconds only if there were any), or dropped.
+
+The preview shows some values before and after and how many can be read. Whatever is not a valid date (such as 29.02.2026) stays as it is, and so do values with a time zone, so that nothing is lost. The conversion is one step that ⌘Z takes back.
+
 ## Saving Only What Is Visible
 
 “File → Export Visible…” (⇧⌘E) writes the result of filter and hidden columns to a new file.

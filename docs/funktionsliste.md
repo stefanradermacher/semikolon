@@ -70,12 +70,12 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Markdown- und HTML-Tabellen kopieren und einsetzen
 - Weggelassen: eigener strenger RFC-4180-Modus (der Hinweisbalken nennt Verstöße), Löschen (Finder)
 
-## 8. Datenwerkzeuge — teilweise (über Skripte und SQL)
+## 8. Datenwerkzeuge — teilweise (über Skripte, SQL und eigene Befehle)
 
 - [ ] Mehrzeilige Zellen
 - [ ] Spalten vergleichen und abgleichen (ein JOIN in der SQL-Seitenleiste deckt vieles ab)
 - [ ] Spalten nachschlagen (geht schon per SQL-JOIN über zwei Dateien)
-- [ ] Datums- und Zeitformate umwandeln
+- [x] Datums- und Zeitformate umwandeln: Tabelle → Datumsformat umwandeln …, mit Vorschau, Lesereihenfolge, Zielformaten und eigenem Muster (Build 71)
 - [x] Transponieren: Beispielskript „Transponieren“ (Build 65), kein eigener Menübefehl
 - [x] Groß- und Kleinschreibung ändern: Beispielskript „Spalte in Großbuchstaben“ (Build 65), in SQL `upper()` und `lower()`; kein eigener Menübefehl
 

@@ -132,6 +132,16 @@ Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos
 
 Wählst du mehrere Zellen aus, zeigt die Statusleiste Summe, Mittelwert und Median der Zahlen darunter.
 
+## Datumsformat umwandeln
+
+„Tabelle → Datumsformat umwandeln …“ schreibt die Datumswerte der ausgewählten Zellen in einem anderen Format, zum Beispiel 31.12.2026 als 2026-12-31. Wähle die Zellen oder ganze Spalten, dann im Dialog, wie gelesen und wie geschrieben wird:
+
+- **Lesen als:** „Automatisch“ erkennt 31.12.2026, 2026-12-31 und 12/31/2026 (mit Schrägstrich steht der Monat vorn). Bei Werten wie 01/02/2026 legst du mit „Tag vor Monat“ oder „Monat vor Tag“ fest, was gemeint ist. Zweistellige Jahre unter 70 gelten als 20xx, die übrigen als 19xx.
+- **Schreiben als:** ISO 8601, deutsch, amerikanisch, britisch, ausgeschrieben („31. Dezember 2026“) oder ein eigenes Muster aus Buchstaben wie yyyy, MM, dd, HH, mm und ss (zum Beispiel d.M.yy).
+- **Uhrzeit:** Hatte der Wert eine Uhrzeit, bleibt sie erhalten (mit Sekunden nur, wenn es welche gab), oder sie fällt weg.
+
+Die Vorschau zeigt einige Werte vorher und nachher und wie viele sich lesen lassen. Was kein gültiges Datum ist (etwa 29.02.2026), bleibt unverändert, ebenso Werte mit Zeitzone, damit nichts verloren geht. Umgewandelt wird in einem Schritt, den ⌘Z zurücknimmt.
+
 ## Nur das Sichtbare sichern
 
 „Ablage → Sichtbares exportieren …“ (⇧⌘E) schreibt das Ergebnis von Filter und ausgeblendeten Spalten in eine neue Datei.

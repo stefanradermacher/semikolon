@@ -4066,6 +4066,226 @@
           }
         }
       }
+    },
+    "Datumsformat umwandeln …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Date Format…"
+          }
+        }
+      }
+    },
+    "Datumsformat umwandeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert Date Format"
+          }
+        }
+      }
+    },
+    "Umgewandelt werden die Datumswerte der ausgewählten Zellen. Alles andere bleibt, wie es ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The dates among the selected cells are converted. Everything else stays as it is."
+          }
+        }
+      }
+    },
+    "Umwandeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert"
+          }
+        }
+      }
+    },
+    "Lesen als:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read as:"
+          }
+        }
+      }
+    },
+    "Schreiben als:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write as:"
+          }
+        }
+      }
+    },
+    "Vorschau:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview:"
+          }
+        }
+      }
+    },
+    "Uhrzeit behalten, wenn es eine gibt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the time, if there is one"
+          }
+        }
+      }
+    },
+    "Automatisch (31.12.2026, 2026-12-31, 12/31/2026)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic (31.12.2026, 2026-12-31, 12/31/2026)"
+          }
+        }
+      }
+    },
+    "Tag vor Monat (auch 31/12/2026)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day before month (also 31/12/2026)"
+          }
+        }
+      }
+    },
+    "Monat vor Tag (auch 12.31.2026)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month before day (also 12.31.2026)"
+          }
+        }
+      }
+    },
+    "Eigenes Muster:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom pattern:"
+          }
+        }
+      }
+    },
+    "Keine Werte ausgewählt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No values selected."
+          }
+        }
+      }
+    },
+    "Kein Wert lässt sich als Datum lesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No value can be read as a date."
+          }
+        }
+      }
+    },
+    "%lld von %lld Werten lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld values readable"
+          }
+        }
+      }
+    },
+    "bleibt unverändert, zum Beispiel: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stays as it is, for example: %@"
+          }
+        }
+      }
+    },
+    "Jahr-Monat-Tag (ISO 8601)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year-month-day (ISO 8601)"
+          }
+        }
+      }
+    },
+    "Tag.Monat.Jahr (deutsch)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day.month.year (German)"
+          }
+        }
+      }
+    },
+    "Monat/Tag/Jahr (amerikanisch)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month/day/year (American)"
+          }
+        }
+      }
+    },
+    "Tag/Monat/Jahr (britisch)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day/month/year (British)"
+          }
+        }
+      }
+    },
+    "Ausgeschrieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written out"
+          }
+        }
+      }
+    },
+    "31. Dezember 2026": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "December 31, 2026"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
