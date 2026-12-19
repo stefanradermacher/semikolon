@@ -117,6 +117,12 @@ A double-click on the column number sorts by that column, another one in the oth
 
 The symbol in the column header opens the tools of the column: sorting, quick facts such as count, empty and distinct values, minimum, maximum, sum, and mean, for numbers also median, quartiles, standard deviation, and variance (as a sample, divided by n − 1) and the most frequent value, and a list of all values to choose from for filtering.
 
+## Analyzing Columns
+
+“Table → Analyze Columns” creates a row for each column and opens them as a new, unsaved table that you can sort, filter, copy, or save. It shows the type (integer, decimal number, date, text, mixed, or empty), how many cells are filled and empty, the distinct values, minimum, maximum, mean, and median for numbers, the shortest and longest length of the values, and notes: text among numbers, values with spaces at the edge, an empty column, only one value, or all values distinct (probably a key). Nothing is reinterpreted: a column of postal codes such as 01067 stays text.
+
+If you select several cells, the status bar shows the sum, mean, and median of the numbers among them.
+
 ## Saving Only What Is Visible
 
 “File → Export Visible…” (⇧⌘E) writes the result of filter and hidden columns to a new file.

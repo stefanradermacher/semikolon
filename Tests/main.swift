@@ -401,6 +401,28 @@ func checkStatistics() {
 }
 
 @MainActor
+func checkAnalysis() {
+    let number = ColumnAnalysis.row(name: "Menge", cells: ["2", "5", "", "5", "11"])
+    check(number[1] == "Ganzzahl" && number[2] == "4" && number[3] == "1" && number[4] == "20", "Spaltenanalyse: Ganzzahl, gefüllt, leer", "\(number)")
+    check(number[6] == "2" && number[7] == "11" && number[8] == "5,75" || number[8] == "5.75", "Spaltenanalyse: Minimum, Maximum, Mittelwert", "\(number)")
+    check(number[9] == "5" && number[10] == "1" && number[11] == "2", "Spaltenanalyse: Median, Längen", "\(number)")
+    let zip = ColumnAnalysis.row(name: "PLZ", cells: ["01067", "01069", "04109"])
+    check(zip[1] == "Text" && zip[8] == "", "Postleitzahlen bleiben Text", "\(zip)")
+    let someZip = ColumnAnalysis.row(name: "PLZ", cells: ["01067", "50667", "50668"])
+    check(someZip[1] == "gemischt" && someZip[8] == "", "Gemischte Postleitzahlen: kein Mittelwert", "\(someZip)")
+    let mixed = ColumnAnalysis.row(name: "x", cells: ["1", "2", "drei", " 4"])
+    check(mixed[1] == "gemischt" && mixed[12].contains("Text"), "Zahlen mit Text gemischt gemeldet", "\(mixed)")
+    check(mixed[12].contains("Leerzeichen"), "Leerzeichen am Rand gemeldet", mixed[12])
+    check(ColumnAnalysis.row(name: "d", cells: ["2026-12-31", "2026-01-02"])[1] == "Datum", "Datumsspalte erkannt")
+    check(ColumnAnalysis.row(name: "d", cells: ["1,5", "2,25"])[1] == "Dezimalzahl", "Dezimalzahl erkannt")
+    let empty = ColumnAnalysis.row(name: "e", cells: ["", ""])
+    check(empty[1] == "leer" && empty[4] == "100" && empty[10] == "", "Leere Spalte", "\(empty)")
+    check(ColumnAnalysis.row(name: "k", cells: ["a", "b", "c"])[12].contains("alle Werte verschieden"), "Schlüsselspalte erkannt")
+    let all = ColumnAnalysis.rows(names: ["a", "b"], table: [["h1", "h2"], ["1", "x"], ["2", "y"]], skipping: 1) { _ in }
+    check(all.count == 2 && all[0][1] == "Ganzzahl" && all[1][1] == "Text", "Alle Spalten, Kopfzeile übersprungen", "\(all)")
+}
+
+@MainActor
 func checkScripts() {
     let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
     var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
@@ -535,6 +557,7 @@ checkErrors()
 checkInsertion()
 checkScripts()
 checkStatistics()
+checkAnalysis()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

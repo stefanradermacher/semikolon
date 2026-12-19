@@ -126,6 +126,12 @@ Ein Doppelklick auf die Spaltennummer sortiert nach dieser Spalte, ein weiterer 
 
 Das Symbol im Spaltenkopf öffnet die Werkzeuge der Spalte: Sortieren, Kurzinfos wie Anzahl, leere und verschiedene Werte, Minimum, Maximum, Summe und Mittelwert, bei Zahlen auch Median, Quartile, Standardabweichung und Varianz (als Stichprobe, geteilt durch n − 1) und der häufigste Wert, und eine Liste aller Werte, aus der du zum Filtern auswählst.
 
+## Spalten analysieren
+
+„Tabelle → Spalten analysieren“ legt für jede Spalte eine Zeile an und öffnet sie als neue, ungesicherte Tabelle, die du sortieren, filtern, kopieren oder sichern kannst. Sie zeigt den Typ (Ganzzahl, Dezimalzahl, Datum, Text, gemischt oder leer), wie viele Zellen gefüllt und leer sind, die verschiedenen Werte, Minimum, Maximum, Mittelwert und Median bei Zahlen, die kürzeste und längste Länge der Werte und Hinweise: Text zwischen Zahlen, Werte mit Leerzeichen am Rand, eine leere Spalte, nur ein Wert oder lauter verschiedene Werte (wohl ein Schlüssel). Nichts wird umgedeutet: Eine Spalte mit Postleitzahlen wie 01067 bleibt Text.
+
+Wählst du mehrere Zellen aus, zeigt die Statusleiste Summe, Mittelwert und Median der Zahlen darunter.
+
 ## Nur das Sichtbare sichern
 
 „Ablage → Sichtbares exportieren …“ (⇧⌘E) schreibt das Ergebnis von Filter und ausgeblendeten Spalten in eine neue Datei.

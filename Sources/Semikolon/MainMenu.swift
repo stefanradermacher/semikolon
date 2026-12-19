@@ -127,6 +127,7 @@ enum MainMenu {
         table.addItem(item(String(localized: "Absteigend sortieren"), #selector(TableWindowController.sortDescending(_:))))
         table.addItem(.separator())
         table.addItem(item(String(localized: "Spaltenwerkzeuge …"), #selector(TableWindowController.showColumnTools(_:))))
+        table.addItem(item(String(localized: "Spalten analysieren"), #selector(TableWindowController.analyzeColumns(_:))))
         table.addItem(item(String(localized: "Spalten bis zur Auswahl fixieren"), #selector(TableWindowController.freezeColumns(_:))))
         table.addItem(item(String(localized: "Zeilen bis zur Auswahl fixieren"), #selector(TableWindowController.freezeRows(_:))))
         table.addItem(item(String(localized: "Fixierung aufheben"), #selector(TableWindowController.unfreeze(_:))))

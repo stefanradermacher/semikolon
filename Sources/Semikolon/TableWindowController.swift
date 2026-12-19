@@ -540,6 +540,33 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
 
     private var columnPopover: NSPopover?
 
+    /// Figures for every column as a new table, one row for each column.
+    @objc func analyzeColumns(_ sender: Any?) {
+        guard let sheet, let document = csvDocument, let window else { return }
+        sheet.commitEditing()
+        let names = columnTitles
+        let table = document.rows
+        let headerRows = sheet.headerOffset
+        let panel = ProgressPanel(String(localized: "Spalten werden analysiert …"))
+        panel.begin(on: window)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let rows = ColumnAnalysis.rows(names: names, table: table, skipping: headerRows) { done in
+                DispatchQueue.main.async { panel.show(Double(done) / Double(max(1, names.count))) }
+            }
+            DispatchQueue.main.async {
+                panel.close()
+                guard let self, let document = self.csvDocument else { return }
+                let base = (document.displayName as NSString).deletingPathExtension
+                let result = CSVDocument.result(header: ColumnAnalysis.header, rows: rows,
+                                                title: "\(String(localized: "Spaltenanalyse")) – \(base)", like: document)
+                NSDocumentController.shared.addDocument(result)
+                result.makeWindowControllers()
+                result.showWindows()
+                if !SQLResults.closesWithoutAsking { result.updateChangeCount(.changeDone) }
+            }
+        }
+    }
+
     private func showTools(of column: Int) {
         guard let sheet, let document = csvDocument, column < document.columnCount else { return }
         sheet.commitEditing()

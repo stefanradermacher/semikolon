@@ -20,6 +20,9 @@ final class StatusBar: NSView {
     private let size = StatusBar.label()
     private let selected = StatusBar.label()
     private let length = StatusBar.label()
+    private let figures = StatusBar.label()
+    /// Counts the calculations of the figures of the selection, so that only the latest one is shown.
+    private var figuresRun = 0
     private let delimiter = StatusBar.button()
     private let encoding = StatusBar.button()
     private let lineEnding = StatusBar.button()
@@ -46,7 +49,7 @@ final class StatusBar: NSView {
 
     init() {
         super.init(frame: .zero)
-        let left = NSStackView(views: [size, selected, length])
+        let left = NSStackView(views: [size, selected, length, figures])
         sql.image = NSImage(systemSymbolName: "cylinder.split.1x2", accessibilityDescription: String(localized: "SQL-Seitenleiste"))
         sql.imageScaling = .scaleProportionallyDown
         sql.isBordered = false
@@ -90,6 +93,29 @@ final class StatusBar: NSView {
         ])
     }
 
+    /// Sum, mean, and median of the numbers among the selected cells, worked out off the main thread.
+    private func updateFigures(sheet: SheetView, cells: Int) {
+        figuresRun += 1
+        figures.stringValue = ""
+        figures.isHidden = true
+        guard cells > 1, cells <= 2_000_000 else { return }
+        let block = sheet.selectionBlock()
+        let run = figuresRun
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let texts = block.joined().filter { !$0.isEmpty }
+            let comma = CellValue.usesDecimalComma(texts.prefix(1000))
+            let numbers = texts.compactMap { CellValue.number($0, decimalComma: comma) }
+            guard numbers.count > 1, let statistics = NumberStatistics(numbers) else { return }
+            let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
+            let text = String(localized: "Summe: \(statistics.sum.formatted(style))  Mittelwert: \(statistics.mean.formatted(style))  Median: \(statistics.median.formatted(style))")
+            DispatchQueue.main.async {
+                guard let self, self.figuresRun == run else { return }
+                self.figures.stringValue = text
+                self.figures.isHidden = false
+            }
+        }
+    }
+
     func update(document: CSVDocument, sheet: SheetView) {
         let rows = document.rows.count, columns = document.columnCount
         let shown = sheet.dataRows, total = sheet.totalRows
@@ -104,6 +130,7 @@ final class StatusBar: NSView {
         let count = sheet.text(at: sheet.selection.anchor).count
         length.stringValue = String(localized: "Zellenlänge: \(count)")
         length.isHidden = cells != 1
+        updateFigures(sheet: sheet, cells: cells)
         show(String(localized: "Trennzeichen: \(document.delimiterName)"), on: delimiter)
         show(document.encodingName, on: encoding)
         show(document.lineEndingName, on: lineEnding)
