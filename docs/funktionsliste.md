@@ -43,19 +43,18 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - Weggelassen: Befehlssuche (Menü „Hilfe“), eigene Tastenkürzel (Systemeinstellungen), Farbschemata
   (hell und dunkel folgen dem System)
 
-## 5. Auswertung — offen
+## 5. Auswertung — teilweise (Eindeutige Werte)
 
-- [ ] Statistik (Mittelwert, Median, Varianz …)
+- [ ] Statistik (Mittelwert, Median, Varianz …); bis dahin per SQL (`avg()`, `sum()`, `min()`, `max()`) oder Skript
 - [ ] Spaltenanalyse (Datentypen, leere Zellen)
-- [ ] Eindeutige Werte mit Häufigkeit
+- [x] Eindeutige Werte mit Häufigkeit: Werteliste in den Spaltenwerkzeugen (Builds 29–32); mit SQL auch `GROUP BY` und `count()` (Build 49)
 - [ ] Pivot-Tabellen
 - [ ] Diagramme
 
-## 6. Erweiterungen — offen
+## 6. Erweiterungen — teilweise (Skripte gebaut, Formeln offen)
 
 - [ ] Formeln (bei Modern CSV in Python)
-- [ ] Skripte und Makros
-- [ ] Externe Programme aufrufen
+- [x] Skripte und externe Programme: eigene Skripte in jeder Sprache, siehe „Externe Skripte“ unten (Builds 65–67). Makros ohne Skript (Aufzeichnen) sind nicht geplant
 
 ## 7. Dateien und Formate — gebaut (Builds 33–39)
 
@@ -71,14 +70,14 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Markdown- und HTML-Tabellen kopieren und einsetzen
 - Weggelassen: eigener strenger RFC-4180-Modus (der Hinweisbalken nennt Verstöße), Löschen (Finder)
 
-## 8. Datenwerkzeuge — offen
+## 8. Datenwerkzeuge — teilweise (über Skripte und SQL)
 
 - [ ] Mehrzeilige Zellen
-- [ ] Spalten vergleichen und abgleichen
-- [ ] Spalten nachschlagen
+- [ ] Spalten vergleichen und abgleichen (ein JOIN in der SQL-Seitenleiste deckt vieles ab)
+- [ ] Spalten nachschlagen (geht schon per SQL-JOIN über zwei Dateien)
 - [ ] Datums- und Zeitformate umwandeln
-- [ ] Transponieren
-- [ ] Groß- und Kleinschreibung ändern
+- [x] Transponieren: Beispielskript „Transponieren“ (Build 65), kein eigener Menübefehl
+- [x] Groß- und Kleinschreibung ändern: Beispielskript „Spalte in Großbuchstaben“ (Build 65), in SQL `upper()` und `lower()`; kein eigener Menübefehl
 
 ## SQL-Abfragen (Build 49, Phase 1: lesen)
 
@@ -96,7 +95,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Englisches Original der Fehlermeldung nur im Tooltip (Build 56)
 - [x] Phase 3: Verlauf (50 Abfragen), deutsche Sortierung (GERMAN als Standard für Textspalten, NATSORT) (Build 59)
 
-## Externe Skripte (Build 65, Schritt 1)
+## Externe Skripte (Builds 65–67)
 
 Nach dem Vorbild von Bleistift: Skripte im Ordner `~/Library/Application Scripts/<Bundle-ID>/`, Menü „Skripte“, Ausführung über `NSUserUnixTask`.
 
