@@ -165,6 +165,8 @@ Berechtigungen:
 - `com.apple.security.files.user-selected.read-write` zum Öffnen und Sichern der Dateien, die der Nutzer wählt.
 - `com.apple.security.print` für „Ablage → Drucken …“.
 
+Eigene Skripte: Das Menü „Skripte“ zeigt ausführbare Dateien aus dem Ordner, den macOS für die Skripte der App vorsieht (`~/Library/Application Scripts/com.stefanradermacher.semikolon`), und führt sie über `NSUserUnixTask` aus, nur auf Befehl des Nutzers. Die App selbst bringt keine Skripte mit; „Beispielskripte installieren …“ schreibt drei kleine Shell-Beispiele erst dann in den Ordner, wenn der Nutzer ihn in einem Öffnen-Dialog bestätigt.
+
 Semikolon bietet an, Standard-App für CSV und TSV zu werden, erst nach einigen Tagen Nutzung und höchstens zweimal; die Umstellung bestätigt macOS selbst. In den Einstellungen lässt sich das zurücksetzen.
 
 Zum Testen eignet sich jede beliebige CSV-Datei; das Handbuch öffnet „Hilfe → Semikolon-Handbuch“.
@@ -178,6 +180,8 @@ The three in-app purchases are voluntary tips for further development. They do n
 Entitlements:
 - `com.apple.security.files.user-selected.read-write` to open and save the files the user chooses.
 - `com.apple.security.print` for “File → Print…”.
+
+Custom scripts: The “Scripts” menu lists executable files from the folder macOS provides for an app’s scripts (`~/Library/Application Scripts/com.stefanradermacher.semikolon`) and runs them through `NSUserUnixTask`, only when the user chooses one. The app brings no scripts of its own; “Install Example Scripts…” writes three small shell examples to the folder only after the user confirms it in an open panel.
 
 Semikolon offers to become the default app for CSV and TSV, only after a few days of use and at most twice; macOS itself confirms the change. It can be reset in the settings.
 

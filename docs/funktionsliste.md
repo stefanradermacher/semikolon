@@ -96,6 +96,18 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 - [x] Englisches Original der Fehlermeldung nur im Tooltip (Build 56)
 - [x] Phase 3: Verlauf (50 Abfragen), deutsche Sortierung (GERMAN als Standard für Textspalten, NATSORT) (Build 59)
 
+## Externe Skripte (Build 65, Schritt 1)
+
+Nach dem Vorbild von Bleistift: Skripte im Ordner `~/Library/Application Scripts/<Bundle-ID>/`, Menü „Skripte“, Ausführung über `NSUserUnixTask`.
+
+- [x] Eingabe `selection`, `columns`, `table`, `none`; Ausgabe `replace-selection`, `replace-table`, `new-table`, `copy`, `none`; Format `csv` (Standard, mit dem Trennzeichen der Datei) und `tsv`
+- [x] Ein Undo-Schritt „Skript: Name“, geänderte Zellen markiert, Fehleranzeige, Schutz bei Änderung während des Laufs
+- [x] Argumente: Pfad, Zeile, Spalte, Kopfzeile (1/0), Trennzeichen (NSUserUnixTask kennt keine Umgebungsvariablen)
+- [x] Drei Beispielskripte (Großbuchstaben, Transponieren, doppelte Zeilen entfernen)
+- [ ] Schritt 2: Eingaben `visible` und `rows`, Ausgaben `append-rows` und `insert-column`, Abbrechen langer Läufe
+- [ ] Schritt 3: `@format json`
+- Entschieden: kein Tastaturkürzel je Skript, keine Befehlspalette
+
 ## Fenster
 
 - [x] Größe, Position und Vollbild des Fensters merken, unabhängig von der Datei (Build 61)

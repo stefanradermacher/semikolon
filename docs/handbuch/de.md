@@ -147,6 +147,34 @@ Semikolon nutzt dafür SQLite, du hast also `count()`, `min()`, `max()`, `sum()`
 - Einen Alias vergibst du per Rechtsklick auf die Tabelle in der Liste („Alias festlegen …“). Er gilt für die Datei, auch beim nächsten Öffnen.
 - Eine Spalte gilt als Zahl, wenn alle ihre Werte Zahlen sind (auch mit Dezimalkomma wie `0,04`); leere Werte sind dann NULL. Werte wie `01067` bleiben Text, so geht keine führende Null verloren.
 
+# Skripte
+
+Eigene Umformungen lassen sich als Skripte in jeder Sprache schreiben, die auf dem Mac läuft: Shell, Perl, Python, Ruby, Swift oder was sonst installiert ist. Sie liegen im Skriptordner, den „Skripte → Skriptordner öffnen“ im Finder zeigt, und erscheinen im Menü „Skripte“. Neue Skripte sind sofort da. Unterordner werden zu Untermenüs, eine Nummer vor dem Namen bestimmt nur die Reihenfolge: „01 Sortieren.sh“ heißt im Menü „Sortieren“. „Beispielskripte installieren …“ legt drei Beispiele in den Ordner.
+
+Ein Skript bekommt die Tabelle als Text über die Standardeingabe und gibt eine Tabelle über die Standardausgabe zurück. Es muss ausführbar sein (im Terminal: chmod +x) und mit einer Zeile wie #!/bin/zsh beginnen. Ohne weitere Angaben bekommt es die ausgewählten Zellen, und sein Ergebnis ersetzt genau diese, von der linken oberen Zelle an; was darüber hinausgeht, bleibt, wie es war. Die Tabelle wächst, wenn das Ergebnis größer ist.
+
+## Eingabe, Ausgabe und Format
+
+Drei Zeilen am Anfang des Skripts, in seiner Kommentarschreibweise, ändern das:
+
+- @input selection: die ausgewählten Zellen (so ohne Angabe)
+- @input columns: die ausgewählten Spalten ganz, mit Kopfzeile
+- @input table: die ganze Tabelle, mit Kopfzeile
+- @input none: nichts
+- @output replace-selection: schreibt das Ergebnis ab der linken oberen Zelle der Eingabe (so ohne Angabe, außer bei @input table)
+- @output replace-table: ersetzt die ganze Tabelle, auch mit anderer Zeilen- und Spaltenzahl (so ohne Angabe bei @input table)
+- @output new-table: öffnet das Ergebnis als neue Tabelle; die erste Zeile wird ihre Kopfzeile
+- @output copy: legt das Ergebnis in die Zwischenablage
+- @output none: verwirft das Ergebnis
+- @format csv: Zeilen mit dem Trennzeichen der Datei und Anführungszeichen, wo sie nötig sind (so ohne Angabe)
+- @format tsv: Zeilen mit Tabulatoren, bequem für awk und cut, solange keine Zelle einen Tabulator oder Zeilenumbruch enthält
+
+Ein Skript bekommt außerdem vier Argumente: den Pfad der Datei (leer, wenn sie keine hat), Zeile und Spalte der aktuellen Zelle (ab 1, die Kopfzeile zählt als Zeile 1), ob es eine Kopfzeile gibt (1 oder 0) und das Trennzeichen. So kann es die Kopfzeile auslassen oder eine Spalte ansprechen.
+
+Ein Ergebnis einzusetzen ist ein Schritt („Skript: Name“), den ⌘Z zurücknimmt; die geänderten Zellen sind markiert, gesichert wird erst, wenn du es sagst. Endet ein Skript mit einem Fehler, zeigt Semikolon, was es auf die Fehlerausgabe geschrieben hat. Gibt ein Skript nichts zurück, bleibt die Tabelle, wie sie war. Ändert sich die Tabelle, während ein Skript läuft, wird das Ergebnis nicht eingesetzt, sondern als neue Tabelle angeboten.
+
+> Skripte laufen außerhalb der Sandbox von Semikolon, mit deinen Rechten; sie können alles, was ein Programm im Terminal kann. Lege nur Skripte in den Ordner, denen du traust.
+
 # Format und große Dateien
 
 ## Trennzeichen, Kodierung, Zeilenende

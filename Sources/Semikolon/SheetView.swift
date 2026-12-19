@@ -582,7 +582,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
     }
 
     /// Everything selected as record indexes, also what lies beyond the data.
-    private var selectionRecords: IndexSet {
+    var selectionRecords: IndexSet {
         let range = selectedRowRange
         var records = IndexSet()
         if shown == nil {
@@ -596,7 +596,7 @@ final class SheetView: NSView, NSTextFieldDelegate {
         return records
     }
 
-    private var selectionColumns: IndexSet {
+    var selectionColumns: IndexSet {
         let range = selectedColumnRange
         var columns = IndexSet(integersIn: range.lowerBound...range.upperBound)
         if selection.kind == .columns { columns.formUnion(selection.others) }
@@ -837,10 +837,55 @@ final class SheetView: NSView, NSTextFieldDelegate {
     // MARK: Clipboard
 
     func copySelection() {
-        // Rows or columns picked one by one come out side by side.
+        Clipboard.write(selectionBlock(), delimiter: document?.copyDelimiter ?? CSV.tab)
+    }
+
+    /// The selected cells; rows or columns picked one by one come out side by side.
+    func selectionBlock() -> [[String]] {
         let columns = selectionColumns
-        let block = selectionRecords.map { record in columns.map { document?.cell(row: record, column: $0) ?? "" } }
-        Clipboard.write(block, delimiter: document?.copyDelimiter ?? CSV.tab)
+        return selectionRecords.map { record in columns.map { document?.cell(row: record, column: $0) ?? "" } }
+    }
+
+    /// What a script gets to read; nil for nothing.
+    func scriptBlock(for input: UserScript.Input) -> [[String]]? {
+        guard let document else { return nil }
+        switch input {
+        case .none: return nil
+        case .selection: return selectionBlock()
+        case .table: return document.rows
+        case .columns:
+            let columns = Array(selectionColumns)
+            return document.rows.indices.map { record in columns.map { document.cell(row: record, column: $0) } }
+        }
+    }
+
+    /// Writes what a script returned where its input came from, from the top left on; the table grows
+    /// as far as needed, and what lies beyond stays as it was.
+    func placeScriptResult(_ block: [[String]], input: UserScript.Input, actionName: String) {
+        let width = block.map(\.count).max() ?? 0
+        guard width > 0 else { return }
+        var records: [Int]
+        var columns: [Int] = []
+        switch input {
+        case .table:
+            records = Array(0..<block.count)
+            columns = Array(0..<width)
+        case .columns:
+            records = Array(0..<block.count)
+            let chosen = Array(selectionColumns)
+            columns = Array(chosen.prefix(width))
+            var next = (chosen.last ?? -1) + 1
+            while columns.count < width { columns.append(next); next += 1 }
+        case .selection, .none:
+            let top = selectedRowRange.lowerBound
+            records = block.indices.map { record(ofRow: top + $0) }
+            var column = selectionColumns.first ?? 0
+            while columns.count < width {
+                if !isHidden(column) { columns.append(column) }
+                column += 1
+            }
+        }
+        document?.paste(block, records: records, columns: columns, actionName: actionName)
     }
 
     func copySelection(as format: TableFormat) {

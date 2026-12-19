@@ -264,7 +264,7 @@ final class CSVDocument: NSDocument {
 
     /// Writes a block into these records and columns, one for each of its lines and values; a single
     /// value fills all of them. The table grows as far as needed.
-    func paste(_ block: [[String]], records: [Int], columns: [Int]) {
+    func paste(_ block: [[String]], records: [Int], columns: [Int], actionName: String = String(localized: "Einsetzen")) {
         guard !block.isEmpty, let bottom = records.max(), let right = columns.max(), let top = records.min(),
               let left = columns.min() else { return }
         let fills = block.count == 1 && block[0].count == 1
@@ -286,8 +286,17 @@ final class CSVDocument: NSDocument {
         let grown = new.map(\.count).max() ?? 1
         let added = grown > columnCount ? IndexChange.inserted(IndexSet(integersIn: columnCount..<grown)) : .none
         let isBlock = bottom - top + 1 == records.count && right - left + 1 == columns.count
-        apply(new, actionName: String(localized: "Einsetzen"), columns: added,
+        apply(new, actionName: actionName, columns: added,
               select: isBlock ? .cells(records: top...bottom, columns: left...right) : nil)
+    }
+
+    /// Replaces the whole table, which may come out with other rows and columns; one undo step.
+    func replaceTable(_ block: [[String]], actionName: String) {
+        guard !block.isEmpty, block != rows else { return }
+        let width = max(1, block.map(\.count).max() ?? 1)
+        let columns: IndexChange = width > columnCount ? .inserted(IndexSet(integersIn: columnCount..<width))
+            : width < columnCount ? .removed(IndexSet(integersIn: width..<columnCount)) : .none
+        apply(block, actionName: actionName, columns: columns)
     }
 
     /// Writes many cells that exist, as one undo step.

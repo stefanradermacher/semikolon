@@ -137,6 +137,9 @@ enum MainMenu {
         table.addItem(item(String(localized: "Spalte teilen …"), #selector(TableWindowController.splitSelectedColumn(_:))))
         table.addItem(item(String(localized: "Spalten verbinden …"), #selector(TableWindowController.joinSelectedColumns(_:))))
 
+        let scripts = submenu(of: menu, title: String(localized: "Skripte"))
+        scripts.delegate = UserScriptsMenu.shared
+
         let window = submenu(of: menu, title: String(localized: "Fenster"))
         window.addItem(item(String(localized: "Im Dock ablegen"), #selector(NSWindow.performMiniaturize(_:)), "m"))
         window.addItem(item(String(localized: "Zoomen"), #selector(NSWindow.performZoom(_:))))

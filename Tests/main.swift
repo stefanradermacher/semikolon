@@ -385,6 +385,45 @@ func checkSQL() {
 }
 
 @MainActor
+func checkScripts() {
+    let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
+    var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
+    check(script.input == .columns && script.output == .newTable && script.format == .tsv, "Skriptkopf gelesen")
+    check(script.name == "Test Skript", "Skriptname ohne Nummer und Endung", script.name)
+    script = UserScript(url: url, header: "#!/bin/zsh\ncat\n")
+    check(script.input == .selection && script.effectiveOutput == .replaceSelection && script.format == .csv, "Ohne Angaben: Auswahl, ersetzen, CSV")
+    script = UserScript(url: url, header: "// @input table\n")
+    check(script.effectiveOutput == .replaceTable, "Ganze Tabelle als Eingabe ersetzt die ganze Tabelle")
+    script = UserScript(url: url, header: "-- @input Table  \n-- @output REPLACE-TABLE\n")
+    check(script.input == .table && script.output == .replaceTable, "Groß- und Kleinschreibung im Kopf egal")
+
+    let table = open(Data("Name;Ort\nMeier;Köln\n\"Schulz; \"\"Sohn\"\"\";Bonn\n".utf8))
+    let csvScript = UserScript(url: url, header: "")
+    let delimiter = csvScript.delimiter(of: table)
+    check(delimiter == CSV.semicolon, "CSV mit dem Trennzeichen der Datei", "\(delimiter)")
+    let text = csvScript.text(of: table.rows, delimiter: delimiter)
+    check(text == "Name;Ort\nMeier;Köln\n\"Schulz; \"\"Sohn\"\"\";Bonn\n", "Tabelle als Text für das Skript", text)
+    check(csvScript.block(from: text, delimiter: delimiter) == table.rows, "Text und Tabelle hin und zurück")
+    check(csvScript.block(from: "a;b\r\nc;d", delimiter: delimiter) == [["a", "b"], ["c", "d"]], "Ausgabe ohne Zeilenende am Schluss")
+    check(csvScript.block(from: "\u{FEFF}a;b\n", delimiter: delimiter) == [["a", "b"]], "Bytereihenfolgemarke fällt weg")
+    check(csvScript.block(from: "", delimiter: delimiter).isEmpty && csvScript.block(from: "\n\n", delimiter: delimiter).isEmpty, "Leere Ausgabe ist keine Tabelle")
+    let tsv = UserScript(url: url, header: "# @format tsv")
+    check(tsv.delimiter(of: table) == CSV.tab, "TSV mit Tabulator")
+
+    // The result goes into the document as one step.
+    let doc = open(Data("Name;Menge\nA;1\nB;2\nC;3\n".utf8))
+    change(doc) { doc.paste([["x"], ["y"]], records: [2, 3], columns: [1], actionName: "Skript: Test") }
+    check(doc.rows.map { $0[1] } == ["Menge", "1", "x", "y"], "Ergebnis ab der Zelle eingesetzt", "\(doc.rows)")
+    check(doc.undoManager?.undoActionName == "Skript: Test", "Name des Schritts", doc.undoManager?.undoActionName ?? "")
+    doc.undoManager?.undo()
+    check(doc.rows.map { $0[1] } == ["Menge", "1", "2", "3"], "Einsetzen widerrufbar", "\(doc.rows)")
+    change(doc) { doc.replaceTable([["Name", "Menge", "Neu"], ["A", "1", "p"]], actionName: "Skript: Test") }
+    check(doc.rows.count == 2 && doc.columnCount == 3, "Ganze Tabelle ersetzt, mit anderer Größe", "\(doc.rows)")
+    doc.undoManager?.undo()
+    check(doc.rows.count == 4 && doc.columnCount == 2, "Ersetzen der Tabelle widerrufbar", "\(doc.rows)")
+}
+
+@MainActor
 func checkInsertion() {
     func sep(_ text: String, column: Bool = true) -> String {
         let (b, a) = SQLQueryText.separators(in: text, replacing: NSRange(location: (text as NSString).length, length: 0), isColumn: column)
@@ -460,6 +499,7 @@ checkSQL()
 checkCompletion()
 checkErrors()
 checkInsertion()
+checkScripts()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {

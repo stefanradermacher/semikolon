@@ -17,7 +17,7 @@ import UniformTypeIdentifiers
 
 /// The window of one document: the grid with the status bar below it.
 final class TableWindowController: NSWindowController, NSMenuItemValidation {
-    private var sheet: SheetView?
+    var sheet: SheetView?
     private let statusBar = StatusBar()
     private let searchBar = SearchBar()
     private let filterBar = FilterBar()
@@ -31,7 +31,7 @@ final class TableWindowController: NSWindowController, NSMenuItemValidation {
     private var columnLabels: ColumnLabels { chosenLabels ?? .preferred }
     private var look: TableLook { TableLook(style: style, family: TableStyle.preferredFamily, textSize: TableStyle.preferredSize) }
 
-    private var csvDocument: CSVDocument? { document as? CSVDocument }
+    var csvDocument: CSVDocument? { document as? CSVDocument }
 
     private let sqlSession = SQLSession()
     private var sqlSidebar: SQLSidebar?

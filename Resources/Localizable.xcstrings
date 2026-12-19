@@ -3556,6 +3556,186 @@
           }
         }
       }
+    },
+    "Skripte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts"
+          }
+        }
+      }
+    },
+    "Keine Skripte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No scripts"
+          }
+        }
+      }
+    },
+    "Skriptordner öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Scripts Folder"
+          }
+        }
+      }
+    },
+    "Beispielskripte installieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Example Scripts…"
+          }
+        }
+      }
+    },
+    "Installieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install"
+          }
+        }
+      }
+    },
+    "Die Beispielskripte kommen in den Skriptordner. Bestätige ihn mit „Installieren“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The example scripts go into the scripts folder. Confirm it with “Install”."
+          }
+        }
+      }
+    },
+    "Das ist nicht der Skriptordner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not the scripts folder."
+          }
+        }
+      }
+    },
+    "Skripte findet Semikolon nur in %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semikolon only finds scripts in %@."
+          }
+        }
+      }
+    },
+    "Nicht alle Beispielskripte ließen sich anlegen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not all example scripts could be created."
+          }
+        }
+      }
+    },
+    "Die Datei ist nicht ausführbar. Im Terminal macht „chmod +x“ sie dazu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not executable. In Terminal, “chmod +x” makes it so."
+          }
+        }
+      }
+    },
+    "Das Skript „%@“ ist fehlgeschlagen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script “%@” failed."
+          }
+        }
+      }
+    },
+    "Das Skript „%@“ hat nichts zurückgegeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script “%@” returned nothing."
+          }
+        }
+      }
+    },
+    "Die Tabelle bleibt, wie sie war.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table stays as it was."
+          }
+        }
+      }
+    },
+    "Die Tabelle hat sich geändert, während „%@“ lief.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table changed while “%@” was running."
+          }
+        }
+      }
+    },
+    "Das Ergebnis wurde deshalb nicht eingesetzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The result was therefore not applied."
+          }
+        }
+      }
+    },
+    "In neuer Tabelle öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in New Table"
+          }
+        }
+      }
+    },
+    "Verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "Skript: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

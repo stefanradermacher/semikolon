@@ -138,6 +138,34 @@ Semikolon uses SQLite for this, so you have `count()`, `min()`, `max()`, `sum()`
 - To give a table an alias, right-click it in the list (“Set Alias…”). It belongs to the file, also the next time you open it.
 - A column counts as numbers when all its values are numbers (also with a decimal comma like `0,04`); empty values are then NULL. Values like `01067` stay text, so no leading zero is lost.
 
+# Scripts
+
+Your own transformations can be written as scripts in any language that runs on the Mac: shell, Perl, Python, Ruby, Swift, or whatever else is installed. They live in the scripts folder, which “Scripts → Open Scripts Folder” shows in the Finder, and appear in the “Scripts” menu. New scripts are there at once. Subfolders become submenus, and a number before the name only sets the order: “01 Sort.sh” is called “Sort” in the menu. “Install Example Scripts…” puts three examples in the folder.
+
+A script gets the table as text on its standard input and returns a table on its standard output. It must be executable (in Terminal: chmod +x) and begin with a line such as #!/bin/zsh. Without further settings it gets the selected cells, and its result replaces exactly those, starting at the top left cell; whatever lies beyond stays as it was. The table grows if the result is larger.
+
+## Input, Output, and Format
+
+Three lines at the start of the script, in its comment syntax, change that:
+
+- @input selection: the selected cells (the default)
+- @input columns: the selected columns in full, with the header row
+- @input table: the whole table, with the header row
+- @input none: nothing
+- @output replace-selection: writes the result from the top left cell of the input on (the default, except with @input table)
+- @output replace-table: replaces the whole table, also with another number of rows and columns (the default with @input table)
+- @output new-table: opens the result as a new table; its first row becomes the header row
+- @output copy: puts the result on the clipboard
+- @output none: discards the result
+- @format csv: lines with the delimiter of the file and quotation marks where they are needed (the default)
+- @format tsv: lines with tabs, handy for awk and cut as long as no cell contains a tab or a line break
+
+A script also gets four arguments: the path of the file (empty if it has none), the row and column of the current cell (counted from 1, the header row being row 1), whether there is a header row (1 or 0), and the delimiter. That lets it skip the header row or address a column.
+
+Applying a result is one step (“Script: name”) that ⌘Z takes back; the changed cells are marked, and nothing is saved until you say so. If a script ends with an error, Semikolon shows what it wrote to the error output. If a script returns nothing, the table stays as it was. If the table changes while a script is running, the result is not applied but offered as a new table.
+
+> Scripts run outside the sandbox of Semikolon, with your rights; they can do anything a program in Terminal can. Only put scripts in the folder that you trust.
+
 # Format and Large Files
 
 ## Delimiter, Encoding, Line Ending
