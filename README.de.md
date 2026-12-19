@@ -31,6 +31,7 @@ Eine Tabellenkalkulation deutet beim Öffnen gern um: Führende Nullen verschwin
 - **Spaltenwerkzeuge:** Anzahl, Minimum, Maximum, Summe, Mittelwert und alle Werte einer Spalte.
 - **Bearbeiten:** Zeilen und Spalten einfügen, verschieben, duplizieren, teilen und verbinden, mit Widerrufen.
 - **SQL:** Tabellen abfragen, auch mehrere Dateien mit JOIN; INSERT, UPDATE und DELETE ändern die Tabelle des Fensters, markiert und widerrufbar.
+- **Skripte:** eigene Skripte in jeder Sprache (Shell, Python, Perl …) formen Auswahl, Spalten oder die ganze Tabelle um, mit CSV, TSV oder JSON; ein Schritt zum Widerrufen.
 - **Fehlerhinweise:** ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen.
 - **Teilen und anhängen:** Dateien nach Zeilenzahl oder Spaltenwerten teilen und wieder anhängen.
 

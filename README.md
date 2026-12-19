@@ -33,6 +33,7 @@ A spreadsheet likes to reinterpret data on opening: leading zeros vanish, part n
 - **Column tools:** count, minimum, maximum, sum, average and all values of a column.
 - **Editing:** insert, move, duplicate, split and join rows and columns, with undo.
 - **SQL:** query your tables, also several files at once with JOIN; INSERT, UPDATE and DELETE change the table of the window, marked and undoable.
+- **Scripts:** your own scripts in any language (shell, Python, Perl …) transform the selection, columns, or the whole table, with CSV, TSV, or JSON; one undo step.
 - **Problem reports:** uneven rows, misplaced quotation marks and unreadable characters.
 - **Split and append:** divide files by row count or column values, and append them again.
 
