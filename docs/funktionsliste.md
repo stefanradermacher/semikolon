@@ -72,7 +72,7 @@ Schon vorhanden: Zellen bearbeiten; einen zusammenhängenden Bereich, ganze Zeil
 
 ## 8. Datenwerkzeuge — teilweise (über Skripte, SQL und eigene Befehle)
 
-- [ ] Mehrzeilige Zellen
+- [ ] Mehrzeilige Zellen (zurückgestellt: für CSV ein ungewöhnlicher Fall, Entscheidung 19.12.2026)
 - [ ] Spalten vergleichen und abgleichen (ein JOIN in der SQL-Seitenleiste deckt vieles ab)
 - [ ] Spalten nachschlagen (geht schon per SQL-JOIN über zwei Dateien)
 - [x] Datums- und Zeitformate umwandeln: Tabelle → Datumsformat umwandeln …, mit Vorschau, Lesereihenfolge, Zielformaten und eigenem Muster (Build 71)
