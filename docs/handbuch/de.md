@@ -252,7 +252,7 @@ Auch Dateien mit über einer Million Zeilen lassen sich bearbeiten. Beim Öffnen
 
 ## Einstellungen
 
-Unter ⌘, findest du zwei Reiter: „Allgemein“ mit der Standard-App, dem Trennzeichen beim Kopieren den Eingabevorschlägen und der Frage beim Schließen von Abfrageergebnissen, und „Darstellung“ mit Tabellenstil (Standard oder Kompakt), Spaltentiteln, Schrift, Schriftgröße, abwechselnd schattierten Zeilen, der Hervorhebung von Zeile und Spalte der aktuellen Zelle (anfangs aus, ein zarter Ton hilft in breiten Tabellen bei der Orientierung) und dem Verhalten der Rollbalken. Die Schrift änderst du auch direkt mit ⌘+ und ⌘−, ⌘0 kehrt zur Größe des Tabellenstils zurück; das gilt für alle Fenster.
+Unter ⌘, findest du zwei Reiter: „Allgemein“ mit der Standard-App, dem Trennzeichen beim Kopieren den Eingabevorschlägen und der Frage beim Schließen von Abfrageergebnissen, und „Darstellung“ mit Tabellenstil (Standard oder Kompakt), Spaltentiteln, Schrift, Schriftgröße, abwechselnd schattierten Zeilen, der Hervorhebung von Zeile und Spalte der aktuellen Zelle, jeweils einzeln zu wählen (anfangs aus, ein zarter Ton hilft in breiten Tabellen bei der Orientierung) und dem Verhalten der Rollbalken. Die Schrift änderst du auch direkt mit ⌘+ und ⌘−, ⌘0 kehrt zur Größe des Tabellenstils zurück; das gilt für alle Fenster.
 
 ## Datenschutz
 

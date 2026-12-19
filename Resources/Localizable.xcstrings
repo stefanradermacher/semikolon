@@ -4827,16 +4827,6 @@
         }
       }
     },
-    "Zeile und Spalte der aktuellen Zelle hervorheben": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Highlight row and column of the current cell"
-          }
-        }
-      }
-    },
     "Nur lesen": {
       "localizations": {
         "en": {
@@ -4893,6 +4883,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The table is set to “Read Only” (File → Read Only)."
+          }
+        }
+      }
+    },
+    "Zeile der aktuellen Zelle hervorheben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight row of the current cell"
+          }
+        }
+      }
+    },
+    "Spalte der aktuellen Zelle hervorheben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight column of the current cell"
           }
         }
       }

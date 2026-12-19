@@ -201,12 +201,12 @@ final class CellsView: NSView, NSMenuItemValidation {
                 fillRect(NSRect(x: area.minX, y: CGFloat(row) * height + shift.y, width: area.width, height: height), GridColors.stripe)
             }
         }
-        if TableStyle.highlightsCursor {
+        if TableStyle.highlightsRow || TableStyle.highlightsColumn {
             let cursor = sheet.selection.anchor
-            if (firstRow...max(firstRow, lastRow)).contains(cursor.row) {
+            if TableStyle.highlightsRow, (firstRow...max(firstRow, lastRow)).contains(cursor.row) {
                 fillRect(NSRect(x: area.minX, y: CGFloat(cursor.row) * height + shift.y, width: area.width, height: height), GridColors.cursor)
             }
-            if !sheet.isHidden(cursor.column), cursor.column < sheet.dataColumns {
+            if TableStyle.highlightsColumn, !sheet.isHidden(cursor.column), cursor.column < sheet.dataColumns {
                 let column = sheet.rect(of: GridPosition(row: 0, column: cursor.column)).offsetBy(dx: shift.x, dy: 0)
                 fillRect(NSRect(x: column.minX, y: area.minY, width: column.width, height: area.height), GridColors.cursor)
             }
