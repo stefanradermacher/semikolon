@@ -82,6 +82,17 @@ enum TableStyle: String {
     }
 
     private static let highlightKey = "HighlightChanges"
+
+    /// Whether the row and the column of the current cell are tinted. Off unless it was switched on.
+    static var highlightsCursor: Bool {
+        get { UserDefaults.standard.bool(forKey: cursorKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: cursorKey)
+            NotificationCenter.default.post(name: preferenceDidChange, object: nil)
+        }
+    }
+
+    private static let cursorKey = "HighlightCursor"
 }
 
 /// How the columns are numbered above the grid: from 0, or with letters as in a spreadsheet.

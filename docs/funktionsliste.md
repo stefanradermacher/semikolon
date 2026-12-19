@@ -129,7 +129,8 @@ Nach dem Vorbild von Bleistift: Skripte im Ordner `~/Library/Application Scripts
 - [x] Schriftgröße: ⌘+, ⌘−, ⌘0 und Einstellung, für alle Fenster
 - [x] Zeilen abwechselnd schattieren (anfangs aus)
 - [x] Im Texteditor öffnen: Menü „Ablage“, in der App für reinen Text
-- Zurückgestellt: Zeile und Spalte der aktuellen Zelle hervorheben, „Nur lesen“
+- [x] Zeile und Spalte der aktuellen Zelle hervorheben: Einstellung „Darstellung“, anfangs aus (Build 75)
+- Zurückgestellt: „Nur lesen“
 - Weggelassen: überzählige Zeilen entfernen und abschließende Trennzeichen (schreibt die Datei um),
   nach jeder Änderung sichern, Suchmaschine und Online-Karte, Theme, Tastenkürzel, Tab-Leiste,
   Updates, Puffer, Mindestzahlen, Einrasten, UUID-Typ, „Default“ je Zeile

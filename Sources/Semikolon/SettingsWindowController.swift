@@ -120,6 +120,7 @@ private struct AppearanceSettings: View {
     @State private var size = TableStyle.preferredSize ?? 0
     @State private var shading = TableStyle.shadesRows
     @State private var marksChanges = TableStyle.highlightsChanges
+    @State private var marksCursor = TableStyle.highlightsCursor
 
     /// Every installed family; hidden system families are left out.
     private let families = NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }
@@ -161,6 +162,8 @@ private struct AppearanceSettings: View {
                     .onChange(of: shading) { _, value in TableStyle.shadesRows = value }
                 Toggle("Änderungen hervorheben", isOn: $marksChanges)
                     .onChange(of: marksChanges) { _, value in TableStyle.highlightsChanges = value }
+                Toggle("Zeile und Spalte der aktuellen Zelle hervorheben", isOn: $marksCursor)
+                    .onChange(of: marksCursor) { _, value in TableStyle.highlightsCursor = value }
                 Picker("Rollbalken", selection: $scrollBars) {
                     Text("immer anzeigen").tag(ScrollBars.always)
                     Text("wie in den Systemeinstellungen").tag(ScrollBars.system)

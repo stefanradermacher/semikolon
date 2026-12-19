@@ -32,6 +32,8 @@ enum GridColors {
     static let headerRow = dynamic(0xD6EFAE, 0x35501A)
     static let focus = dynamic(0xA5D65C, 0x598A1E)
     static let range = dynamic(0xE8F5D2, 0x2C3B1C)
+    /// Row and column of the current cell: fainter than the selection.
+    static let cursor = dynamic(0xF2F7E8, 0x252E1B)
     /// Found text, in the yellow that marks search results elsewhere.
     static let match = dynamic(0xFFEB7A, 0x6B5A12)
     /// A cell that holds something else than in the file, and the corner that marks it; new rows and columns.

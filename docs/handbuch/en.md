@@ -239,7 +239,7 @@ Files with more than a million rows can be edited, too. A bar shows the progress
 
 ## Settings
 
-⌘, opens two tabs: “General” with the default app, the delimiter used for copying, and suggestions while typing, and “Appearance” with table style (standard or compact), column titles, font, text size, shading of every other row, and the behavior of the scroll bars. You can also change the text size directly with ⌘+ and ⌘−; ⌘0 returns to the size of the table style. This applies to all windows.
+⌘, opens two tabs: “General” with the default app, the delimiter used for copying, and suggestions while typing, and “Appearance” with table style (standard or compact), column titles, font, text size, shading of every other row, highlighting of the row and column of the current cell (off at first; a faint tint helps to keep your bearings in wide tables), and the behavior of the scroll bars. You can also change the text size directly with ⌘+ and ⌘−; ⌘0 returns to the size of the table style. This applies to all windows.
 
 ## Privacy
 
