@@ -128,6 +128,7 @@ enum MainMenu {
         table.addItem(.separator())
         table.addItem(item(String(localized: "Spaltenwerkzeuge …"), #selector(TableWindowController.showColumnTools(_:))))
         table.addItem(item(String(localized: "Spalten analysieren"), #selector(TableWindowController.analyzeColumns(_:))))
+        table.addItem(item(String(localized: "Diagramm …"), #selector(TableWindowController.showChart(_:))))
         table.addItem(item(String(localized: "Pivot-Tabelle …"), #selector(TableWindowController.makePivotTable(_:))))
         table.addItem(item(String(localized: "Datumsformat umwandeln …"), #selector(TableWindowController.convertDates(_:))))
         table.addItem(item(String(localized: "Spalten bis zur Auswahl fixieren"), #selector(TableWindowController.freezeColumns(_:))))

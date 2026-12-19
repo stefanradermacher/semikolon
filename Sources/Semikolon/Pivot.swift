@@ -43,7 +43,7 @@ enum Pivot {
     }
 
     /// What goes into one cell: how many there were and, for numbers, their sum, extremes, and (if needed) list.
-    private struct Accumulator {
+    struct Accumulator {
         var records = 0
         var numbers = 0
         var sum = 0.0
@@ -67,6 +67,20 @@ enum Pivot {
             minimum = min(minimum, other.minimum)
             maximum = max(maximum, other.maximum)
             list += other.list
+        }
+
+        /// The figure for a function; nil where there are no numbers (a count is always there).
+        func number(_ function: Function) -> Double? {
+            if function == .count { return Double(records) }
+            guard numbers > 0 else { return nil }
+            switch function {
+            case .sum: return sum
+            case .mean: return sum / Double(numbers)
+            case .minimum: return minimum
+            case .maximum: return maximum
+            case .median: return NumberStatistics(list)?.median
+            case .count: return nil
+            }
         }
 
         func result(_ function: Function, decimalComma: Bool, counting: Bool) -> String {

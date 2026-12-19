@@ -134,6 +134,21 @@ If you select several cells, the status bar shows the sum, mean, and median of t
 
 With a filter set, only the rows it shows are evaluated. Rows and columns are sorted as in sorting, numbers as numbers. For anything the dialog cannot do, the SQL sidebar remains.
 
+## Chart
+
+“Table → Chart…” opens a chart as a new tab in the window. It is a snapshot of the table at the time it is opened; if the table changes, the tab says “The table has changed”, and “Refresh” reads it again. You set what is shown in the tab:
+
+- **Kind:** columns, bars, line, area, pie, or scatter.
+- **Label** and **Values:** the column for the label and one or more columns of numbers. Several value columns make several series. If the label is a date column, line and area get a time axis. Without a values column the chart counts rows.
+- **Series:** a column whose values make the series, such as kind A and kind B.
+- **Function:** If a label occurs more than once, it is summarized with sum, mean, minimum, maximum, median, or count, as with the pivot table.
+- **Source:** the visible rows of the table or the selected rows.
+- **Largest:** only the 5, 10, 20, or 50 largest values, the rest as “Other” (with sum and count; otherwise only a note). Semikolon does not draw more than 200 distinct labels; “Largest” helps then.
+- **Order:** by label (dates by date, numbers by number), by value, or as in the table.
+- **Title** and **Show values** (on columns and bars).
+
+A scatter plot needs numbers as label (x) and as value (y) and draws each row as a point, up to 20,000. “Save…” writes the chart as PNG or PDF, always on white and at a fixed size; “Copy” puts it on the clipboard as an image.
+
 ## Converting Date Formats
 
 “Table → Convert Date Format…” writes the dates among the selected cells in another format, for example 31.12.2026 as 2026-12-31. Select the cells or whole columns, then choose in the dialog how to read and how to write:

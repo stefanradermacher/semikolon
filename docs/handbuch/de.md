@@ -143,6 +143,21 @@ Wählst du mehrere Zellen aus, zeigt die Statusleiste Summe, Mittelwert und Medi
 
 Ist ein Filter gesetzt, werden nur die Zeilen ausgewertet, die er zeigt. Zeilen und Spalten sind sortiert wie beim Sortieren, Zahlen als Zahlen. Für alles, was der Dialog nicht kann, bleibt die SQL-Seitenleiste.
 
+## Diagramm
+
+„Tabelle → Diagramm …“ öffnet ein Diagramm als neuen Tab im Fenster. Es ist ein Schnappschuss der Tabelle beim Öffnen; ändert sich die Tabelle, steht im Tab „Die Tabelle hat sich geändert“, und „Aktualisieren“ liest sie neu ein. Was gezeigt wird, stellst du im Tab ein:
+
+- **Art:** Säulen, Balken, Linie, Fläche, Kreis oder Streuung.
+- **Beschriftung** und **Werte:** die Spalte für die Beschriftung und eine oder mehrere Spalten mit Zahlen. Mehrere Wertespalten ergeben mehrere Reihen. Ist die Beschriftung eine Datumsspalte, bekommen Linie und Fläche eine Zeitachse. Ohne Wertespalte zählt das Diagramm Zeilen.
+- **Reihen:** eine Spalte, deren Werte die Reihen bilden, etwa Art A und Art B.
+- **Rechenart:** Kommt eine Beschriftung mehrfach vor, wird sie zusammengefasst, mit Summe, Mittelwert, Minimum, Maximum, Median oder Anzahl, wie bei der Pivot-Tabelle.
+- **Quelle:** die sichtbaren Zeilen der Tabelle oder die ausgewählten Zeilen.
+- **Größte:** nur die 5, 10, 20 oder 50 größten Werte, der Rest als „Sonstige“ (bei Summe und Anzahl; sonst nur ein Hinweis). Mehr als 200 verschiedene Beschriftungen zeichnet Semikolon nicht, dann hilft „Größte“.
+- **Reihenfolge:** nach Beschriftung (bei Daten nach Datum, bei Zahlen nach Zahl), nach Wert oder wie in der Tabelle.
+- **Titel** und **Werte zeigen** (an Säulen und Balken).
+
+Eine Streuung braucht Zahlen als Beschriftung (x) und als Wert (y) und zeichnet jede Zeile als Punkt, bis zu 20.000. „Sichern …“ schreibt das Diagramm als PNG oder PDF, immer auf Weiß und in fester Größe, „Kopieren“ legt es als Bild in die Zwischenablage.
+
 ## Datumsformat umwandeln
 
 „Tabelle → Datumsformat umwandeln …“ schreibt die Datumswerte der ausgewählten Zellen in einem anderen Format, zum Beispiel 31.12.2026 als 2026-12-31. Wähle die Zellen oder ganze Spalten, dann im Dialog, wie gelesen und wie geschrieben wird:

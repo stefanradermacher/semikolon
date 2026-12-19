@@ -462,6 +462,47 @@ func checkPivot() {
 }
 
 @MainActor
+func checkCharts() {
+    let names = ["Ort", "Art", "Menge", "Preis"]
+    let rows = [["Köln", "A", "2", "1,5"], ["Köln", "B", "3", "2"], ["Bonn", "A", "5", "4"], ["Köln", "A", "4", "3"], ["Aachen", "B", "1", "0,5"]]
+    func chart(_ setup: ChartData.Setup, _ data: [[String]] = rows) -> ChartData.Content { ChartData.build(records: data, names: names, setup: setup) }
+    func pairs(_ content: ChartData.Content) -> [String] { content.points.map { "\($0.label)|\($0.series)|\($0.value)" } }
+    var setup = ChartData.Setup(kind: .column, label: 0, values: [2], series: nil, function: .sum, top: 0, order: .byLabel)
+    check(pairs(chart(setup)) == ["Aachen|Menge|1.0", "Bonn|Menge|5.0", "Köln|Menge|9.0"], "Diagramm: Summe je Beschriftung", "\(pairs(chart(setup)))")
+    setup.order = .byValue
+    check(chart(setup).points.map(\.label) == ["Köln", "Bonn", "Aachen"], "Diagramm: nach Wert", "\(chart(setup).points.map(\.label))")
+    setup.order = .asInTable
+    check(chart(setup).points.map(\.label) == ["Köln", "Bonn", "Aachen"] || chart(setup).points.map(\.label) == ["Köln", "Bonn", "Aachen"], "Diagramm: Tabellenreihenfolge")
+    setup.order = .byLabel; setup.series = 1
+    check(chart(setup).seriesNames == ["A", "B"] && chart(setup).points.count == 4, "Diagramm: Reihen aus einer Spalte", "\(pairs(chart(setup)))")
+    setup.series = nil; setup.values = [2, 3]
+    check(chart(setup).seriesNames == ["Menge", "Preis"] && chart(setup).points.count == 6, "Diagramm: Reihe je Wertespalte", "\(pairs(chart(setup)))")
+    check(chart(setup).points.first(where: { $0.label == "Köln" && $0.series == "Preis" })?.value == 6.5, "Diagramm: Dezimalkomma in Werten")
+    setup.values = []
+    check(pairs(chart(setup)) == ["Aachen|Anzahl|1.0", "Bonn|Anzahl|1.0", "Köln|Anzahl|3.0"], "Diagramm: Zeilen zählen", "\(pairs(chart(setup)))")
+    setup.values = [2]; setup.top = 1
+    check(pairs(chart(setup)) == ["Köln|Menge|9.0", "Sonstige|Menge|6.0"], "Diagramm: größte N und Sonstige", "\(pairs(chart(setup)))")
+    setup.function = .mean
+    check(chart(setup).points.count == 1 && chart(setup).note != nil, "Diagramm: Rest bei Mittelwert nur gemeldet", "\(pairs(chart(setup)))")
+    setup.top = 0; setup.kind = .pie; setup.function = .sum
+    check(chart(setup).points.count == 3, "Diagramm: Kreis")
+    let dated = [["2026-03-01", "1"], ["2026-01-15", "2"], ["2026-02-10", "3"]]
+    var line = ChartData.Setup(kind: .line, label: 0, values: [1], series: nil, function: .sum, top: 0, order: .byLabel)
+    let timeline = ChartData.build(records: dated, names: ["Tag", "Wert"], setup: line)
+    check(timeline.labelIsDate && timeline.points.map(\.label) == ["2026-01-15", "2026-02-10", "2026-03-01"] && timeline.points.allSatisfy { $0.date != nil }, "Diagramm: Zeitachse sortiert nach Datum")
+    line.kind = .scatter
+    let scatter = ChartData.build(records: [["1", "2"], ["3", "x"], ["4", "8"]], names: ["x", "y"], setup: line)
+    check(scatter.points.count == 2 && scatter.points[1].number == 4 && scatter.points[1].value == 8, "Diagramm: Streuung nur Zahlenpaare", "\(scatter.points.count)")
+    let none = ChartData.build(records: rows, names: names, setup: .init(kind: .scatter, label: 0, values: [], series: nil, function: .sum, top: 0, order: .byLabel))
+    check(none.points.isEmpty && none.note != nil, "Diagramm: Streuung ohne Werte meldet es")
+    let many = (0..<300).map { ["k\($0)", "1"] }
+    let big = ChartData.build(records: many, names: ["k", "v"], setup: .init(kind: .column, label: 0, values: [1], series: nil, function: .sum, top: 0, order: .byLabel))
+    check(big.points.isEmpty && big.note != nil, "Diagramm: zu viele Kategorien", big.note ?? "")
+    let topTen = ChartData.build(records: many, names: ["k", "v"], setup: .init(kind: .column, label: 0, values: [1], series: nil, function: .sum, top: 10, order: .byLabel))
+    check(topTen.points.count == 11 && topTen.points.last?.label == "Sonstige" && topTen.points.last?.value == 290, "Diagramm: viele Kategorien mit größten 10")
+}
+
+@MainActor
 func checkScripts() {
     let url = URL(fileURLWithPath: "/tmp/01 Test Skript.sh")
     var script = UserScript(url: url, header: "#!/bin/zsh\n# comment\n# @input columns\n# @output new-table\n# @format tsv\n")
@@ -599,6 +640,7 @@ checkStatistics()
 checkAnalysis()
 checkDates()
 checkPivot()
+checkCharts()
 checkHighlighter()
 // A large file with quotes everywhere, to see that it does not take for ever.
 do {
