@@ -4,7 +4,7 @@
 
 <h1 align="center">Semikolon</h1>
 
-<p align="center">A free, open-source CSV and TSV editor for Mac. Your data, just as it is.</p>
+<p align="center">A free, open-source CSV and TSV editor for Mac. View, edit, analyze — and your data stays just as it is.</p>
 
 <p align="center">
   <strong>Coming soon to the Mac App Store</strong>

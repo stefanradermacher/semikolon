@@ -4,7 +4,7 @@
 
 <h1 align="center">Semikolon</h1>
 
-<p align="center">Ein kostenloser, quelloffener CSV- und TSV-Editor für macOS. Deine Daten, wie sie sind.</p>
+<p align="center">Ein kostenloser, quelloffener CSV- und TSV-Editor für macOS. Ansehen, ändern, auswerten, und deine Daten bleiben, wie sie sind.</p>
 
 <p align="center">
   <strong>Bald im Mac App Store</strong>
