@@ -40,11 +40,25 @@ final class InfoWindowController: NSWindowController, NSWindowDelegate {
     static let about = InfoWindowController(title: String(localized: "Über Semikolon"), content: AboutView())
     static let support = InfoWindowController(title: String(localized: "Semikolon unterstützen"), content: SupportView())
 
+    /// The size is set here, not through `sizingOptions = .preferredContentSize`: there the window
+    /// changed its own size in the middle of a layout pass, which changed the safe area under the
+    /// title bar, which asked for the next pass. On macOS 15 AppKit could end the app over this
+    /// ("more Update Constraints in Window passes than there are views").
     private init(title: String, content: some View) {
-        let controller = NSHostingController(rootView: content)
-        controller.sizingOptions = .preferredContentSize
+        let style: NSWindow.StyleMask = [.titled, .closable, .fullSizeContentView]
+        let titleBarHeight = NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height
+        let resizer = Resizer()
+        let sized = content
+            .padding(.top, titleBarHeight)
+            .onGeometryChange(for: CGSize.self, of: \.size) { size in
+                // Not at once: this can come from within a layout pass.
+                DispatchQueue.main.async { resizer.window?.fitContent(to: size) }
+            }
+        let controller = NSHostingController(rootView: sized.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
+        controller.sizingOptions = []
+        controller.safeAreaRegions = []
         let window = NSWindow(contentViewController: controller)
-        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.styleMask = style
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.title = title
@@ -53,8 +67,16 @@ final class InfoWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
+        // The right size from the start, so that the window can be centered before it shows.
+        window.fitContent(to: NSHostingController(rootView: sized).sizeThatFits(in: CGSize(width: 440, height: 10_000)))
         super.init(window: window)
         window.delegate = self
+        resizer.window = window
+    }
+
+    /// Lets the content reach the window, which is made after it.
+    private final class Resizer {
+        weak var window: NSWindow?
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -62,6 +84,15 @@ final class InfoWindowController: NSWindowController, NSWindowDelegate {
     override func showWindow(_ sender: Any?) {
         if window?.isVisible != true { window?.center() }
         super.showWindow(sender)
+    }
+}
+
+private extension NSWindow {
+    /// Sets the size of the content and keeps the top edge in place.
+    func fitContent(to size: CGSize) {
+        let size = CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
+        guard size.width > 0, size.height > 0, frame.size != size else { return }
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height), display: true)
     }
 }
 
