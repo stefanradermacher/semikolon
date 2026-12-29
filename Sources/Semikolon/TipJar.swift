@@ -118,9 +118,10 @@ final class TipJar {
         state = .loading
         do {
             let loaded = try await Product.products(for: Tip.allCases.map(\.rawValue))
-            products = Dictionary(uniqueKeysWithValues: loaded.compactMap { product in
+            // Tolerates a product listed twice, which uniqueKeysWithValues would answer with a crash.
+            products = Dictionary(loaded.compactMap { product in
                 Tip(rawValue: product.id).map { ($0, product) }
-            })
+            }, uniquingKeysWith: { first, _ in first })
             state = products.isEmpty ? .unavailable : .ready
         } catch {
             state = .unavailable
