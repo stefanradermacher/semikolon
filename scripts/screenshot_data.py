@@ -15,7 +15,7 @@ def make(path,head,places,products,pay,ship,states,sep,dec,german,broken=False):
         for n in (4,11,17): rows[n]=rows[n][:-2]
         rows[8]=rows[8]+["Rückfrage"]
     open(path,"w").write("".join(sep.join(r)+"\n" for r in rows))
-de=(["Nummer","Datum","Kunde","PLZ","Ort","Artikel-Nr.","Artikel","Menge","Einzelpreis","Summe","Zahlung","Versand","Status"],
+de=(["Nummer","Datum","Kunde","PLZ","Ort","Artikel-Nr.","Artikel","Menge","Einzelpreis","Betrag","Zahlung","Versand","Status"],
     [("01067","Dresden"),("04109","Leipzig"),("50667","Köln"),("53111","Bonn"),("52062","Aachen"),("06108","Halle")],
     [("000417","Notizbuch"),("000052","Füller"),("001203","Tinte"),("000980","Kalender"),("002114","Schreibtischlampe"),("000066","Ordner")],
     ["Rechnung","Lastschrift","Karte"],["Paket","Abholung","Spedition"],["bezahlt","offen","versendet"])

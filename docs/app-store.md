@@ -34,12 +34,14 @@ Alle Funktionen sind kostenlos verfügbar. Keine Abonnements, keine Werbung, kei
 Die Datei bleibt, wie sie ist
 • Erkennt Trennzeichen (Komma, Semikolon, Tabulator, senkrechter Strich), Zeichenkodierung und Zeilenende und behält sie beim Sichern bei
 • Alle drei lassen sich von Hand wählen, beim Einlesen wie beim Sichern
+• „Nur lesen“ sperrt eine Tabelle gegen versehentliche Änderungen, je Datei gemerkt
 • Ungleiche Zeilen, falsche Anführungszeichen und unlesbare Zeichen meldet ein Hinweis, der zur Stelle springt
 • Neben CSV und TSV öffnet Semikolon auch andere Textdateien mit Trennzeichen, etwa .txt, .tab, .psv und .dsv
 
 Ein Gitter für die Arbeit
 • Auch Tabellen mit über einer Million Zeilen bleiben bedienbar
 • Kopfzeile, fixierte Spalten und Zeilen, ausgeblendete Spalten
+• Zeile und Spalte der aktuellen Zelle lassen sich hervorheben
 • Spaltentitel als Zahlen oder als Buchstaben, zwei Tabellenstile, Schrift nach Wahl
 • Die Ansicht wird je Datei gemerkt, die Datei selbst bleibt unberührt
 • Die Statusleiste zeigt Größe der Tabelle, Auswahl und Zellenlänge
@@ -101,12 +103,14 @@ All features are available for free. No subscriptions, no ads, no locked feature
 The file stays as it is
 • Detects delimiter (comma, semicolon, tab, vertical bar), text encoding, and line ending, and keeps them when saving
 • All three can be chosen by hand, for reading as well as for saving
+• “Read Only” locks a table against accidental changes, remembered for each file
 • A notice reports uneven rows, misplaced quotation marks, and unreadable characters, and jumps to the place
 • Besides CSV and TSV, Semikolon also opens other delimited text files, such as .txt, .tab, .psv, and .dsv
 
 A grid to work in
 • Tables with more than a million rows stay usable
 • Header row, frozen columns and rows, hidden columns
+• The row and the column of the current cell can be highlighted
 • Column titles as numbers or letters, two table styles, and a font of your choice
 • The view is remembered for each file, while the file itself is not touched
 • The status bar shows the size of the table, the selection, and the length of the cell
@@ -207,6 +211,7 @@ In `docs/screenshots/store/de` und `en`, 2880 × 1800 Pixel (Fenster mit 1440 ×
 | 4-spalte.png | Spaltenwerkzeuge mit Kurzinfos und Werteliste |
 | 5-hinweis.png | Zeilen mit falscher Spaltenzahl und Hinweisbalken |
 | 6-sql.png | SQL-Seitenleiste: Join über Bestellungen und Kunden, Ergebnis als neue Tabelle |
+| 7-diagramm.png | Diagramm-Tab: Säulen mit der Summe je Ort, getrennt nach Zahlungsart |
 | de/trinkgeld.png | Fenster „Semikolon unterstützen“ mit Preisen, Prüfbild für die In-App-Käufe, 1280 × 800 |
 
 Neu aufnehmen: Die Tabellen erzeugt `python3 scripts/screenshot_data.py <Ordner>`, alle Angaben sind erfunden. Der Debug-Build versteht `-shotSize 1440x900` (Fenstergröße) und `-shotPrices YES` (die Preise aus `Config/Semikolon.storekit`, die sonst nur ein Start aus Xcode liefert), etwa `open -n -a <Debug-App> Bestellungen.csv --args -shotSize 1440x900`, für Englisch zusätzlich `-AppleLanguages "(en)"`. Das Fenster nimmt `screencapture -x -o -l<Fensternummer>` auf.
@@ -220,7 +225,7 @@ Neu aufnehmen: Die Tabellen erzeugt `python3 scripts/screenshot_data.py <Ordner>
 - [ ] App-Eintrag in App Store Connect anlegen (Name, primäre Sprache, Bundle-ID, SKU)
 - [ ] Texte, Kategorie, Altersfreigabe, Datenschutzangaben und Preise eintragen
 - [ ] Drei Verbrauchsartikel anlegen
-- [x] Screenshots und Prüfbild aufgenommen (14.12.2026); SQL-Join-Screenshot 6-sql.png ergänzt (18.12.2026)
+- [x] Screenshots und Prüfbild aufgenommen (14.12.2026); SQL-Join-Screenshot 6-sql.png ergänzt (18.12.2026), Diagramm 7-diagramm.png ergänzt (30.12.2026)
 - [ ] Archiv mit `./scripts/archive.sh` erstellen, validieren und hochladen
 
 ## Einreichen
