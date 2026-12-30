@@ -145,7 +145,7 @@ Honest and open
 
 **Schlüsselwörter (100):**
 
-tsv,table,filter,regex,sort,columns,delimiter,psv,spreadsheet,large files,pivot,chart,statistics,data analysis
+tsv,table,filter,regex,sort,columns,delimiter,spreadsheet,pivot,chart,statistics,data analysis
 
 **Neue Funktionen:** First release.
 
